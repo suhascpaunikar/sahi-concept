@@ -4270,9 +4270,9 @@ function fit() {
 function clock() { const d = new Date(), t = [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':'); const el = $('.tp.clock'); if (el) el.textContent = t; }
 window.addEventListener('resize', () => { relayout(); });
 /* ---- Final settings. With iterations hidden (the default link) these are fixed and their controls are hidden; ?iter=1 shows every iteration again. ---- */
-const FINAL = { pos: 'single', clock: REAL_END_MOD, panel: 'list', disc: 'price', stop: 2000, ratio: 2, v: 'v6', ux: 'b' };
-const FINAL_NOTE = 'long call (19 Oct 22500) · carry forward · live prices · Payoff off at the start · clock at latest data · simple list · stop loss on the price axis (₹2,000, 1:2, not editable) · V6 press-drag list · improved Payoff on · iPhone 430 × 932 · only haptics on · default labels at 100% text · timed tasks hidden.';
-const FINAL_PARAMS = ['pos', 'clock', 'panel', 'disc', 'stop', 'rr', 'v', 'ux', 'product', 'pricing', 'payoff', 'frame', 'hand', 'zones', 'touches', 'labels', 'text', 'fit'];
+const FINAL = { pos: 'single', clock: REAL_END_MOD, panel: 'list', disc: 'price', stop: 2000, ratio: 2, v: 'v6', ux: 'b', act: 'h' };
+const FINAL_NOTE = 'long call (19 Oct 22500) · carry forward · live prices · Payoff off at the start · clock at latest data · simple list · stop loss on the price axis (₹2,000, 1:2, not editable) · V6 press-drag list without Payoff, with the 20 EMA + VWAP and 200 EMA templates, active items marked with an On tag · improved Payoff on · iPhone 430 × 932 · only haptics on · default labels at 100% text · timed tasks hidden.';
+const FINAL_PARAMS = ['pos', 'clock', 'panel', 'disc', 'stop', 'rr', 'v', 'ux', 'product', 'pricing', 'payoff', 'frame', 'hand', 'zones', 'touches', 'labels', 'text', 'fit', 'act'];
 function finalValues() {
   PM.scenario = FINAL.pos; PM.product = 'CARRY'; MK.mod = FINAL.clock; PM.panel = FINAL.panel;
   PM.disc.style = FINAL.disc; PM.disc.stop = FINAL.stop; PM.disc.ratio = FINAL.ratio; S.v = FINAL.v; S.ux = FINAL.ux;
@@ -4287,7 +4287,7 @@ function setIter(on) {
   if (!on) {
     const wasOn = PM.on; if (wasOn) setPayoff(false, { source: 'demo' });
     const clockChanged = MK.mod !== FINAL.clock, scenChanged = PM.scenario !== FINAL.pos || PM.product !== 'CARRY';
-    const v = S.v; finalValues(); S.v = v; app.dataset.ux = S.ux;
+    const v = S.v; finalValues(); S.v = v; app.dataset.ux = S.ux; S.act = FINAL.act; syncSlots();
     if (v !== FINAL.v) setVariant(FINAL.v, { silent: true });
     if (clockChanged) setClock(FINAL.clock); else if (scenChanged) applyScenario(FINAL.pos);
     if (MK.pricing !== 'live') setPricing('live');
@@ -4318,6 +4318,7 @@ async function init() {
   S.act = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].includes(q.get('act')) ? q.get('act') : '';
   if (q.get('ind')) q.get('ind').split(',').forEach(k => { const [cid, ik] = k.split('.'); if (CH[cid] && IND[ik]) CH[cid].ind[ik] = true; });
   if (!S.iter) { finalValues(); app.dataset.v = S.v; cleanURL(); }
+  if (!S.iter) S.act = FINAL.act;
   document.documentElement.classList.toggle('clean', !S.iter); app.dataset.ux = S.ux; syncSlots();
   E.calibrate(MK.nowT());
   buildCards(); bindChrome(); bindPayoff(); buildDev();

@@ -120,7 +120,7 @@ Two parts follow Sahi's Option Seller panel on mobile (screenshots shared on 11 
 - Clock: latest data
 - Option chart: simple list
 - Stop loss and target: on the price axis, at ₹2,000 and 1:2, with no stop or ratio controls
-- Placement: V6 press-drag list
+- Placement: V6 press-drag list. Payoff is out of the list; two templates are in it, each with a template icon: 20 EMA + VWAP, and 200 EMA. An active item shows a small ON tag right after its name, clear of a right thumb.
 - Improved Payoff: on
 - Product: carry forward; pricing: live
 - Payoff: off when the link opens, with no Payoff on/off demo button
