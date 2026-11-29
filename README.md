@@ -115,6 +115,16 @@ Two parts follow Sahi's Option Seller panel on mobile (screenshots shared on 11 
 - **Several positions, simple list (default):** the option chart's area lists each option's name, quantity and P&L at the point, with the total underneath. The P&L follows the crosshair.
 - **Several positions, seller panel:** pick **Seller panel** under "Option chart with several positions" in the demo controls (or add `&panel=seller`). It opens in a panel with the seller panel's structure: "NIFTY50 positions", **Positions | Analyse** tabs, leg cards (side, expiry, LTP, type, strike, quantity, P&L at the point), and under Analyse a **Summary** (Max Loss, Max Profit, POP, premium, Greeks, breakeven) and a **Payoff graph** with the point's time and the expiry date. Dragging on the graph moves the point's level, and the button in the panel's header makes it full height. Margin is not modelled, so the Summary shows Open P&L in that place.
 
+**Final settings and hidden iterations.** The plain link now opens with iterations hidden. It fixes the settings that are final and drops their controls from the demo panel and the ⋮ menu:
+- Position: long call (19 Oct 22500)
+- Clock: latest data
+- Option chart: simple list
+- Stop loss and target: on the price axis, at ₹2,000 and 1:2, with no stop or ratio controls
+- Placement: V6 press-drag list
+- Improved Payoff: on
+
+Parameters for these settings are ignored and removed from the address bar. The Payoff close button is gone; the Payoff header button turns Payoff off. To see every iteration again, add `&iter=1` or turn off "Hide iterations" at the top of the demo panel or the ⋮ menu.
+
 **Stop loss and target (discipline).** The trader sets a stop loss in rupees and a risk:reward ratio of 1:1, 1:2 or 1:3, as in their SAHI profile. The target is the stop times the ratio, so a ₹2,000 stop at 1:2 gives a ₹4,000 target. Payoff marks the Nifty levels where the position's P&L reaches −₹2,000 and +₹4,000. In the Lines, Zone and Price axis versions the price scale widens to bring the nearest of them into view where the 20% limit for breakevens allows; a level still off the chart keeps a label at the edge with an arrow, and the phone ticks when a dragged point crosses either one. Four versions, picked under "Stop loss and target" in the demo controls, or with `&disc=`:
 
 - **Lines** (`lines`, the default): red and green dashed lines across the future zone, labelled at the right edge of the future zone, "SL −₹2,000 · 22,586" and "Target +₹4,000 (1:2) · 22,721" for the bought call. The lines bend with time, as the breakevens do. A stop or target the position can't reach says why, for example "Target not reached by 3:30 pm" for the iron condor, or "above max profit".
