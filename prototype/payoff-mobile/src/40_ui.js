@@ -33,8 +33,9 @@ function openPopover(id) {
       <button class="tile" data-t="draw">${ic('pen', 16, 2)}<span>Drawing</span></button>
       <button class="tile" data-t="set">${ic('gear', 16, 2)}<span>Settings</span></button>
     </div><hr>
-    <div class="scroll">${TF_GROUPS.map(([g, list], k) => `<div class="sech${k ? '' : ' btn'}"><span>${g}</span>${k ? '' : `<button class="addi">${ic('plus', 18, 1.75)}Add interval</button>`}</div><div class="chips">${tfChips(list)}</div>`).join('')}<div style="height:24px"></div></div>
+    <div class="scroll">${TF_GROUPS.map(([g, list], k) => `<div class="sech${k ? '' : ' btn'}"><span>${g}</span>${k ? '' : `<button class="addi">${ic('plus', 18, 1.75)}Add interval</button>`}</div><div class="chips">${tfChips(list)}</div>`).join('')}${quickTfHTML()}<div style="height:24px"></div></div>
   </div>`);
+  bindQuickTf(pop);
   tfb.classList.add('active');
   const layer = openLayer(pop, { label: 'Chart menu', onClose: () => tfb.classList.remove('active') });
   pop.addEventListener('click', e => {
@@ -81,7 +82,7 @@ const IND_LIST = [
   { n: 'Accumulation/Distribution', cat: 'sub' }, { n: 'Adaptive SuperTrend (AS)', cat: 'main' }, { n: 'Advance/Decline Ratio', cat: 'sub' }, { n: 'Arnaud Legoux Moving Average (ALMA)', cat: 'main' }, { n: 'Aroon', cat: 'sub' },
   { n: 'Auto Fib Extension', cat: 'main' }, { n: 'Average Directional Index (ADX)', cat: 'sub' }, { n: 'Average True Range (ATR)', cat: 'sub' }, { n: 'Awesome Oscillator (AO)', cat: 'sub' }, { n: 'Balance of Power (BOP)', cat: 'sub' },
   { k: 'bb', n: 'Bollinger Bands (BB)', cat: 'main' }, { n: 'Bollinger Bands %B', cat: 'sub' }, { n: 'Chaikin Money Flow (CMF)', cat: 'sub' }, { n: 'Commodity Channel Index (CCI)', cat: 'sub' }, { n: 'Donchian Channels (DC)', cat: 'main' },
-  { k: 'ema', n: 'Exponential Moving Average (EMA)', cat: 'main' }, { n: 'Ichimoku Cloud', cat: 'main' }, { n: 'Keltner Channels (KC)', cat: 'main' }, { n: 'MACD', cat: 'sub' }, { n: 'Money Flow Index (MFI)', cat: 'sub' },
+  { k: 'ema', n: 'Exponential Moving Average (EMA)', cat: 'main' }, { k: 'ema200', n: 'Exponential Moving Average (EMA) 200', cat: 'main' }, { n: 'Ichimoku Cloud', cat: 'main' }, { n: 'Keltner Channels (KC)', cat: 'main' }, { n: 'MACD', cat: 'sub' }, { n: 'Money Flow Index (MFI)', cat: 'sub' },
   { n: 'On Balance Volume (OBV)', cat: 'sub' }, { n: 'Parabolic SAR', cat: 'main' }, { n: 'Pivot Points Standard', cat: 'main' }, { n: 'Relative Strength Index (RSI)', cat: 'sub' }, { k: 'sma', n: 'Simple Moving Average (SMA)', cat: 'main' },
   { n: 'Stochastic', cat: 'sub' }, { n: 'Stochastic RSI', cat: 'sub' }, { n: 'Supertrend', cat: 'main' }, { n: 'Volume', cat: 'sub' }, { k: 'vwap', n: 'Volume Weighted Average Price (VWAP)', cat: 'main' }, { n: 'Williams %R', cat: 'sub' },
 ];
@@ -96,10 +97,10 @@ function openIndicators(id) {
   let cat = 'all', q = '';
   const stars = sstore.get('stars', {});
   const render = () => {
-    const rows = IND_LIST.filter(x => (cat === 'all' || x.cat === cat) && x.n.toLowerCase().includes(q));
+    const rows = (quickOn() ? picksFirst(IND_LIST, QV.inds, indKey) : IND_LIST).filter(x => (cat === 'all' || x.cat === cat) && x.n.toLowerCase().includes(q));
     $('.ilist', sh).innerHTML = (cat === 'ai' ? '<div class="secl" style="margin:24px 16px">AI-based indicators are not part of this prototype.</div>' : '') + rows.map(x => {
       const on = x.k && c.ind[x.k];
-      return `<div class="irow${x.by ? ' two' : ''}${on ? ' on' : ''}" role="listitem"><button class="add" data-n="${x.n}" aria-label="${on ? 'Remove' : 'Add'} ${x.n}">${on ? ic('check', 9, 3.4) : ic('plus', 9, 3.4)}</button><div class="nm"><div class="t1">${x.n}${x.only ? '<span class="only">Only on SAHI</span>' : ''}</div>${x.by ? `<div class="t2">By ${x.by}</div>` : ''}</div>${on ? '<span class="onlbl">On chart</span>' : ''}<button class="stb" data-s="${x.n}" aria-label="Favourite ${x.n}"><svg class="ico st${stars[x.n] ? ' on' : ''}" width="16" height="16" viewBox="0 0 24 24" stroke-width="1.9">${P.star}</svg></button></div>`;
+      return `<div class="irow${x.by ? ' two' : ''}${on ? ' on' : ''}" role="listitem" data-k="${escH(indKey(x))}"><button class="add" data-n="${x.n}" aria-label="${on ? 'Remove' : 'Add'} ${x.n}">${on ? ic('check', 9, 3.4) : ic('plus', 9, 3.4)}</button><div class="nm"><div class="t1">${x.n}${x.only ? '<span class="only">Only on SAHI</span>' : ''}</div>${x.by ? `<div class="t2">By ${x.by}</div>` : ''}</div>${on ? '<span class="onlbl">On chart</span>' : ''}${flashBtn('inds', indKey(x), x.n)}<button class="stb" data-s="${x.n}" aria-label="Favourite ${x.n}"><svg class="ico st${stars[x.n] ? ' on' : ''}" width="16" height="16" viewBox="0 0 24 24" stroke-width="1.9">${P.star}</svg></button></div>`;
     }).join('');
   };
   render();
@@ -107,7 +108,8 @@ function openIndicators(id) {
   $('input', sh).addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); render(); });
   sh.addEventListener('click', e => {
     if (e.target.closest('.sh-x')) return layer.close('close');
-    if (e.target.closest('.tpl')) return toast('Templates are not part of this prototype');
+    if (e.target.closest('.tpl')) return openTemplates(id);
+    if (flashClick(e, render, $('.ilist', sh), '.irow')) return;
     const t = e.target.closest('.itabs .tab'); if (t) { cat = t.dataset.cat; $$('.itabs .tab', sh).forEach(x => x.classList.toggle('on', x === t)); render(); return; }
     const s = e.target.closest('.stb'); if (s) { stars[s.dataset.s] = !stars[s.dataset.s]; sstore.set('stars', stars); render(); return; }
     const a = e.target.closest('.add'); if (a) {
@@ -133,14 +135,14 @@ function openRange(id) {
   });
 }
 const TOOLS = [['trend', 'trend', 'Trend line'], ['hline', 'hline', 'Horizontal line'], ['fib', 'fib', 'Fib retracement'], ['rect', 'rect', 'Rectangle']];
-function openDrawing(id) {
+function openDrawToolbar(id) {
   const c = CH[id], el = c.el;
   $$('.dtool').forEach(x => x.remove());
   const bar = h(`<div class="dtool" style="top:${L.cards[id].y + 56}px">${TOOLS.map(([k, icn, n]) => `<button data-tool="${k}" aria-label="${n}" class="${c.draft && c.draft.tool === k ? 'on' : ''}">${ic(icn, 20, 1.8)}</button>`).join('')}<button data-tool="clear" aria-label="Remove drawings">${ic('trash', 19, 1.8)}</button><span class="dsp"></span><button data-tool="close" aria-label="Close drawing tools">${ic('x', 18, 2)}</button></div>`);
   app.appendChild(bar);
   bar.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const t = b.dataset.tool;
-    if (t === 'close') { bar.remove(); disarm(id); return; }
+    if (t === 'close') { bar.remove(); disarm(id); if (S.draw) S.draw.toolbar = false; return; }
     if (t === 'clear') { c.draws = []; redraw(id); toast(`Drawings removed from ${c.short}`); return; }
     armTool(id, t, { route: 'toolbar' }); $$('button', bar).forEach(x => x.classList.toggle('on', x === b));
   });
@@ -176,7 +178,7 @@ function applyTemplate(id, slot, meta = {}) {
 function armTool(id, tool, meta = {}) {
   for (const k of CHART_IDS) if (k !== id && CH[k].draft) disarm(k);
   CH[id].draft = { tool, pts: [], hover: null }; updateHeaders(); redraw(id);
-  if (meta.route !== 'toolbar') toast(`${tool === 'fib' ? 'Fib retracement' : 'Trend line'}: tap two points on ${CH[id].short}`, true);
+  if (meta.route !== 'toolbar') toast(tool === 'hline' ? `Horizontal line: tap a level on ${CH[id].short}` : `${tool === 'fib' ? 'Fib retracement' : tool === 'rect' ? 'Rectangle' : 'Trend line'}: tap two points on ${CH[id].short}`, true);
 }
 function disarm(id) { const c = CH[id]; if (!c.draft) return; c.draft = null; updateHeaders(); redraw(id); }
 function placePoint(id, p) {

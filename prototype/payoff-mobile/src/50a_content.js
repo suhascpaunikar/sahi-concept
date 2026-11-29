@@ -13,12 +13,11 @@ const SLOTS = [
 ];
 /* V6 press-drag list: Payoff leaves the list (the header button turns it on) and two indicator templates join it. */
 const WHEEL_SLOTS = SLOTS.slice();
-const TEMPLATES = [
-  { id: 'tpl1', kind: 'tpl', icon: 'tpl', name: '20 EMA + VWAP', inds: ['ema', 'vwap'] },
-  { id: 'tpl2', kind: 'tpl', icon: 'tpl', name: '200 EMA', inds: ['ema200'] },
-];
+// My Templates: saved on the device. Each is { id, name, inds: indicator keys }.
+const TEMPLATES = (() => { const s = store.get('tpls2', null); return Array.isArray(s) && s.every(t => t && t.id && Array.isArray(t.inds)) ? s : [{ id: 'tpl1', name: '20 EMA + VWAP', inds: ['ema', 'vwap'] }, { id: 'tpl2', name: '200 EMA', inds: ['ema200'] }]; })();
+const TPLS = TEMPLATES;
 function syncSlots() {
-  const list = S.v === 'v6' && S.act ? [...WHEEL_SLOTS.filter(x => x.kind !== 'payoff'), ...TEMPLATES] : WHEEL_SLOTS;
+  const list = S.v === 'v6' && S.act ? quickSlots() : WHEEL_SLOTS;
   SLOTS.length = 0; SLOTS.push(...list);
 }
 /* Label sets for the label stress test (placements PRD v1.1, section 15).
@@ -36,12 +35,14 @@ const LABELSETS = {
     trend: ['Trend line', 'Trend', 'Trend line'], fib: ['Fibonacci retracement', 'Fib', 'Fibonacci retracement'], vwap: ['Volume Weighted Average Price (VWAP)', 'VWAP', 'Volume Weighted Average Price (VWAP)'], ema: ['Exponential Moving Average (EMA) 200', 'EMA 200', 'Exponential Moving Average (EMA) 200'], payoff: ['Payoff', 'Payoff', 'Payoff: breakeven and P&L'] } },
 };
 let LS = LABELSETS.default;
-const act = id => { const [label, short, name] = LS.a[id]; return { label, short, name }; };
+// a slot the trader picked carries its own names (lab); the default slots take theirs from the label set
+const act = id => { const s = SLOTS.find(x => x.id === id), [label, short, name] = s && s.lab ? s.lab : LS.a[id]; return { label, short, name }; };
 const escH = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // tool names read mid-sentence in lower case ("Draw trend line"), except Fib and acronyms
 const midS = s => /^(Fib|[A-Z]{2})/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
 function describe(slot, id) {
   const c = CH[id];
+  if (slot.kind === 'empty') return { label: 'Empty', short: 'Empty', name: 'Empty', icon: 'flash', cap: '', status: 'na', verb: `Add a ${slot.what}`, action: `Empty. Tap the flash icon beside a ${slot.what} to add it here` };
   // While the Payoff list covers the option chart (S3), that chart's actions are unavailable, except Payoff (FR-28)
   if (id === 'opt' && slot.kind !== 'payoff' && PM.on && PM.s3) {
     const a = slot.kind === 'tf' ? { label: slot.tf, short: slot.tf, name: 'Timeframe ' + slot.tf } : act(slot.id);
@@ -73,8 +74,8 @@ function applySlot(i, id, meta = {}) {
   const slot = SLOTS[i], c = CH[id], d = describe(slot, id);
   if (d.status === 'current' || d.status === 'na') return false;
   if (slot.kind === 'tf') setTimeframe(id, slot.tf, { route: meta.route });
-  else if (slot.kind === 'tool') armTool(id, slot.tool, meta);
-  else if (slot.kind === 'ind') toggleIndicator(id, slot.ind, meta);
+  else if (slot.kind === 'tool') { if (DRAWABLE.has(slot.tool)) armTool(id, slot.tool, meta); else toast(`${d.name} is not drawn in this prototype`); }
+  else if (slot.kind === 'ind') { if (slot.ind) toggleIndicator(id, slot.ind, meta); else toast(`${d.name} is not drawn in this prototype`); }
   else if (slot.kind === 'tpl') applyTemplate(id, slot, meta);
   else setPayoff(!PM.on, { source: meta.route === 'q1' ? 'quick_actions' : 'wheel', chart: id });
   return true;

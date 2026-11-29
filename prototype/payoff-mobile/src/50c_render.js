@@ -95,8 +95,8 @@ function renderList(geo, hov) {
   if (el) el.remove();
   el = h(`<div class="qlist${fit ? ' fit' : ''}"${S.act ? ` data-act="${S.act}"` : ''} style="left:${r.x}px;top:${r.y}px;width:${r.w}px;transform-origin:${geo.above ? 'bottom' : 'top'} right">${SLOTS.map((sl, i) => {
     const d = describe(sl, id);
-    const on = !!d.active, ac = sl.kind === 'ind' ? IND[sl.ind].color : sl.kind === 'tpl' ? IND[sl.inds[0]].color : '#fff';
-    const tag = S.act === 'h' && on ? '<span class="qtag">On</span>' : '', dots = S.act === 'g' && on && sl.kind !== 'tool' ? `<span class="qdots">${(sl.inds || [sl.ind]).map(k => `<i style="background:${IND[k].color}"></i>`).join('')}</span>` : '';
+    const on = !!d.active, ac = sl.kind === 'ind' && IND[sl.ind] ? IND[sl.ind].color : sl.kind === 'tpl' && IND[sl.inds[0]] ? IND[sl.inds[0]].color : '#fff';
+    const tag = S.act === 'h' && on ? '<span class="qtag">On</span>' : '', dots = S.act === 'g' && on && sl.kind !== 'tool' ? `<span class="qdots">${(sl.inds || [sl.ind]).filter(k => IND[k]).map(k => `<i style="background:${IND[k].color}"></i>`).join('')}</span>` : '';
     const st = 'defgh'.includes(S.act) ? '' : S.act === 'a' ? (on ? ic('check', 16, 2.6) : '') : S.act === 'c' ? (sl.kind === 'tool' ? '' : `<i class="qsw${on ? ' on' : ''}"></i>`) : S.act === 'b' ? '' : escH(d.cap);
     return `<div class="qli${i === hi ? ' hov' : ''}${on ? ' act' : ''}${sl.kind === 'tpl' ? ' tplrow' : ''}${d.status === 'current' || d.status === 'na' ? ' na' : ''}" style="height:${geo.rowH}px;--ac:${ac}">${d.big ? `<b class="qtf">${escH(d.label)}</b>` : ic(d.icon, 18, 1.8)}<span class="qn">${escH(rowName(sl, d))}</span>${tag}${dots}<span class="s${d.capOn ? ' on' : ''}">${d.big ? '' : st}</span></div>`;
   }).join('')}</div>`);
