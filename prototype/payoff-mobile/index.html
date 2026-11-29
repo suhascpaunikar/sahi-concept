@@ -1152,7 +1152,7 @@ const FRAMES = {
    Session state
    ========================================================================= */
 const S = {
-  v: 'v1', frame: 'ref', hand: 'right', haptics: true, sound: false, touches: false, zones: false, pulses: true,
+  v: 'v1', frame: 'ref', hand: 'right', haptics: true, sound: false, touches: false, zones: false, pulses: false,
   linked: false, focus: 'opt', split: .5, fontsReady: false,
   labels: 'default', fs: 1, fit: true, order: false,
 };
@@ -3104,7 +3104,7 @@ function setPoint(pt, how, opts = {}) {
     const crossedExp = b.legs.some(l => (prev.T < l.c.expT) !== (pt.T < l.c.expT)) || (b.legs.every(l => l.product === 'INTRADAY') && (prev.T < PF.SQ_T) !== (pt.T < PF.SQ_T));
     if ((s0 && s1 && s0 !== s1) || crossedExp || discCrossed(b, prev, pt)) { Haptic.fire('select'); PM.crossed = true; }
   }
-  if (how === 'tap' || how === 'chip' || how === 'stepper') { PM.pulseAt = performance.now(); if (how !== 'chip') Haptic.fire('open'); }
+  if (how === 'tap' || how === 'chip' || how === 'stepper') { if (how !== 'chip') Haptic.fire('open'); }
   if (PM.hint && how !== 'chip') { PM.hint = false; PM.hintSeen = true; store.set('hintSeen', true); }
   const t = now(); if (t - PM.lastMoveLog > 2500 && !opts.quiet) { PM.lastMoveLog = t; track('payoff_point_move', { method: how, sessions_to_expiry: +(((poAxisEnd(b) || pt.T) - pt.T) / E.SESSION).toFixed(1), distance: Math.round(pt.S - b.S0), crossed_breakeven: !!PM.crossed }); PM.crossed = false; }
   renderPayoffUI(); redraw('idx'); if (!PM.s3) redraw('opt');
@@ -4407,9 +4407,9 @@ function buildDev() {
       <label class="dt">Show touch zones and system gesture areas<input type="checkbox" data-t="zones"></label>
       <label class="dt">Show touches<input type="checkbox" data-t="touches"></label>
       <label class="dt">Linked timeframes<input type="checkbox" data-t="linked"></label>
-      <label class="dt">Haptics (vibration, iOS tick, pulses)<input type="checkbox" data-t="haptics"></label>
+      <label class="dt">Haptics (vibration, iOS tick)<input type="checkbox" data-t="haptics"></label>
       <label class="dt">Sound ticks (desktop stand-in for haptics)<input type="checkbox" data-t="sound"></label>
-      <div class="hmeter" style="margin-top:6px"><i id="hDot"></i><span id="hTxt">${Haptic.canVibrate ? 'Vibration API available' : 'No Vibration API here: pulses and optional sound stand in'}</span></div></div>
+      <div class="hmeter" style="margin-top:6px"><i id="hDot"></i><span id="hTxt">${Haptic.canVibrate ? 'Vibration API available' : 'No Vibration API here: optional sound stands in'}</span></div></div>
     <div class="box"><h2>Wheel geometry on this phone</h2><div class="geo" id="geo"></div></div>
     <div class="box" data-fin="labels"><h2>Label stress test</h2><div class="seg" id="lsets">${Object.entries(LABELSETS).map(([k, l]) => `<button data-l="${k}" title="${l.note}">${l.name}</button>`).join('')}</div>
       <div class="seg" id="lfs" style="margin-top:6px">${TEXT_SIZES.map(f => `<button data-fs="${f}">${Math.round(f * 100)}% text</button>`).join('')}</div>

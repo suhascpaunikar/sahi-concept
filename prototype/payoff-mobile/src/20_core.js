@@ -91,7 +91,7 @@ const FRAMES = {
    Session state
    ========================================================================= */
 const S = {
-  v: 'v1', frame: 'ref', hand: 'right', haptics: true, sound: false, touches: false, zones: false, pulses: true,
+  v: 'v1', frame: 'ref', hand: 'right', haptics: true, sound: false, touches: false, zones: false, pulses: false,
   linked: false, focus: 'opt', split: .5, fontsReady: false,
   labels: 'default', fs: 1, fit: true, order: false,
 };

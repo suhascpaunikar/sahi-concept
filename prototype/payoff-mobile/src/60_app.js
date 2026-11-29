@@ -413,9 +413,9 @@ function buildDev() {
       <label class="dt">Show touch zones and system gesture areas<input type="checkbox" data-t="zones"></label>
       <label class="dt">Show touches<input type="checkbox" data-t="touches"></label>
       <label class="dt">Linked timeframes<input type="checkbox" data-t="linked"></label>
-      <label class="dt">Haptics (vibration, iOS tick, pulses)<input type="checkbox" data-t="haptics"></label>
+      <label class="dt">Haptics (vibration, iOS tick)<input type="checkbox" data-t="haptics"></label>
       <label class="dt">Sound ticks (desktop stand-in for haptics)<input type="checkbox" data-t="sound"></label>
-      <div class="hmeter" style="margin-top:6px"><i id="hDot"></i><span id="hTxt">${Haptic.canVibrate ? 'Vibration API available' : 'No Vibration API here: pulses and optional sound stand in'}</span></div></div>
+      <div class="hmeter" style="margin-top:6px"><i id="hDot"></i><span id="hTxt">${Haptic.canVibrate ? 'Vibration API available' : 'No Vibration API here: optional sound stands in'}</span></div></div>
     <div class="box"><h2>Wheel geometry on this phone</h2><div class="geo" id="geo"></div></div>
     <div class="box" data-fin="labels"><h2>Label stress test</h2><div class="seg" id="lsets">${Object.entries(LABELSETS).map(([k, l]) => `<button data-l="${k}" title="${l.note}">${l.name}</button>`).join('')}</div>
       <div class="seg" id="lfs" style="margin-top:6px">${TEXT_SIZES.map(f => `<button data-fs="${f}">${Math.round(f * 100)}% text</button>`).join('')}</div>
