@@ -122,6 +122,12 @@ Two parts follow Sahi's Option Seller panel on mobile (screenshots shared on 11 
 - Stop loss and target: on the price axis, at ₹2,000 and 1:2, with no stop or ratio controls
 - Placement: V6 press-drag list
 - Improved Payoff: on
+- Product: carry forward; pricing: live
+- Payoff: off when the link opens, with no Payoff on/off demo button
+- Phone frame: iPhone 430 × 932
+- Options: only haptics on
+- Labels: default, at 100% text, with fit rules on
+- Timed tasks: hidden
 
 Parameters for these settings are ignored and removed from the address bar. The Payoff close button is gone; the Payoff header button turns Payoff off. To see every iteration again, add `&iter=1` or turn off "Hide iterations" at the top of the demo panel or the ⋮ menu.
 
