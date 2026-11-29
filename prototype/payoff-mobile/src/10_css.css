@@ -217,6 +217,35 @@ body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-se
 .qlist .qli .s.on { color: #43e097; }
 .qlist .qli.hov .s { color: #444; } .qlist .qli.hov .s.on { color: #067a63; }
 .qlist .qli.na { opacity: .45; }
+/* Active state, three styles (?act=a|b|c) */
+.qlist[data-act="a"] .qli .s { color: #43e097; display: flex; }
+.qlist[data-act="a"] .qli.act .qn { font-weight: 600; }
+.qlist[data-act="a"] .qli.hov .s { color: #067a63; }
+.qlist[data-act="b"] .qli { position: relative; }
+.qlist[data-act="b"] .qli.act { background: rgba(67, 224, 151, .13); color: #43e097; }
+.qlist[data-act="b"] .qli.act::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: #43e097; }
+.qlist[data-act="b"] .qli.act.hov { background: #fff; color: #067a63; }
+.qlist[data-act="c"] .qsw { display: block; width: 30px; height: 18px; border-radius: 9px; background: #3a3a3a; position: relative; transition: background .12s; }
+.qlist[data-act="c"] .qsw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 7px; background: #bdbdbd; transition: transform .12s; }
+.qlist[data-act="c"] .qsw.on { background: #12b76a; }
+.qlist[data-act="c"] .qsw.on::after { transform: translateX(12px); background: #fff; }
+.qlist[data-act="c"] .qli.hov .qsw:not(.on) { background: #d0d0d0; }
+/* More styles, all on the left of the row or next to the name, clear of a right thumb */
+.qlist[data-act] .qli { position: relative; }
+.qlist[data-act="d"] .qli.act::before { content: ""; position: absolute; left: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #43e097; }
+.qlist[data-act="d"] .qli.act.hov::before { background: #067a63; }
+.qlist[data-act="e"] .qli.act .ico { background: #fff; color: #000; border-radius: 5px; box-shadow: 0 0 0 4px #fff; }
+.qlist[data-act="e"] .qli.act.hov .ico { background: #000; color: #fff; box-shadow: 0 0 0 4px #000; }
+.qlist[data-act="f"] .qli.act::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: #fff; }
+.qlist[data-act="f"] .qli.act.hov::before { background: #000; }
+.qlist[data-act="f"] .qli.act .qn { font-weight: 600; }
+.qlist[data-act="g"] .qli.act .ico { color: var(--ac); }
+.qlist[data-act="g"] .qli.act .qn { font-weight: 600; flex: 0 1 auto; }
+.qlist[data-act="g"] .qdots { display: flex; gap: 3px; margin-left: -4px; }
+.qlist[data-act="g"] .qdots i { width: 6px; height: 6px; border-radius: 50%; }
+.qlist[data-act="h"] .qli.act .qn { flex: 0 1 auto; }
+.qlist[data-act="h"] .qtag { flex: none; font-size: calc(10.5px * var(--fs)); font-weight: 600; letter-spacing: .3px; text-transform: uppercase; padding: 2px 6px; border-radius: 5px; background: #2e2e2e; color: #e6e6e6; margin-left: -4px; }
+.qlist[data-act="h"] .qli.hov .qtag { background: #e6e6e6; color: #000; }
 .fbhint { position: absolute; z-index: 41; padding: 8px 12px; border-radius: 12px; background: #2a2a2a; color: #fff; font-size: calc(12.5px * var(--fs)); line-height: 1.35; box-shadow: 0 8px 22px rgba(0,0,0,.55); max-width: calc(100% - 16px); box-sizing: border-box; width: max-content; pointer-events: none; }
 .zones { position: absolute; inset: 0; z-index: 39; pointer-events: none; }
 .zones .z { position: absolute; border: 1px dashed rgba(255,214,10,.85); background: rgba(255,214,10,.10); border-radius: 6px; }

@@ -161,6 +161,18 @@ function toggleIndicator(id, k, meta = {}) {
   if (!meta.silent) toast(`${IND[k].name} turned ${c.ind[k] ? 'on' : 'off'} for ${c.short}`, true);
   return c.ind[k];
 }
+/* A template is its own layer: applying it does not switch on the matching single indicators in the list,
+   and they can still be turned on or off on their own. The chart draws each indicator once. */
+function indsOn(c) {
+  const on = new Set(Object.keys(c.ind).filter(k => c.ind[k]));
+  for (const t of TEMPLATES) if (c.tpl && c.tpl[t.id]) t.inds.forEach(k => on.add(k));
+  return [...on];
+}
+function applyTemplate(id, slot, meta = {}) {
+  const c = CH[id], on = !c.tpl[slot.id];
+  c.tpl[slot.id] = on; updateHeaders(); redraw(id);
+  if (!meta.silent) toast(`${slot.name} ${on ? 'applied to' : 'removed from'} ${c.short}`, true);
+}
 function armTool(id, tool, meta = {}) {
   for (const k of CHART_IDS) if (k !== id && CH[k].draft) disarm(k);
   CH[id].draft = { tool, pts: [], hover: null }; updateHeaders(); redraw(id);

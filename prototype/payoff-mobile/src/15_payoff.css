@@ -233,6 +233,10 @@
 .app.po-grey #plist .slp, .app.po-grey #plist .slf b { color: #8d8d93 !important; }
 
 /* demo panel: section heads, stop loss input */
+/* Hide iterations: settings that are final lose their controls */
+html.clean [data-fin] { display: none !important; }
+.itrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.app[data-ux="b"] .pclose { display: none; }
 .pdh { margin: 10px 0 4px; font-size: 11.5px; font-weight: 600; color: #8d8d93; text-transform: uppercase; letter-spacing: .4px; }
 .pdl2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .pdl2 .pdl { margin: 0 0 8px; } .pdl2 .pseg { flex: 1; min-width: 140px; }
 .pdl input { width: 86px; height: 30px; border-radius: 8px; background: #18181b; color: #fff; border: 1px solid #2c2c31; font: inherit; font-size: 12.5px; padding: 0 8px; }
