@@ -11,6 +11,15 @@ const SLOTS = [
   { id: 'ema', kind: 'ind', ind: 'ema', icon: 'ema' },
   { id: 'payoff', kind: 'payoff', icon: 'payoff' },
 ];
+/* V6 press-drag list: Payoff leaves the list (the header button turns it on) and two indicator templates join it. */
+const WHEEL_SLOTS = SLOTS.slice();
+// My Templates: saved on the device. Each is { id, name, inds: indicator keys }.
+const TEMPLATES = (() => { const s = store.get('tpls2', null); return Array.isArray(s) && s.every(t => t && t.id && Array.isArray(t.inds)) ? s : [{ id: 'tpl1', name: '20 EMA + VWAP', inds: ['ema', 'vwap'] }, { id: 'tpl2', name: '200 EMA', inds: ['ema200'] }]; })();
+const TPLS = TEMPLATES;
+function syncSlots() {
+  const list = S.v === 'v6' && S.act ? quickSlots() : WHEEL_SLOTS;
+  SLOTS.length = 0; SLOTS.push(...list);
+}
 /* Label sets for the label stress test (placements PRD v1.1, section 15).
    Each action has [label it asks for in the wheel, authored short label, full name].
    For indicators the short label is the chart legend's own short name. Only names change:
@@ -26,12 +35,14 @@ const LABELSETS = {
     trend: ['Trend line', 'Trend', 'Trend line'], fib: ['Fibonacci retracement', 'Fib', 'Fibonacci retracement'], vwap: ['Volume Weighted Average Price (VWAP)', 'VWAP', 'Volume Weighted Average Price (VWAP)'], ema: ['Exponential Moving Average (EMA) 200', 'EMA 200', 'Exponential Moving Average (EMA) 200'], payoff: ['Payoff', 'Payoff', 'Payoff: breakeven and P&L'] } },
 };
 let LS = LABELSETS.default;
-const act = id => { const [label, short, name] = LS.a[id]; return { label, short, name }; };
+// a slot the trader picked carries its own names (lab); the default slots take theirs from the label set
+const act = id => { const s = SLOTS.find(x => x.id === id), [label, short, name] = s && s.lab ? s.lab : LS.a[id]; return { label, short, name }; };
 const escH = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // tool names read mid-sentence in lower case ("Draw trend line"), except Fib and acronyms
 const midS = s => /^(Fib|[A-Z]{2})/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
 function describe(slot, id) {
   const c = CH[id];
+  if (slot.kind === 'empty') return { label: 'Empty', short: 'Empty', name: 'Empty', icon: 'flash', cap: '', status: 'na', verb: `Add a ${slot.what}`, action: `Empty. Tap the flash icon beside a ${slot.what} to add it here` };
   // While the Payoff list covers the option chart (S3), that chart's actions are unavailable, except Payoff (FR-28)
   if (id === 'opt' && slot.kind !== 'payoff' && PM.on && PM.s3) {
     const a = slot.kind === 'tf' ? { label: slot.tf, short: slot.tf, name: 'Timeframe ' + slot.tf } : act(slot.id);
@@ -41,14 +52,18 @@ function describe(slot, id) {
     const cur = c.tf === slot.tf;
     return { label: slot.tf, big: true, name: cur ? 'Current timeframe' : 'Timeframe ' + slot.tf, cap: cur ? 'Current' : 'Timeframe', status: cur ? 'current' : 'ok', verb: cur ? `Already ${slot.tf}` : `Switch to ${slot.tf}`, action: cur ? `${c.short} is already on ${slot.tf}` : `Switch ${S.linked ? 'both charts' : c.short} to ${slot.tf}` };
   }
+  if (slot.kind === 'tpl') {
+    const on = !!c.tpl[slot.id];
+    return { label: slot.name, short: slot.name, name: slot.name, icon: slot.icon, cap: on ? 'On' : 'Off', capOn: on, active: on, status: 'ok', verb: `${on ? 'Remove' : 'Apply'} ${slot.name}`, action: `${on ? 'Remove' : 'Apply'} the ${slot.name} template · ${c.short}` };
+  }
   const a = act(slot.id);
   if (slot.kind === 'tool') {
     const armed = c.draft && c.draft.tool === slot.tool;
-    return { label: a.label, short: a.short, name: a.name, icon: slot.icon, cap: armed ? 'Armed' : '', status: 'ok', verb: `Draw ${midS(a.name)}`, action: `Draw a ${midS(a.name)} on ${c.short}` };
+    return { label: a.label, short: a.short, name: a.name, icon: slot.icon, cap: armed ? 'Armed' : '', capOn: armed, active: armed, status: 'ok', verb: `Draw ${midS(a.name)}`, action: `Draw a ${midS(a.name)} on ${c.short}` };
   }
   if (slot.kind === 'ind') {
     const on = !!c.ind[slot.ind], nm = a.name;
-    return { label: a.label, short: a.short, name: nm, icon: slot.icon, cap: on ? 'On' : 'Off', capOn: on, status: 'ok', verb: `Turn ${on ? 'off' : 'on'} ${nm}`, action: `Turn ${on ? 'off' : 'on'} ${nm} · ${c.short}` };
+    return { label: a.label, short: a.short, name: nm, icon: slot.icon, cap: on ? 'On' : 'Off', capOn: on, active: on, status: 'ok', verb: `Turn ${on ? 'off' : 'on'} ${nm}`, action: `Turn ${on ? 'off' : 'on'} ${nm} · ${c.short}` };
   }
   // Payoff: one switch for both charts, from either chart's wheel (BR-32)
   if (!payoffAvailable()) return { label: a.label, short: a.short, name: a.name, icon: slot.icon, cap: 'No options', status: 'na', verb: 'Payoff needs an index with options', action: 'Payoff needs an index with options', scope: 'Both charts' };
@@ -59,8 +74,9 @@ function applySlot(i, id, meta = {}) {
   const slot = SLOTS[i], c = CH[id], d = describe(slot, id);
   if (d.status === 'current' || d.status === 'na') return false;
   if (slot.kind === 'tf') setTimeframe(id, slot.tf, { route: meta.route });
-  else if (slot.kind === 'tool') armTool(id, slot.tool, meta);
-  else if (slot.kind === 'ind') toggleIndicator(id, slot.ind, meta);
+  else if (slot.kind === 'tool') { if (DRAWABLE.has(slot.tool)) armTool(id, slot.tool, meta); else toast(`${d.name} is not drawn in this prototype`); }
+  else if (slot.kind === 'ind') { if (slot.ind) toggleIndicator(id, slot.ind, meta); else toast(`${d.name} is not drawn in this prototype`); }
+  else if (slot.kind === 'tpl') applyTemplate(id, slot, meta);
   else setPayoff(!PM.on, { source: meta.route === 'q1' ? 'quick_actions' : 'wheel', chart: id });
   return true;
 }
@@ -161,7 +177,7 @@ function listMetrics(id) {
   if (S.fit === false) return { w: 228, rowH: 44, px: 14 * fs };
   const px = 14 * fs, rowH = Math.max(44, Math.round(px * 1.3 + 20)); let need = 0;
   for (const sl of SLOTS) {
-    const d = describe(sl, id), ib = d.big ? Math.max(18, tw(d.label, 13 * fs, 600)) : 18, st = d.big ? 0 : tw(d.cap || 'Off', 11 * fs, 400, 0);
+    const d = describe(sl, id), ib = d.big ? Math.max(18, tw(d.label, 13 * fs, 600)) : 18, st = d.big ? 0 : S.act === 'c' ? 30 : S.act ? 16 : tw(d.cap || 'Off', 11 * fs, 400, 0);
     need = Math.max(need, 14 + ib + 12 + tw(rowName(sl, d), px, 400) + 12 + st + 14);
   }
   return { w: clamp(Math.ceil(need), 228, Math.min(L.W - 16, 340)), rowH, px };

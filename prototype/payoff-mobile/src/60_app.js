@@ -200,18 +200,18 @@ function bindChrome() {
    ========================================================================= */
 function openMenu() {
   const sh = h(`<div class="sheet lsheet" style="max-height:${L.H - L.sat - 24}px"><div class="sh-title">Payoff prototype</div><button class="sh-x" aria-label="Close">${ic('x', 18, 1.7)}</button>
-    <div class="rows"><div class="secl">Payoff demo</div><div class="pdev">${payoffDevHTML()}</div><div class="secl">Placement</div>${VARIANTS.map(v => `<button class="vrow" data-v="${v.id}" role="radio" aria-checked="${S.v === v.id}"><span class="vb">${glyph(v.id, 46)}</span><span class="vt"><b>${v.n} · ${v.name}</b><span>${v.blurb}</span></span><span class="radio${S.v === v.id ? ' on' : ''}"></span></button>`).join('')}
-    <div class="secl">Options</div>
-    <button class="setrow" data-o="hand" style="width:100%"><span>Left-handed (mirrors V2 and V5)</span><span class="tog${S.hand === 'left' ? ' on' : ''}"></span></button>
-    <button class="setrow" data-o="haptics" style="width:100%"><span>Haptics</span><span class="tog${S.haptics ? ' on' : ''}"></span></button>
-    <button class="setrow" data-o="zones" style="width:100%"><span>Show touch zones</span><span class="tog${S.zones ? ' on' : ''}"></span></button>
-    <div class="secl">Label stress test</div>
-    <div class="segl"><span>Labels</span><div class="seg2">${Object.entries(LABELSETS).map(([k, l]) => `<button data-l="${k}" class="${S.labels === k ? 'on' : ''}">${l.name}</button>`).join('')}</div></div>
-    <div class="segl"><span>Text size</span><div class="seg2">${TEXT_SIZES.map(f => `<button data-fs="${f}" class="${S.fs === f ? 'on' : ''}">${Math.round(f * 100)}%</button>`).join('')}</div></div>
-    <button class="setrow" data-o="fit" style="width:100%"><span>Fit rules (shorten, wrap, readout pill)</span><span class="tog${S.fit ? ' on' : ''}"></span></button>
+    <div class="rows"><button class="setrow" data-o="iter" style="width:100%"><span>Hide iterations (final settings only)</span><span class="tog${S.iter ? '' : ' on'}"></span></button><div class="secl">Payoff demo</div><div class="pdev">${payoffDevHTML()}</div><div class="secl" data-fin="v">Placement</div>${VARIANTS.map(v => `<button class="vrow" data-fin="v" data-v="${v.id}" role="radio" aria-checked="${S.v === v.id}"><span class="vb">${glyph(v.id, 46)}</span><span class="vt"><b>${v.n} · ${v.name}</b><span>${v.blurb}</span></span><span class="radio${S.v === v.id ? ' on' : ''}"></span></button>`).join('')}
+    <div class="secl" data-fin="opts">Options</div>
+    <button class="setrow" data-fin="opts" data-o="hand" style="width:100%"><span>Left-handed (mirrors V2 and V5)</span><span class="tog${S.hand === 'left' ? ' on' : ''}"></span></button>
+    <button class="setrow" data-fin="opts" data-o="haptics" style="width:100%"><span>Haptics</span><span class="tog${S.haptics ? ' on' : ''}"></span></button>
+    <button class="setrow" data-fin="opts" data-o="zones" style="width:100%"><span>Show touch zones</span><span class="tog${S.zones ? ' on' : ''}"></span></button>
+    <div class="secl" data-fin="labels">Label stress test</div>
+    <div class="segl" data-fin="labels"><span>Labels</span><div class="seg2">${Object.entries(LABELSETS).map(([k, l]) => `<button data-l="${k}" class="${S.labels === k ? 'on' : ''}">${l.name}</button>`).join('')}</div></div>
+    <div class="segl" data-fin="labels"><span>Text size</span><div class="seg2">${TEXT_SIZES.map(f => `<button data-fs="${f}" class="${S.fs === f ? 'on' : ''}">${Math.round(f * 100)}%</button>`).join('')}</div></div>
+    <button class="setrow" data-fin="labels" data-o="fit" style="width:100%"><span>Fit rules (shorten, wrap, readout pill)</span><span class="tog${S.fit ? ' on' : ''}"></span></button>
     <div class="secl">Try it</div>
     <button class="qrow" data-a="demo"><span class="qi">${ic('eye', 18, 1.8)}</span><span class="qt">Show me how<small>Plays the gesture for the current placement</small></span></button>
-    <button class="qrow" data-a="study"><span class="qi">${ic('ruler', 18, 1.8)}</span><span class="qt">Timed tasks<small>8 tasks, timed, for comparing placements</small></span></button>
+    <button class="qrow" data-fin="study" data-a="study"><span class="qi">${ic('ruler', 18, 1.8)}</span><span class="qt">Timed tasks<small>8 tasks, timed, for comparing placements</small></span></button>
     <button class="qrow" data-a="q1"><span class="qi">${ic('dots3', 18, 1.8)}</span><span class="qt">Quick actions list<small>The same actions without the gesture</small></span></button>
     <button class="qrow" data-a="reset"><span class="qi">${ic('trash', 18, 1.8)}</span><span class="qt">Reset charts<small>5m, no indicators, no drawings</small></span></button></div></div>`);
   const layer = openLayer(sh, { label: 'Quick action wheel' });
@@ -222,7 +222,8 @@ function openMenu() {
     const v = e.target.closest('.vrow'); if (v) { layer.close('picked'); setVariant(v.dataset.v); return; }
     const lb = e.target.closest('[data-l]'); if (lb) { setLabels(lb.dataset.l); $$('[data-l]', sh).forEach(b => b.classList.toggle('on', b === lb)); return; }
     const fb = e.target.closest('[data-fs]'); if (fb) { setTextSize(+fb.dataset.fs); $$('[data-fs]', sh).forEach(b => b.classList.toggle('on', b === fb)); return; }
-    const o = e.target.closest('.setrow'); if (o) { const k = o.dataset.o; if (k === 'hand') S.hand = S.hand === 'left' ? 'right' : 'left'; else S[k] = !S[k]; $('.tog', o).classList.toggle('on', k === 'hand' ? S.hand === 'left' : S[k]); if (k === 'fit') { syncLabelTag(); track('fit_rules', { on: S.fit }); } relayout(); syncDev(); return; }
+    const o = e.target.closest('.setrow'); if (o && o.dataset.o === 'iter') { setIter(!S.iter); $('.tog', o).classList.toggle('on', !S.iter); return; }
+    if (o) { const k = o.dataset.o; if (k === 'hand') S.hand = S.hand === 'left' ? 'right' : 'left'; else S[k] = !S[k]; $('.tog', o).classList.toggle('on', k === 'hand' ? S.hand === 'left' : S[k]); if (k === 'fit') { syncLabelTag(); track('fit_rules', { on: S.fit }); } relayout(); syncDev(); return; }
     const a = e.target.closest('[data-a]'); if (!a) return; layer.close('picked');
     setTimeout(() => ({ demo: () => demo(), study: () => Study.start(), q1: () => openQ1(S.focus, 'menu'), reset: () => { resetCharts(); toast('Charts reset'); } })[a.dataset.a](), 280);
   });
@@ -235,7 +236,7 @@ function setLabels(id, { silent = false } = {}) {
   cancelGesture('invalid_context');
   if (!ORIG) ORIG = Object.fromEntries(CHART_IDS.map(c => [c, { sym: CH[c].sym, short: CH[c].short }]));
   S.labels = id; LS = LABELSETS[id];
-  SLOTS[0].tf = LS.tf[0]; SLOTS[1].tf = LS.tf[1];
+  WHEEL_SLOTS[0].tf = LS.tf[0]; WHEEL_SLOTS[1].tf = LS.tf[1]; syncSlots();
   for (const c of CHART_IDS) { const nm = LS.chart && LS.chart[c]; CH[c].sym = nm ? nm[0] : ORIG[c].sym; CH[c].short = nm ? nm[1] : ORIG[c].short; const n = $('.sym .nm', CH[c].el); if (n) n.textContent = CH[c].sym; }
   syncFocus(); syncLabelTag(); syncDev(); syncDevHints();
   if (!silent) track('labels', { to: id });
@@ -253,7 +254,7 @@ function syncLabelTag() {
   t.textContent = 'Label test · ' + [LABELSETS[S.labels].name, S.fs !== 1 ? Math.round(S.fs * 100) + '% text' : '', S.fit ? '' : 'fit rules off'].filter(Boolean).join(' · ');
 }
 function setVariant(v, { silent = false } = {}) {
-  cancelGesture('invalid_context'); S.v = v; app.dataset.v = v; store.set('v', v);
+  cancelGesture('invalid_context'); S.v = v; app.dataset.v = v; store.set('v', v); syncSlots();
   try { const u = new URL(location.href); u.searchParams.set('v', v.slice(1)); history.replaceState(null, '', u); } catch {}
   syncFocus(); placeChrome(); renderZones(); syncDev(); track('variant', { to: v });
   if (!silent) { dismissCoach(true); setTimeout(() => showCoach(), 250); }
@@ -320,7 +321,7 @@ const Study = (() => {
   const bar = () => $('#study');
   function show(html) { const b = bar(); b.innerHTML = html; b.classList.add('on'); }
   function start() {
-    closeAllLayers('system'); resetCharts(); if (S.labels !== 'default') setLabels('default'); if (S.fs !== 1) setTextSize(1); S.fit = true; syncLabelTag();
+    closeAllLayers('system'); resetCharts(); resetQuick(); if (S.labels !== 'default') setLabels('default'); if (S.fs !== 1) setTextSize(1); S.fit = true; syncLabelTag();
     const order = TASKS.map((t, i) => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     st = { v: S.v, frame: S.frame, hand: S.hand, order, k: -1, rows: [], running: false };
     show(`<div class="sq">Timed tasks · ${VAR[S.v].n} ${VAR[S.v].name}<small>8 tasks. Use the wheel only. The clock starts when each task appears.</small></div><button class="ghost" data-s="quit">Quit</button><button data-s="go">Start</button>`);
@@ -370,7 +371,7 @@ const Study = (() => {
 function copyJSON(obj) { const s = JSON.stringify(obj, null, 2); (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => toast('Copied'), () => { const t = document.createElement('textarea'); t.value = s; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Copied'); } catch { toast('Copy failed'); } t.remove(); }); }
 function resetCharts(quiet) {
   if (PM.on) setPayoff(false, { source: 'reset' });
-  for (const id of CHART_IDS) { const c = CH[id]; Object.assign(c, { tf: '5m', type: 'candle', ind: {}, draws: [], draft: null, ys: null, cross: null, spacing: BASE[id].spacing, ro: BASE[id].ro, _ic: {}, _rk: null }); } XH.id = null;
+  for (const id of CHART_IDS) { const c = CH[id]; Object.assign(c, { tf: '5m', type: 'candle', ind: {}, tpl: {}, draws: [], draft: null, ys: null, cross: null, spacing: BASE[id].spacing, ro: BASE[id].ro, _ic: {}, _rk: null }); } XH.id = null;
   S.linked = false; $$('.dtool').forEach(x => x.remove()); updateHeaders(); redraw();
 }
 
@@ -402,24 +403,25 @@ function buildDev() {
   dev.innerHTML = `
     <div><h1>Sahi Payoff · mobile</h1></div>
     <div class="sub">Payoff in the quick wheel's seventh slot, where Clean View was. Hold a timeframe button, slide to Payoff, release. Then tap, drag or long-press in the shaded area. PRD in docs/sahi-payoff-mobile-prd.md.</div>
+    <div class="box"><label class="dt itrow">Hide iterations (final settings only)<input type="checkbox" data-it></label><div class="pnote" id="finnote" style="margin-top:6px"></div></div>
     <div class="box"><h2>Payoff demo</h2>${payoffDevHTML()}</div>
-    <div class="box"><h2>Placement</h2><div class="vlist">${VARIANTS.map(v => `<button class="vbtn" data-v="${v.id}"><span class="vb">${glyph(v.id, 42)}</span><span><b>${v.n} · ${v.name}</b><span>${v.tag}. ${v.blurb}</span></span></button>`).join('')}</div>
+    <div class="box" data-fin="v"><h2>Placement</h2><div class="vlist">${VARIANTS.map(v => `<button class="vbtn" data-v="${v.id}"><span class="vb">${glyph(v.id, 42)}</span><span><b>${v.n} · ${v.name}</b><span>${v.tag}. ${v.blurb}</span></span></button>`).join('')}</div>
       <div style="display:flex;gap:6px;margin-top:10px"><button class="dbtn" data-d="demo">Show me</button><button class="dbtn" data-d="coach">Coach mark</button><button class="dbtn" data-d="q1">Quick actions list</button></div></div>
-    <div class="box"><h2>Phone</h2><div class="seg" id="frames">${Object.entries(FRAMES).map(([k, f]) => `<button data-f="${k}" title="${f.note}">${f.label}</button>`).join('')}</div></div>
-    <div class="box"><h2>Options</h2>
+    <div class="box" data-fin="frame"><h2>Phone</h2><div class="seg" id="frames">${Object.entries(FRAMES).map(([k, f]) => `<button data-f="${k}" title="${f.note}">${f.label}</button>`).join('')}</div></div>
+    <div class="box" data-fin="opts"><h2>Options</h2>
       <label class="dt">Left-handed (mirrors V2 and V5)<input type="checkbox" data-t="hand"></label>
       <label class="dt">Show touch zones and system gesture areas<input type="checkbox" data-t="zones"></label>
       <label class="dt">Show touches<input type="checkbox" data-t="touches"></label>
       <label class="dt">Linked timeframes<input type="checkbox" data-t="linked"></label>
-      <label class="dt">Haptics (vibration, iOS tick, pulses)<input type="checkbox" data-t="haptics"></label>
+      <label class="dt">Haptics (vibration, iOS tick)<input type="checkbox" data-t="haptics"></label>
       <label class="dt">Sound ticks (desktop stand-in for haptics)<input type="checkbox" data-t="sound"></label>
-      <div class="hmeter" style="margin-top:6px"><i id="hDot"></i><span id="hTxt">${Haptic.canVibrate ? 'Vibration API available' : 'No Vibration API here: pulses and optional sound stand in'}</span></div></div>
+      <div class="hmeter" style="margin-top:6px"><i id="hDot"></i><span id="hTxt">${Haptic.canVibrate ? 'Vibration API available' : 'No Vibration API here: optional sound stands in'}</span></div></div>
     <div class="box"><h2>Wheel geometry on this phone</h2><div class="geo" id="geo"></div></div>
-    <div class="box"><h2>Label stress test</h2><div class="seg" id="lsets">${Object.entries(LABELSETS).map(([k, l]) => `<button data-l="${k}" title="${l.note}">${l.name}</button>`).join('')}</div>
+    <div class="box" data-fin="labels"><h2>Label stress test</h2><div class="seg" id="lsets">${Object.entries(LABELSETS).map(([k, l]) => `<button data-l="${k}" title="${l.note}">${l.name}</button>`).join('')}</div>
       <div class="seg" id="lfs" style="margin-top:6px">${TEXT_SIZES.map(f => `<button data-fs="${f}">${Math.round(f * 100)}% text</button>`).join('')}</div>
       <label class="dt" style="margin-top:6px">Fit rules (shorten, wrap, readout pill)<input type="checkbox" data-t="fit"></label>
       <div class="geo" id="fitrep" style="margin-top:6px"></div></div>
-    <div class="box"><h2>Timed tasks</h2><div style="display:flex;gap:6px"><button class="dbtn pri" data-d="study">Run 8 tasks</button><button class="dbtn" data-d="clear">Clear history</button></div><div class="results" id="results" style="margin-top:8px"></div></div>
+    <div class="box" data-fin="study"><h2>Timed tasks</h2><div style="display:flex;gap:6px"><button class="dbtn pri" data-d="study">Run 8 tasks</button><button class="dbtn" data-d="clear">Clear history</button></div><div class="results" id="results" style="margin-top:8px"></div></div>
     <div class="box"><h2>Event log</h2><ul class="log" id="log"></ul><div style="display:flex;gap:6px;margin-top:8px"><button class="dbtn" data-d="copylog">Copy JSON</button><button class="dbtn" data-d="reset">Reset charts</button></div></div>`;
   dev.addEventListener('click', e => {
     const vb = e.target.closest('.vbtn'); if (vb) return setVariant(vb.dataset.v);
@@ -430,7 +432,7 @@ function buildDev() {
     ({ demo: () => demo(), coach: () => showCoach(true), q1: () => openQ1(S.focus, 'panel'), study: () => Study.start(), clear: () => { store.set('study', []); renderResults(); }, copylog: () => copyJSON(LOG), reset: () => resetCharts() })[d.dataset.d]();
   });
   bindPayoffDev(dev);
-  dev.addEventListener('change', e => { const t = e.target.dataset.t; if (!t) return; if (t === 'hand') S.hand = e.target.checked ? 'left' : 'right'; else S[t] = e.target.checked; if (t === 'touches') app.classList.toggle('touches', S.touches); if (t === 'linked') updateHeaders(); if (t === 'fit') syncLabelTag(); relayout(); });
+  dev.addEventListener('change', e => { if ('it' in e.target.dataset) { setIter(!e.target.checked); return; } const t = e.target.dataset.t; if (!t) return; if (t === 'hand') S.hand = e.target.checked ? 'left' : 'right'; else S[t] = e.target.checked; if (t === 'touches') app.classList.toggle('touches', S.touches); if (t === 'linked') updateHeaders(); if (t === 'fit') syncLabelTag(); relayout(); });
   renderResults();
 }
 function syncDev() {
@@ -440,6 +442,8 @@ function syncDev() {
   $$('#lsets button', dev).forEach(b => b.classList.toggle('on', b.dataset.l === S.labels));
   $$('#lfs button', dev).forEach(b => b.classList.toggle('on', +b.dataset.fs === S.fs));
   $$('input[data-t]', dev).forEach(i => { const t = i.dataset.t; i.checked = t === 'hand' ? S.hand === 'left' : !!S[t]; });
+  $$('input[data-it]', dev).forEach(i => i.checked = !S.iter);
+  const fn = $('#finnote', dev); if (fn) fn.textContent = 'Final: ' + FINAL_NOTE;
   syncDevHints();
 }
 function syncDevHints() {
@@ -498,6 +502,33 @@ function fit() {
 }
 function clock() { const d = new Date(), t = [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':'); const el = $('.tp.clock'); if (el) el.textContent = t; }
 window.addEventListener('resize', () => { relayout(); });
+/* ---- Final settings. With iterations hidden (the default link) these are fixed and their controls are hidden; ?iter=1 shows every iteration again. ---- */
+const FINAL = { pos: 'single', clock: REAL_END_MOD, panel: 'list', disc: 'price', stop: 2000, ratio: 2, v: 'v6', ux: 'b', act: 'h' };
+const FINAL_NOTE = 'long call (19 Oct 22500) · carry forward · live prices · Payoff off at the start · clock at latest data · simple list · stop loss on the price axis (₹2,000, 1:2, not editable) · V6 press-drag list without Payoff, with the 20 EMA + VWAP and 200 EMA templates, active items marked with an On tag · improved Payoff on · iPhone 430 × 932 · only haptics on · default labels at 100% text · timed tasks hidden.';
+const FINAL_PARAMS = ['pos', 'clock', 'panel', 'disc', 'stop', 'rr', 'v', 'ux', 'product', 'pricing', 'payoff', 'frame', 'hand', 'zones', 'touches', 'labels', 'text', 'fit', 'act'];
+function finalValues() {
+  PM.scenario = FINAL.pos; PM.product = 'CARRY'; MK.mod = FINAL.clock; PM.panel = FINAL.panel;
+  PM.disc.style = FINAL.disc; PM.disc.stop = FINAL.stop; PM.disc.ratio = FINAL.ratio; S.v = FINAL.v; S.ux = FINAL.ux;
+  S.frame = 'max'; S.hand = 'right'; S.haptics = true; S.sound = false; S.touches = false; S.zones = false; S.linked = false; S.fit = true;
+  app.classList.remove('touches');
+}
+function cleanURL() {
+  try { const u = new URL(location.href); if (!S.iter) FINAL_PARAMS.forEach(k => u.searchParams.delete(k)); if (S.iter) u.searchParams.set('iter', '1'); else u.searchParams.delete('iter'); history.replaceState(null, '', u); } catch {}
+}
+function setIter(on) {
+  S.iter = on; document.documentElement.classList.toggle('clean', !on);
+  if (!on) {
+    const wasOn = PM.on; if (wasOn) setPayoff(false, { source: 'demo' });
+    const clockChanged = MK.mod !== FINAL.clock, scenChanged = PM.scenario !== FINAL.pos || PM.product !== 'CARRY';
+    const v = S.v; finalValues(); S.v = v; app.dataset.ux = S.ux; S.act = FINAL.act; syncSlots();
+    if (v !== FINAL.v) setVariant(FINAL.v, { silent: true });
+    if (clockChanged) setClock(FINAL.clock); else if (scenChanged) applyScenario(FINAL.pos);
+    if (MK.pricing !== 'live') setPricing('live');
+    setLabels('default', { silent: true }); setTextSize(1, { silent: true }); syncLabelTag(); updateHeaders();
+    fitPrice(); renderPayoffUI(); relayout();
+  }
+  cleanURL(); syncPayoffDev(); syncDev(); track('iterations', { shown: on });
+}
 async function init() {
   const q = new URLSearchParams(location.search);
   const qv = q.get('v'); S.v = qv && VAR['v' + qv.replace(/^v/, '')] ? 'v' + qv.replace(/^v/, '') : store.get('v', 'v1');
@@ -516,12 +547,18 @@ async function init() {
   if ([1, 2, 3].includes(+q.get('rr'))) PM.disc.ratio = +q.get('rr');
   S.ux = q.get('ux') === 'a' ? 'a' : 'b';   // b: the improved Payoff (UX-01, UX-02, UX-05); a: PRD v1.0 as first built
   const qc = q.get('clock'); if (qc) { const m = /^(\d{1,2}):?(\d{2})$/.exec(qc); if (m) MK.mod = clamp(+m[1] * 60 + +m[2], 555, 960); }
+  S.iter = q.get('iter') === '1';
+  S.act = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].includes(q.get('act')) ? q.get('act') : '';
+  if (q.get('ind')) q.get('ind').split(',').forEach(k => { const [cid, ik] = k.split('.'); if (CH[cid] && IND[ik]) CH[cid].ind[ik] = true; else if (CH[cid] && TEMPLATES.some(t => t.id === ik)) CH[cid].tpl[ik] = true; });
+  if (!S.iter) { finalValues(); app.dataset.v = S.v; cleanURL(); }
+  if (!S.iter) S.act = FINAL.act;
+  document.documentElement.classList.toggle('clean', !S.iter); app.dataset.ux = S.ux; syncSlots();
   E.calibrate(MK.nowT());
   buildCards(); bindChrome(); bindPayoff(); buildDev();
   applyScenario(PM.scenario); quotes(); updateHeaders(); updatePnlPill();
-  if (['delayed', 'unavailable', 'offline'].includes(q.get('pricing'))) setPricing(q.get('pricing'));
+  if (S.iter && ['delayed', 'unavailable', 'offline'].includes(q.get('pricing'))) setPricing(q.get('pricing'));
   const ql = q.get('labels'), qt = +q.get('text');
-  setLabels(LABELSETS[ql] ? ql : 'default', { silent: true }); setTextSize(qt ? qt / 100 : 1, { silent: true });
+  setLabels(S.iter && LABELSETS[ql] ? ql : 'default', { silent: true }); setTextSize(S.iter && qt ? qt / 100 : 1, { silent: true });
   computeLayout(); placeChrome(); fit(); syncDev(); syncFocus();
   try { await Promise.race([Promise.all(['400 11.3px RobotoQW', '400 12.5px RobotoQW', '400 14px InterQW', '500 14px InterQW', '600 18px InterQW'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch {}
   S.fontsReady = true; redraw(); requestAnimationFrame(frame);
@@ -530,7 +567,7 @@ async function init() {
   renderLog();
   if (q.get('coach') !== '0') setTimeout(() => showCoach(), 700);
   else if (q.get('tip') !== '0') setTimeout(() => showPayoffTip(), 600);
-  if (q.get('payoff') === '1') setTimeout(() => setPayoff(true, { source: 'link' }), 300);
+  if (S.iter && q.get('payoff') === '1') setTimeout(() => setPayoff(true, { source: 'link' }), 300);
   syncPayoffDev();
 }
 init();
@@ -540,17 +577,17 @@ init();
    ========================================================================= */
 function payoffDevHTML() {
   const groups = {}; Object.entries(SCEN).forEach(([k, s]) => (groups[s.group] = groups[s.group] || []).push([k, s.name]));
-  return `<label class="pdl">Positions<select data-pd="scen">${Object.entries(groups).map(([g, items]) => `<optgroup label="${g}">${items.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</optgroup>`).join('')}</select></label>
-    <div class="seg pseg" data-pd="product"><button data-v="CARRY">Carry forward</button><button data-v="INTRADAY">Intraday</button></div>
-    <label class="pdl">Clock<select data-pd="clock">${CLOCKS.map(([m, n]) => `<option value="${m}">${n}</option>`).join('')}</select></label>
-    <div class="seg pseg" data-pd="pricing"><button data-v="live">Live</button><button data-v="delayed">Delayed</button><button data-v="offline">Offline</button><button data-v="unavailable">Unavailable</button></div>
-    <div class="pdh">Option chart with several positions</div>
-    <div class="seg pseg" data-pd="panel"><button data-v="list">Simple list</button><button data-v="seller">Seller panel</button></div>
-    <div class="pdh">Stop loss and target</div>
-    <div class="seg pseg" data-pd="disc">${DISC_STYLES.map(([k, n]) => `<button data-v="${k}">${n}</button>`).join('')}</div>
-    <div class="pdl2"><label class="pdl">Stop loss ₹<input type="number" inputmode="numeric" min="100" step="100" data-pd="stop"></label><div class="seg pseg" data-pd="ratio"><button data-v="1">1:1</button><button data-v="2">1:2</button><button data-v="3">1:3</button></div></div>
-    <div class="pdrow"><button class="dbtn pri" data-pa="toggle">Payoff on</button><button class="dbtn" data-pa="tip">Show the tip</button><button class="dbtn" data-pa="order">Order panel</button></div>
-    <label class="dt pdt">Improved Payoff: breakevens in view, plain readout, header button<input type="checkbox" data-pt="ux"></label>
+  return `<label class="pdl" data-fin="pos">Positions<select data-pd="scen">${Object.entries(groups).map(([g, items]) => `<optgroup label="${g}">${items.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <div class="seg pseg" data-fin="product" data-pd="product"><button data-v="CARRY">Carry forward</button><button data-v="INTRADAY">Intraday</button></div>
+    <label class="pdl" data-fin="clock">Clock<select data-pd="clock">${CLOCKS.map(([m, n]) => `<option value="${m}">${n}</option>`).join('')}</select></label>
+    <div class="seg pseg" data-fin="pricing" data-pd="pricing"><button data-v="live">Live</button><button data-v="delayed">Delayed</button><button data-v="offline">Offline</button><button data-v="unavailable">Unavailable</button></div>
+    <div class="pdh" data-fin="panel">Option chart with several positions</div>
+    <div class="seg pseg" data-fin="panel" data-pd="panel"><button data-v="list">Simple list</button><button data-v="seller">Seller panel</button></div>
+    <div class="pdh" data-fin="disc">Stop loss and target</div>
+    <div class="seg pseg" data-fin="disc" data-pd="disc">${DISC_STYLES.map(([k, n]) => `<button data-v="${k}">${n}</button>`).join('')}</div>
+    <div class="pdl2" data-fin="stop"><label class="pdl">Stop loss ₹<input type="number" inputmode="numeric" min="100" step="100" data-pd="stop"></label><div class="seg pseg" data-pd="ratio"><button data-v="1">1:1</button><button data-v="2">1:2</button><button data-v="3">1:3</button></div></div>
+    <div class="pdrow"><button class="dbtn pri" data-fin="payoff" data-pa="toggle">Payoff on</button><button class="dbtn" data-pa="tip">Show the tip</button><button class="dbtn" data-pa="order">Order panel</button></div>
+    <label class="dt pdt" data-fin="ux">Improved Payoff: breakevens in view, plain readout, header button<input type="checkbox" data-pt="ux"></label>
     <label class="dt pdt">Later release: order actions in the point sheet<input type="checkbox" data-pt="later"></label>
     <label class="dt pdt">Orders fail (Later release)<input type="checkbox" data-pt="fail"></label>
     <div class="pnote">Real 1-minute Kite data for NIFTY 50 and the 19 Oct 22500 Call and Put up to 12:59 pm on Wed 14 Oct 2026; later times simulated, other contracts modelled.</div>`;
@@ -577,7 +614,7 @@ function bindPayoffDev(root, closeMenu) {
     else if (k === 'stop') { const n = Math.round(+e.target.value); if (n >= 100) { PM.disc.stop = n; store.set('discStop', n); track('demo_disc', { stop: n }); fitPrice(); renderPayoffUI(); redraw(); } }
     else if (tk === 'later') { PM.later = e.target.checked; store.set('later', PM.later); renderPayoffUI(); }
     else if (tk === 'fail') PM.orderFail = e.target.checked;
-    else if (tk === 'ux') { const on = PM.on; if (on) setPayoff(false, { source: 'demo' }); S.ux = e.target.checked ? 'b' : 'a'; renderPayoffUI(); if (on) setPayoff(true, { source: 'demo' }); track('demo_ux', { ux: S.ux }); }
+    else if (tk === 'ux') { const on = PM.on; if (on) setPayoff(false, { source: 'demo' }); S.ux = e.target.checked ? 'b' : 'a'; app.dataset.ux = S.ux; renderPayoffUI(); if (on) setPayoff(true, { source: 'demo' }); track('demo_ux', { ux: S.ux }); }
     else return;
     syncPayoffDev();
   });

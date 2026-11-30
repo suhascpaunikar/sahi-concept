@@ -120,7 +120,7 @@ Two parts follow Sahi's Option Seller panel on mobile (screenshots shared on 11 
 - Clock: latest data
 - Option chart: simple list
 - Stop loss and target: on the price axis, at ₹2,000 and 1:2, with no stop or ratio controls
-- Placement: V6 press-drag list
+- Placement: V6 press-drag list. Payoff is out of the list; two templates are in it, each with a template icon: 20 EMA + VWAP, and 200 EMA. An active item shows a small ON tag right after its name, clear of a right thumb. A template is its own layer: applying 20 EMA + VWAP tags only the template ON, not the VWAP and EMA 20 rows. Those can still be turned on and off on their own, and the chart draws each line once.
 - Improved Payoff: on
 - Product: carry forward; pricing: live
 - Payoff: off when the link opens, with no Payoff on/off demo button
@@ -130,6 +130,14 @@ Two parts follow Sahi's Option Seller panel on mobile (screenshots shared on 11 
 - Timed tasks: hidden
 
 Parameters for these settings are ignored and removed from the address bar. The Payoff close button is gone; the Payoff header button turns Payoff off. To see every iteration again, add `&iter=1` or turn off "Hide iterations" at the top of the demo panel or the ⋮ menu.
+
+**Quick view picks.** These are ported from the `claude/great-gates-16omo2` branch onto the final list. The trader chooses what the press-drag list holds, in four groups of two:
+- Timeframes: two dropdowns under "Quick view" at the bottom of the chart menu (the 5m button).
+- Drawings: a flash icon on each row of the Drawing Tools sheet (Drawing tile). "Enable drawing toolbar" there brings back the floating toolbar.
+- Indicators: a flash icon left of the star in Add indicators. 200 EMA is now in that list.
+- Templates: a flash icon left of delete in My Templates (from Add indicators). Templates can also be applied, deleted, and saved from the indicators on the chart.
+
+A flashed row moves to the top of its sheet with a short animation. When a group has two picks, the other flash icons are dimmed and a tap says "Only 2 indicators. Remove one to add another." A group with fewer than two picks leaves an "Empty" row. Picks are saved on the device. The defaults are 1m and 15m, Trend line and Fib, VWAP and EMA 20, and the two templates. Quick view applies only to the final list; with `&iter=1` the older wheels keep their fixed seven actions.
 
 **Stop loss and target (discipline).** The trader sets a stop loss in rupees and a risk:reward ratio of 1:1, 1:2 or 1:3, as in their SAHI profile. The target is the stop times the ratio, so a ₹2,000 stop at 1:2 gives a ₹4,000 target. Payoff marks the Nifty levels where the position's P&L reaches −₹2,000 and +₹4,000. In the Lines, Zone and Price axis versions the price scale widens to bring the nearest of them into view where the 20% limit for breakevens allows; a level still off the chart keeps a label at the edge with an arrow, and the phone ticks when a dragged point crosses either one. Four versions, picked under "Stop loss and target" in the demo controls, or with `&disc=`:
 

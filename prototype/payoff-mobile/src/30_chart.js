@@ -13,13 +13,14 @@ const BASE = {
 };
 // the chart whose crosshair is on (Kite style: it stays after the finger lifts until a tap); null when none
 const XH = { id: null };
-const fresh = id => ({ id, ...BASE[id], tf: '5m', type: 'candle', ind: {}, draws: [], draft: null, ys: null, cross: null, opts: { breaks: true, hilo: true, pline: true, wm: true, legend: true } });
+const fresh = id => ({ id, ...BASE[id], tf: '5m', type: 'candle', ind: {}, tpl: {}, draws: [], draft: null, ys: null, cross: null, opts: { breaks: true, hilo: true, pline: true, wm: true, legend: true } });
 const CH = { idx: fresh('idx'), opt: fresh('opt') };
 const CHART_IDS = ['idx', 'opt'];
 const other = id => id === 'idx' ? 'opt' : 'idx';
 const UP = '#089981', DN = '#f23645';
 const IND = {
   ema: { name: 'EMA 20', full: 'Exponential Moving Average (EMA)', color: '#2962ff' },
+  ema200: { name: 'EMA 200', full: 'Exponential Moving Average (EMA) 200', color: '#e040fb' },
   vwap: { name: 'VWAP', full: 'Volume Weighted Average Price (VWAP)', color: '#ff9800' },
   sma: { name: 'SMA 20', full: 'Simple Moving Average (SMA)', color: '#f7c948' },
   bb: { name: 'BB 20 2', full: 'Bollinger Bands (BB)', color: '#2196f3' },
@@ -87,7 +88,7 @@ function updateHeaders() {
     $('.tfl', el).textContent = c.tf; $('.tfb', el).setAttribute('aria-label', `Timeframe ${c.tf}. Tap for chart menu`);
 
     const lg = $('.legend', el);
-    const inds = Object.keys(c.ind).filter(k => c.ind[k]);
+    const inds = indsOn(c);
     lg.innerHTML = !c.opts.legend ? '' : inds.map(k => `<div class="lg"><i style="background:${IND[k].color}"></i>${IND[k].name}<b style="color:${IND[k].color}" data-ind="${k}"></b></div>`).join('');
     const bn = $('.banner', el); bn.classList.toggle('on', !!c.draft);
     if (c.draft) $('.bt', bn).textContent = c.draft.tool === 'fib' ? (c.draft.pts.length ? 'Tap the second point' : 'Fib: tap the first point') : c.draft.tool === 'hline' ? 'Tap a price level' : c.draft.tool === 'rect' ? (c.draft.pts.length ? 'Tap the opposite corner' : 'Rectangle: tap a corner') : (c.draft.pts.length ? 'Tap the second point' : 'Trend line: tap the first point');
@@ -119,6 +120,7 @@ function indSeries(c, bars, k) {
   if (c._ic[key]) return c._ic[key];
   const cl = bars.map(b => b.c); let out;
   if (k === 'ema') out = [emaArr(cl, 20)];
+  else if (k === 'ema200') out = [emaArr(cl, 200)];
   else if (k === 'sma') out = [smaArr(cl, 20)];
   else if (k === 'bb') { const m = smaArr(cl, 20); const sd = cl.map((_, i) => { if (i < 19) return null; let s = 0; for (let j = i - 19; j <= i; j++) s += (cl[j] - m[i]) ** 2; return Math.sqrt(s / 20); }); out = [m, m.map((x, i) => x == null ? null : x + 2 * sd[i]), m.map((x, i) => x == null ? null : x - 2 * sd[i])]; }
   else if (k === 'vwap') { let day = null, pv = 0, vv = 0; out = [bars.map(b => { const d = Math.floor(b.t / DAY); if (d !== day || TF[c.tf] >= 1440) { day = d; pv = 0; vv = 0; } const v = b.e ? 0 : 1 + Math.abs(b.c - b.o) / (b.c || 1) * 400; pv += (b.h + b.l + b.c) / 3 * v; vv += v; return vv ? pv / vv : b.c; })]; }
@@ -226,8 +228,7 @@ function drawChart(id) {
   // indicators and drawings
   if (typeof payoffUnder === 'function') payoffUnder(id, ctx, g);
   {
-    for (const k of Object.keys(c.ind)) {
-      if (!c.ind[k]) continue;
+    for (const k of indsOn(c)) {
       if (k === 'kl') { for (const lv of keyLevels(id)) { const y = snap(p2y(lv.p)) + half; ctx.strokeStyle = IND.kl.color; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(paneR, y); ctx.stroke(); ctx.setLineDash([]); ctx.font = '500 10px Inter, sans-serif'; ctx.fillStyle = IND.kl.color; ctx.textBaseline = 'bottom'; ctx.fillText(lv.t, 8, y - 2); } continue; }
       const raw = getBars(id, c.tf), ser = indSeries(c, raw, k), col = IND[k].color;
       ser.forEach((arr, si) => {
@@ -237,7 +238,7 @@ function drawChart(id) {
       });
       const val = ser[0] && ser[0][Math.min(g.i1, raw.length - 1)]; const lb = $(`.legend [data-ind="${k}"]`, c.el); if (lb && val != null) lb.textContent = val.toFixed(2);
     }
-    for (const d of c.draws) drawShape(ctx, g, d, false);
+    if (!(S.draw && S.draw.hide)) for (const d of c.draws) drawShape(ctx, g, d, false);
   }
   if (c.draft && c.draft.pts.length) drawShape(ctx, g, { tool: c.draft.tool, a: c.draft.pts[0], b: c.draft.hover || c.draft.pts[0] }, true);
   if (typeof payoffOver === 'function') payoffOver(id, ctx, g);
