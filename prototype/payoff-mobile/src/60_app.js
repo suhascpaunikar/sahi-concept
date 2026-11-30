@@ -498,6 +498,8 @@ function relayout() {
 function fit() {
   const dv = $('#device'), wrap = $('#devwrap'); if (!dv || isNative()) return;
   const f = FRAMES[S.frame], s = Math.min(1, (window.innerHeight - 40) / (f.h + 18));
+  // the bezel takes the frame's own size, so the app sits inside it whatever the wrapper's scaled width
+  dv.style.boxSizing = 'content-box'; dv.style.width = f.w + 'px'; dv.style.height = f.h + 'px';
   dv.style.transform = `scale(${s})`; wrap.style.width = (f.w + 18) * s + 'px'; wrap.style.height = (f.h + 18) * s + 'px';
 }
 function clock() { const d = new Date(), t = [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':'); const el = $('.tp.clock'); if (el) el.textContent = t; }
