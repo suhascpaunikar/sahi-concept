@@ -562,7 +562,7 @@ async function init() {
   const ql = q.get('labels'), qt = +q.get('text');
   setLabels(S.iter && LABELSETS[ql] ? ql : 'default', { silent: true }); setTextSize(S.iter && qt ? qt / 100 : 1, { silent: true });
   computeLayout(); placeChrome(); fit(); syncDev(); syncFocus();
-  try { await Promise.race([Promise.all(['400 11.3px RobotoQW', '400 12.5px RobotoQW', '400 14px InterQW', '500 14px InterQW', '600 18px InterQW'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch {}
+  try { await Promise.race([Promise.all(['400 11.3px SahiSansQW', '400 12.5px SahiSansQW', '400 14px SahiSansQW', '500 14px SahiSansQW', '600 18px SahiSansQW'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch {}
   S.fontsReady = true; redraw(); requestAnimationFrame(frame);
   requestAnimationFrame(() => { renderZones(); syncDevHints(); });
   clockPill();
