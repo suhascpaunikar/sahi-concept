@@ -16,15 +16,13 @@ css = rd(SRC, '10_css.css') + '\n' + rd(SRC, '15_payoff.css')
 engine = '\n'.join(rd(ENGINE, f) for f in ['data.js', 'engine.js', 'payoff.js'])
 # the engine files end with a CommonJS export for Node tests; harmless in the browser
 js = '\n'.join(rd(SRC, f) for f in ['20_core.js', '30_chart.js', '40_ui.js', '50a_content.js', '50b_geo.js', '50c_render.js', '55_quick.js', '70_payoff.js', '75_panel.js', '76_ux.js', '77_disc.js', '60_app.js'])
-# font family names that cannot collide with a system copy
-css = css.replace('Inter, system-ui', 'InterQW, Inter, system-ui')
-js = js.replace('Roboto, "Roboto Fallback", Arial', 'RobotoQW, Roboto, Arial').replace('Roboto, Arial', 'RobotoQW, Roboto, Arial').replace('Inter, sans-serif', 'InterQW, Inter, sans-serif')
+# SAHI Sans everywhere: UI, chart overlays and axes. Family name cannot collide with a system copy.
+css = css.replace('Inter, system-ui', 'SahiSansQW, system-ui')
+js = js.replace('Roboto, "Roboto Fallback", Arial', 'SahiSansQW, Arial').replace('Roboto, Arial', 'SahiSansQW, Arial').replace('Inter, sans-serif', 'SahiSansQW, sans-serif')
 faces = []
-for w, f in [(400, 'inter-Regular'), (500, 'inter-Medium'), (600, 'inter-SemiBold'), (700, 'inter-Bold')]:
-    faces.append("@font-face{font-family:InterQW;font-style:normal;font-weight:%d;font-display:block;src:url(data:font/woff2;base64,%s) format('woff2')}" % (w, base64.b64encode(open(os.path.join(SRC, 'fonts', f + '.woff2'), 'rb').read()).decode()))
-for w, f in [(400, 'roboto-400'), (500, 'roboto-500')]:
-    faces.append("@font-face{font-family:RobotoQW;font-style:normal;font-weight:%d;font-display:block;src:url(data:font/woff2;base64,%s) format('woff2')}" % (w, base64.b64encode(open(os.path.join(SRC, 'fonts', f + '.woff2'), 'rb').read()).decode()))
-fonts = '/* Inter 4.0 and Roboto, subset to Latin and the rupee sign. SIL Open Font License 1.1 and Apache 2.0. */\n' + '\n'.join(faces)
+for w, f in [(400, 'sahisans-Regular'), (500, 'sahisans-Medium'), (600, 'sahisans-SemiBold'), (700, 'sahisans-Bold')]:
+    faces.append("@font-face{font-family:SahiSansQW;font-style:normal;font-weight:%d;font-display:block;src:url(data:font/woff2;base64,%s) format('woff2')}" % (w, base64.b64encode(open(os.path.join(SRC, 'fonts', f + '.woff2'), 'rb').read()).decode()))
+fonts = '/* SAHI Sans, subset to Latin and the rupee sign. */\n' + '\n'.join(faces)
 P = dict(re.findall(r"^\s+(\w+): '(.*?)',$", rd(SRC, '20_core.js'), re.M))
 
 
