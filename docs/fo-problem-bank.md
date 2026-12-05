@@ -53,7 +53,7 @@ Markdown export of the live page (https://claude.ai/artifact/KJd28U4GEHTEycdmDBc
 
 *5 Dec 2026: Sahi's November releases, the 7 Dec closing auction, and a broad forum sweep.*
 
-### Sahi closed six rows in four weeks
+### Sahi closed five rows in four weeks
 
 Since the fourth pass, Sahi shipped stops on the index (26 Nov), alerts on 133 indicators, depth from the order panel and a ₹5 lakh instant withdrawal (13 Nov), and drawing templates (27 Nov). P001, a top pick, is solved. Strategy Chart and the Expiry Calendar take P048 and P126 part of the way, and the Trade API moves P140 to Partly.
 
