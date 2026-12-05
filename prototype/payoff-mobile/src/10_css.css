@@ -365,3 +365,36 @@ body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-se
 /* a row on its way to the top of its list after its flash icon was tapped */
 .drow.flmv, .irow.flmv, .trow.flmv { position: relative; z-index: 2; background: #1f1f1f; border-radius: 12px; box-shadow: 0 8px 22px rgba(0,0,0,.5); }
 .qlist .qli .ico { flex: none; }
+
+/* ---- Offline chart concept (78_offline.js) ---- */
+.netstrip { position: absolute; left: 4px; right: 4px; z-index: 4; border-radius: 12px; background: #2a2210; box-shadow: inset 0 0 0 1px #5a4614; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 12px; color: #f5c451; animation: netin .22s ease-out; }
+.netstrip[hidden] { display: none; }
+.netstrip .ni { flex: none; display: grid; place-items: center; }
+.netstrip .nt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 16px; }
+.netstrip .nt b { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-feature-settings: "tnum"; }
+.netstrip .nt small { font-size: 11.5px; color: #cdbf9c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.netstrip .nb { flex: none; height: 30px; min-width: 62px; padding: 0 12px; border-radius: 15px; box-shadow: inset 0 0 0 1px #8a6c1f; color: #f5c451; font-size: 12.5px; font-weight: 600; display: grid; place-items: center; }
+.netstrip .nb:active { background: #3a2f12; }
+.netstrip.info { background: #10261f; box-shadow: inset 0 0 0 1px #1d5444; color: #3fd297; }
+.netstrip.info .nt small { color: #b5cfc5; }
+.netstrip.info .nb { box-shadow: inset 0 0 0 1px #2a7a62; color: #3fd297; }
+.netstrip.shake { animation: netshake .36s; }
+.netstrip .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #8a6c1f; border-top-color: #f5c451; animation: netspin .8s linear infinite; }
+@keyframes netin { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes netshake { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+@keyframes netspin { to { transform: rotate(360deg); } }
+.app.net-off .pxl .ltp { color: #9a9a9a; }
+.pxl .chg.asof { color: #f5c451; font-feature-settings: "tnum"; }
+.app.net-off .tp.pnl b { color: #9a9a9a !important; }
+.tp.clock.off { color: #f5c451; background: #2a2210; }
+.opb.paused { background: #2e2e2e !important; color: #8d8d8d; }
+.nettoday { position: absolute; left: 0; right: 0; bottom: 0; z-index: 60; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 40px 60px; text-align: center; color: #fff; }
+.nettoday[hidden] { display: none; }
+.nettoday .nart { width: 128px; height: 128px; border-radius: 64px; background: #1c1c1c; color: #6d6d6d; display: grid; place-items: center; margin-bottom: 10px; }
+.nettoday b { font-size: 18px; font-weight: 600; }
+.nettoday span { font-size: 13.5px; color: #9a9a9a; line-height: 19px; }
+.nettoday button { margin-top: 14px; height: 44px; padding: 0 28px; border-radius: 22px; background: #fff; color: #000; font-size: 14px; font-weight: 600; }
+.lsheet .ndev { padding: 4px 16px 8px; color: #d9d9dc; font-size: 13px; }
+.lsheet .ndev .seg button { font-size: 12.5px; }
+.lsheet .ndev .dbtn { height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid #2c2c31; background: #222; color: #fff; font-size: 12.5px; }
+.lsheet .ndev .dt { font-size: 13px; }

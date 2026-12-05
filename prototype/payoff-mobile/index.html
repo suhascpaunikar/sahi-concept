@@ -379,6 +379,39 @@ body { font-family: SahiSansQW, system-ui, -apple-system, "Segoe UI", Roboto, sa
 .drow.flmv, .irow.flmv, .trow.flmv { position: relative; z-index: 2; background: #1f1f1f; border-radius: 12px; box-shadow: 0 8px 22px rgba(0,0,0,.5); }
 .qlist .qli .ico { flex: none; }
 
+/* ---- Offline chart concept (78_offline.js) ---- */
+.netstrip { position: absolute; left: 4px; right: 4px; z-index: 4; border-radius: 12px; background: #2a2210; box-shadow: inset 0 0 0 1px #5a4614; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 12px; color: #f5c451; animation: netin .22s ease-out; }
+.netstrip[hidden] { display: none; }
+.netstrip .ni { flex: none; display: grid; place-items: center; }
+.netstrip .nt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 16px; }
+.netstrip .nt b { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-feature-settings: "tnum"; }
+.netstrip .nt small { font-size: 11.5px; color: #cdbf9c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.netstrip .nb { flex: none; height: 30px; min-width: 62px; padding: 0 12px; border-radius: 15px; box-shadow: inset 0 0 0 1px #8a6c1f; color: #f5c451; font-size: 12.5px; font-weight: 600; display: grid; place-items: center; }
+.netstrip .nb:active { background: #3a2f12; }
+.netstrip.info { background: #10261f; box-shadow: inset 0 0 0 1px #1d5444; color: #3fd297; }
+.netstrip.info .nt small { color: #b5cfc5; }
+.netstrip.info .nb { box-shadow: inset 0 0 0 1px #2a7a62; color: #3fd297; }
+.netstrip.shake { animation: netshake .36s; }
+.netstrip .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #8a6c1f; border-top-color: #f5c451; animation: netspin .8s linear infinite; }
+@keyframes netin { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes netshake { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+@keyframes netspin { to { transform: rotate(360deg); } }
+.app.net-off .pxl .ltp { color: #9a9a9a; }
+.pxl .chg.asof { color: #f5c451; font-feature-settings: "tnum"; }
+.app.net-off .tp.pnl b { color: #9a9a9a !important; }
+.tp.clock.off { color: #f5c451; background: #2a2210; }
+.opb.paused { background: #2e2e2e !important; color: #8d8d8d; }
+.nettoday { position: absolute; left: 0; right: 0; bottom: 0; z-index: 60; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 40px 60px; text-align: center; color: #fff; }
+.nettoday[hidden] { display: none; }
+.nettoday .nart { width: 128px; height: 128px; border-radius: 64px; background: #1c1c1c; color: #6d6d6d; display: grid; place-items: center; margin-bottom: 10px; }
+.nettoday b { font-size: 18px; font-weight: 600; }
+.nettoday span { font-size: 13.5px; color: #9a9a9a; line-height: 19px; }
+.nettoday button { margin-top: 14px; height: 44px; padding: 0 28px; border-radius: 22px; background: #fff; color: #000; font-size: 14px; font-weight: 600; }
+.lsheet .ndev { padding: 4px 16px 8px; color: #d9d9dc; font-size: 13px; }
+.lsheet .ndev .seg button { font-size: 12.5px; }
+.lsheet .ndev .dbtn { height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid #2c2c31; background: #222; color: #fff; font-size: 12.5px; }
+.lsheet .ndev .dt { font-size: 13px; }
+
 /* =========================================================================
    Payoff on mobile (Payoff mobile PRD v1.0)
    ========================================================================= */
@@ -1381,7 +1414,7 @@ function computeLayout() {
     app.style.setProperty('--sat', f.sat + 'px'); app.style.setProperty('--sab', f.sab + 'px');
   }
   const ordH = S.order ? 128 + Math.max(0, L.sab - 4) : 0;
-  const top = L.sat + 8 + 32 + 12.6, gap = 16.5, avail = L.H - top - gap - ordH;
+  const top = L.sat + 8 + 32 + 12.6 + NET.stripH(), gap = 16.5, avail = L.H - top - gap - ordH;
   L.ordH = ordH;
   const h1 = Math.round(avail * S.split * 10) / 10, h2 = avail - h1;
   L.cards.idx = { x: 4, y: top, w: L.W - 8, h: h1, padB: 0 };
@@ -1428,6 +1461,7 @@ function updateHeaders() {
     const bn = $('.banner', el); bn.classList.toggle('on', !!c.draft);
     if (c.draft) $('.bt', bn).textContent = c.draft.tool === 'fib' ? (c.draft.pts.length ? 'Tap the second point' : 'Fib: tap the first point') : c.draft.tool === 'hline' ? 'Tap a price level' : c.draft.tool === 'rect' ? (c.draft.pts.length ? 'Tap the opposite corner' : 'Rectangle: tap a corner') : (c.draft.pts.length ? 'Tap the second point' : 'Trend line: tap the first point');
   }
+  netHeaders();
   const lk = $('.lnk'); if (lk) { lk.classList.toggle('on', S.linked); lk.setAttribute('aria-pressed', String(S.linked)); }
 }
 function placeChrome() {
@@ -1540,7 +1574,7 @@ function drawChart(id) {
     ctx.beginPath(); let first = true, lastX = 0, lastY = 0;
     for (let i = g.i0; i <= g.i1; i++) { const b = bars[i]; if (!b) continue; const x = xOf(i), y = p2y(b.c); if (first) { ctx.moveTo(x, y); first = false; } else if (c.type === 'step') { ctx.lineTo(x, lastY); ctx.lineTo(x, y); } else ctx.lineTo(x, y); lastX = x; lastY = y; }
     if (c.type === 'area') { const grad = ctx.createLinearGradient(0, pT, 0, pB); grad.addColorStop(0, 'rgba(41,98,255,.32)'); grad.addColorStop(1, 'rgba(41,98,255,0)'); ctx.save(); ctx.lineTo(lastX, pB); ctx.lineTo(xOf(g.i0), pB); ctx.closePath(); ctx.fillStyle = grad; ctx.fill(); ctx.restore(); ctx.beginPath(); first = true; for (let i = g.i0; i <= g.i1; i++) { const b = bars[i]; if (!b) continue; const x = xOf(i), y = p2y(b.c); if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); } }
-    ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.strokeStyle = NET.off && NET.style === 'grey' ? OFF_UP : '#2962ff'; ctx.globalAlpha = netCandle(true).a; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke(); ctx.globalAlpha = 1;
   } else {
     let emptyRun = null;
     const flushEmpty = () => { if (!emptyRun) return; const y = snap(p2y(emptyRun.p)) + half; ctx.strokeStyle = '#4b4b4b'; ctx.lineWidth = 1; ctx.setLineDash([2.2, 2]); ctx.beginPath(); ctx.moveTo(emptyRun.x0, y); ctx.lineTo(emptyRun.x1, y); ctx.stroke(); ctx.setLineDash([]); emptyRun = null; };
@@ -1548,8 +1582,8 @@ function drawChart(id) {
       const b = bars[i]; if (!b) continue; const x = xOf(i);
       if (b.e) { if (!emptyRun) emptyRun = { x0: x - s * .5, x1: x + s * .5, p: b.c }; else emptyRun.x1 = x + s * .5; continue; }
       flushEmpty();
-      const up = b.c >= b.o, col = up ? UP : DN, xc = snap(x);
-      ctx.fillStyle = col;
+      const up = b.c >= b.o, nc = netCandle(up), col = nc.col, xc = snap(x);
+      ctx.globalAlpha = nc.a; ctx.fillStyle = col;
       const yH = p2y(b.h), yL = p2y(b.l), yO = p2y(b.o), yC = p2y(b.c);
       const bt = snap(Math.min(yO, yC)), bb = Math.max(bt + 1 / dpr, snap(Math.max(yO, yC)));
       const hollowUp = c.type === 'hollow' && up;
@@ -1558,7 +1592,7 @@ function drawChart(id) {
       if (hollowUp) { ctx.fillStyle = '#171717'; ctx.fillRect(xc - bw / 2, bt, bw, bb - bt); ctx.strokeStyle = col; ctx.lineWidth = 1 / dpr * Math.max(1, Math.floor(dpr)); ctx.strokeRect(xc - bw / 2 + half, bt + half, bw - 1 / dpr, bb - bt - 1 / dpr); }
       else ctx.fillRect(xc - bw / 2, bt, bw, bb - bt);
     }
-    flushEmpty();
+    flushEmpty(); ctx.globalAlpha = 1;
   }
   // indicators and drawings
   if (typeof payoffUnder === 'function') payoffUnder(id, ctx, g);
@@ -1577,6 +1611,7 @@ function drawChart(id) {
   }
   if (c.draft && c.draft.pts.length) drawShape(ctx, g, { tool: c.draft.tool, a: c.draft.pts[0], b: c.draft.hover || c.draft.pts[0] }, true);
   if (typeof payoffOver === 'function') payoffOver(id, ctx, g);
+  netMarks(id, ctx, g);
   // high and low markers
   if (c.opts.hilo && g.ih >= 0 && c.type !== 'renko') {
     ctx.font = FONT_HL; ctx.textBaseline = 'middle';
@@ -1590,7 +1625,7 @@ function drawChart(id) {
     ctx.textAlign = 'left';
   }
   // last price line
-  const last = bars[bars.length - 1], tagUp = last ? last.c >= last.o : true, tagCol = tagUp ? UP : DN, ty = snap(p2y(c.tag)) + half;
+  const last = bars[bars.length - 1], tagUp = last ? last.c >= last.o : true, tagCol = netTagCol(tagUp ? UP : DN), ty = snap(p2y(c.tag)) + half;
   if (c.opts.pline) { ctx.strokeStyle = tagCol; ctx.lineWidth = 1; ctx.setLineDash([4.1, 6.2]); ctx.beginPath(); ctx.moveTo(xOf(g.n - 1) + s * .5 + 2, ty); ctx.lineTo(paneR, ty); ctx.stroke(); ctx.setLineDash([]); }
   // crosshair lines
   if (c.cross && c.cross.i != null) { c.cross.x = xOf(c.cross.i); if (c.cross.p != null) c.cross.y = clamp(p2y(c.cross.p), pT + 1, pB - 1); }
@@ -1836,6 +1871,7 @@ function openDrawToolbar(id) {
    ========================================================================= */
 function setTimeframe(id, tf, meta = {}) {
   const ids = S.linked ? CHART_IDS : [id];
+  if (NET.off && !netCachedTf(ids, tf)) { netBlockTf(tf); return; }
   for (const k of ids) { const c = CH[k]; if (c.tf === tf) continue; c.tf = tf; c.ys = null; c.cross = null; if (XH.id === k) XH.id = null; c._ic = {}; if (TF[tf] >= 1440) c.ro = 3; redraw(k); }
   updateHeaders();
   if (!meta.silent) toast(`${ids.map(k => CH[k].short).join(' and ')} switched to ${tf}`, true);
@@ -3186,7 +3222,7 @@ function quotes() {
 // live ticks: the index wanders a few points around the data's level, once a second
 function liveTick() {
   if (!S.fontsReady) return;
-  if (MK.ticking()) {
+  if (MK.ticking() && !NET.off) {
     MK.sec = (MK.sec + 1) % 60;
     MK.noise = clamp(MK.noise + (Math.random() - .5) * 2.6, -9, 9);
     quotes();
@@ -3199,6 +3235,8 @@ function liveTick() {
 }
 function clockPill() {
   const el = $('.tp.clock'); if (!el) return;
+  el.classList.toggle('off', NET.off);
+  if (NET.off) { el.textContent = 'Offline'; return; }
   if (MK.closed()) { el.textContent = 'Closed'; return; }
   const h24 = Math.floor(MK.mod / 60), m = MK.mod % 60;
   el.textContent = `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(MK.sec).padStart(2, '0')}`;
@@ -3333,7 +3371,7 @@ function renderBanner() {
   if (!PM.on) { el.hidden = true; return; }
   let html = '';
   if (MK.pricing === 'delayed') html = `<span>Prices are delayed. Payoff values as of ${asOfText(false)}.</span>`;
-  else if (MK.pricing === 'offline') html = `<span>You're offline. Payoff values as of ${asOfText(true)}.</span>`;
+  else if (MK.pricing === 'offline' && !NET.off) html = `<span>You're offline. Payoff values as of ${asOfText(true)}.</span>`;
   else if (MK.pricing === 'unavailable') html = `<span>Payoff can't load option prices right now.</span><button data-a="retry">Retry</button>`;
   else if (MK.closed() && !PM.bannerClosed) html = `<span>Market closed. Values use the last close; future times start at 9:15 am on ${E.DAYS[E.TODAY + 1].label}.</span><button data-a="bclose" aria-label="Close">${ic('x', 14, 2.2)}</button>`;
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
@@ -3501,14 +3539,15 @@ function closeOrderPanel(quiet) { if (!S.order) return; S.order = false; relayou
 function renderOrderPanel() {
   const el = $('#opanel'); if (!el) return;
   el.hidden = !S.order; if (!S.order) return;
-  const c = MK.opt, ltp = c ? MK.optLtp() : 0, q = PM.lots * E.LOT;
+  const c = MK.opt, ltp = c ? MK.optLtp() : 0, q = PM.lots * E.LOT, off = NET.off;
   el.style.height = L.ordH + 'px';
   el.innerHTML = `<div class="oph"><div class="opt-tabs"><button class="on">1-Tap Market</button><button data-x="lt">Limit/Trigger</button></div><button class="oppin" aria-label="Pin">${ic('pin', 16, 1.8)}</button></div>
-    <div class="opr"><button class="opb buy" data-side="1"${c ? '' : ' disabled'}><b>Buy at</b><b>Mkt</b></button><div class="opq"><button data-q="-" aria-label="One lot less">${ic('minus', 16, 2)}</button><span><b>${q}</b><small>${PM.lots} lot${PM.lots > 1 ? 's' : ''}</small></span><button data-q="+" aria-label="One lot more">${ic('plus', 16, 2)}</button></div><button class="opb sell" data-side="-1"${c ? '' : ' disabled'}><b>Sell at</b><b>Mkt</b></button></div>
+    <div class="opr"><button class="opb buy${off ? ' paused' : ''}" data-side="1"${c ? '' : ' disabled'}><b>${off ? 'Offline' : 'Buy at'}</b><b>${off ? 'Paused' : 'Mkt'}</b></button><div class="opq"><button data-q="-" aria-label="One lot less">${ic('minus', 16, 2)}</button><span><b>${q}</b><small>${PM.lots} lot${PM.lots > 1 ? 's' : ''}</small></span><button data-q="+" aria-label="One lot more">${ic('plus', 16, 2)}</button></div><button class="opb sell${off ? ' paused' : ''}" data-side="-1"${c ? '' : ' disabled'}><b>${off ? 'Offline' : 'Sell at'}</b><b>${off ? 'Paused' : 'Mkt'}</b></button></div>
     <div class="opm"><span>Margin: ${E.rupees(Math.round(ltp * q))}</span><span>Margin: ${E.rupees(Math.round(1.6e5 * PM.lots))}</span></div>`;
 }
 function marketOrder(side) {
   const c = MK.opt; if (!c) return;
+  if (NET.off) return netBlockOrder();
   const px = MK.optLtp(), qty = PM.lots * E.LOT;
   const ex = PM.legs.find(l => l.c === c && l.qty > 0);
   if (ex && ex.side !== side) { const close = Math.min(ex.qty, qty); PM.realised += ex.side * close * (px - ex.avg); ex.qty -= close; const left = qty - close; if (left > 0) PM.legs.push(mkLeg(c, side, px, 'INTRADAY', left)); PM.legs = PM.legs.filter(l => l.qty > 0); }
@@ -3993,6 +4032,185 @@ function discCrossed(b, a, z) {
 }
 
 /* =========================================================================
+   Offline chart concept: when the internet drops, keep the chart and say so
+   in a strip, instead of replacing the screen with a "No internet" picture.
+   - A strip under the top bar stays up for as long as the phone is offline.
+   - Candles dim (or turn grey, to compare), the last candle is drawn hollow
+     because it never finished, and a dashed line marks where the feed stopped.
+   - Prices freeze and say when they are from. Buy and Sell are paused.
+   - Pan, zoom, crosshair, drawings, indicators and saved timeframes still work.
+   - On reconnect the missed candles fill in, colour comes back, and a toast
+     says how many candles were added.
+   Shown only on prototype/offline-chart/ (OFFLINE_PAGE); the Payoff page is
+   unchanged because NET.off stays false there.
+   ========================================================================= */
+const OFFLINE_PAGE = typeof window !== 'undefined' && !!window.OFFLINE_PAGE;
+const NET = {
+  off: false,          // the phone has no internet
+  style: 'dim',        // 'dim': dimmed colours (recommended) · 'grey': greyscale (the first idea)
+  view: 'strip',       // 'strip': the concept · 'today': today's full-screen "No internet" picture
+  triggers: true,      // the trader had trigger entries waiting when the connection dropped
+  gap: 15,             // minutes the market moves on while the phone is offline
+  retryWorks: true,    // demo: Retry brings the connection back
+  since: null,         // { mod, sec } when the feed stopped
+  fade: 1,             // 0..1 colour coming back after reconnect
+  cancelled: 0,        // trigger entries cancelled by the drop, shown after reconnect
+  info: false,         // after reconnect: strip shows the cancelled-trigger note
+  checking: false,
+  stripH() { return OFFLINE_PAGE && this.view === 'strip' && (this.off || this.info) ? 46 : 0; },
+};
+const hhmmss = a => `${String(Math.floor(a.mod / 60)).padStart(2, '0')}:${String(a.mod % 60).padStart(2, '0')}:${String(a.sec).padStart(2, '0')}`;
+const hhmm = a => { const h = Math.floor(a.mod / 60), m = a.mod % 60; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+
+/* ---- chart colours while offline ---- */
+const OFF_UP = '#8f8f8f', OFF_DN = '#555555';
+function netCandle(up) {
+  if (!NET.off) return { col: up ? UP : DN, a: NET.fade < 1 ? .45 + .55 * NET.fade : 1 };
+  return NET.style === 'grey' ? { col: up ? OFF_UP : OFF_DN, a: 1 } : { col: up ? UP : DN, a: .45 };
+}
+const netTagCol = c => NET.off ? '#4a4a4a' : c;
+// the dashed line where the feed stopped, with its time, and the last candle redrawn hollow
+function netMarks(id, ctx, g) {
+  if (!NET.off || !NET.since) return;
+  const { bars, xOf, p2y, s, pT, pB, paneR } = g, n = bars.length; if (!n) return;
+  const b = bars[n - 1], x = Math.round(xOf(n - 1) + s * .5 + 2) + .5;
+  if (!b.e && CH[id].type !== 'line' && CH[id].type !== 'area' && CH[id].type !== 'step') {
+    const up = b.c >= b.o, { col } = netCandle(up), bw = Math.max(3, Math.round(s * .67)), xc = xOf(n - 1);
+    const yO = p2y(b.o), yC = p2y(b.c), top = Math.min(yO, yC), hgt = Math.max(1, Math.abs(yO - yC));
+    ctx.save(); ctx.fillStyle = '#171717'; ctx.fillRect(xc - bw / 2 - 1, top - 1, bw + 2, hgt + 2);
+    ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.setLineDash([2, 1.6]); ctx.strokeRect(xc - bw / 2 + .5, top + .5, bw - 1, Math.max(1, hgt - 1));
+    ctx.setLineDash([]); ctx.restore();
+  }
+  if (x > paneR - 2) return;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(245,196,81,.75)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(x, pT + 20); ctx.lineTo(x, pB); ctx.stroke(); ctx.setLineDash([]);
+  ctx.font = '500 10.5px SahiSansQW, sans-serif'; ctx.textBaseline = 'middle';
+  const lbl = 'Offline ' + hhmm(NET.since), w = ctx.measureText(lbl).width + 12, lx = Math.min(Math.max(x - w / 2, 4), paneR - w - 4);
+  ctx.fillStyle = '#3a2f12'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, pT + 4, w, 17, 8.5) : ctx.rect(lx, pT + 4, w, 17); ctx.fill();
+  ctx.fillStyle = '#f5c451'; ctx.textAlign = 'left'; ctx.fillText(lbl, lx + 6, pT + 12.8);
+  ctx.restore();
+}
+
+/* ---- strip ---- */
+const WIFI_OFF = '<path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2.01-1.53"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="m2 2 20 20"/>';
+const netIc = (paths, size, sw = 2) => `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" stroke-width="${sw}" aria-hidden="true">${paths}</svg>`;
+function renderStrip() {
+  let el = $('#netstrip');
+  if (!el) { el = h('<div class="netstrip" id="netstrip" role="status" aria-live="polite"></div>'); app.appendChild(el); el.addEventListener('click', stripClick); }
+  const H = NET.stripH();
+  el.hidden = !H; if (!H) return;
+  el.style.top = (L.sat + 8 + 32 + 6) + 'px'; el.style.height = (H - 6) + 'px';
+  el.classList.toggle('info', !NET.off && NET.info);
+  if (NET.off) {
+    const sub = NET.checking ? 'Checking your connection…' : NET.triggers ? 'Orders are paused. 2 trigger entries were cancelled.' : 'Orders are paused until you reconnect.';
+    el.innerHTML = `<span class="ni">${netIc(WIFI_OFF, 17, 2)}</span><span class="nt"><b>No internet · chart as of ${hhmmss(NET.since)}</b><small>${sub}</small></span><button class="nb" data-n="retry"${NET.checking ? ' disabled' : ''}>${NET.checking ? '<i class="spin"></i>' : 'Retry'}</button>`;
+  } else {
+    el.innerHTML = `<span class="ni">${ic('check', 15, 2.6)}</span><span class="nt"><b>Back online</b><small>${NET.cancelled} trigger entries were cancelled while you were offline.</small></span><button class="nb" data-n="ok">OK</button>`;
+  }
+}
+function stripClick(e) {
+  const b = e.target.closest('[data-n]'); if (!b) return;
+  if (b.dataset.n === 'retry') retry();
+  if (b.dataset.n === 'ok') { NET.info = false; NET.cancelled = 0; relayout(); renderStrip(); }
+}
+function retry() {
+  if (NET.checking) return;
+  NET.checking = true; renderStrip(); renderToday(); track('offline_retry', {});
+  setTimeout(() => {
+    NET.checking = false;
+    if (NET.retryWorks) setNet(false, { source: 'retry' });
+    else { renderStrip(); renderToday(); toast('Still no internet. Check Wi-Fi or mobile data.'); const s = $('#netstrip'); if (s) { s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); } }
+  }, 1200);
+}
+
+/* ---- today's screen, for comparison ---- */
+function renderToday() {
+  let el = $('#nettoday');
+  if (!el) { el = h('<div class="nettoday" id="nettoday" role="alert"></div>'); app.appendChild(el); el.addEventListener('click', e => { if (e.target.closest('[data-n="retry"]')) retry(); }); }
+  el.hidden = !(OFFLINE_PAGE && NET.off && NET.view === 'today'); if (el.hidden) return;
+  el.style.top = (L.sat + 8 + 32 + 12) + 'px';
+  el.innerHTML = `<div class="nart">${netIc(WIFI_OFF, 64, 1.4)}</div><b>No internet connection</b><span>Please check your connection and try again.</span><button data-n="retry"${NET.checking ? ' disabled' : ''}>${NET.checking ? 'Checking…' : 'Try again'}</button>`;
+}
+
+/* ---- headers, pills, orders ---- */
+function netHeaders() {
+  app.classList.toggle('net-off', NET.off);
+  if (!NET.off || !NET.since) return;
+  for (const id of CHART_IDS) { const chg = $('.chg', CH[id].el); if (chg) { chg.textContent = 'at ' + hhmmss(NET.since); chg.className = 'chg asof'; } }
+}
+function netCachedTf(ids, tf) { return ids.every(k => DATA[k][tf] || CH[k].tf === tf); }
+function netBlockTf(tf) { Haptic.fire('error'); toast(`${tfName(tf)} isn't saved on this phone. Connect to load it.`); track('offline_tf_blocked', { tf }); }
+function netBlockOrder() { Haptic.fire('error'); toast("You're offline. Nothing was sent."); track('offline_order_blocked', {}); }
+
+/* ---- going offline and back ---- */
+function setNet(off, { source = 'demo' } = {}) {
+  if (off === NET.off) return;
+  if (off) {
+    NET.off = true; NET.since = { mod: MK.mod, sec: MK.sec }; NET.info = false; NET.fade = 1;
+    NET.cancelled = NET.triggers ? 2 : 0;
+    if (typeof PM !== 'undefined') { PM.asOf = null; setPricing('offline'); }
+    if (cancelGesture) cancelGesture('offline');
+    track('offline', { on: true, source });
+  } else {
+    NET.off = false;
+    const before = getBars('idx', CH.idx.tf).length, tf = CH.idx.tf;
+    const target = Math.min(E.CLOSE - 1, NET.since.mod + NET.gap);
+    if (typeof PM !== 'undefined') setPricing('live');
+    setClock(target);
+    const added = Math.max(0, getBars('idx', tf).length - before);
+    NET.info = NET.cancelled > 0;
+    // colour comes back over half a second
+    const t0 = now(); NET.fade = 0;
+    const step = () => { NET.fade = Math.min(1, (now() - t0) / 500); redraw(); if (NET.fade < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+    toast(`Back online · ${added ? `${added} new candle${added > 1 ? 's' : ''} on ${CH.idx.short}` : 'chart up to date'}`, true);
+    track('offline', { on: false, source, added });
+  }
+  relayout(); renderStrip(); renderToday(); updateHeaders(); clockPill(); updatePnlPill(); renderOrderPanel(); syncNetDev(); redraw();
+  if (off) say('No internet. The chart is as of ' + hhmmss(NET.since) + '. Orders are paused.');
+}
+
+/* ---- demo controls: desktop panel box and phone menu rows ---- */
+function netDevHTML() {
+  return `<div class="seg pseg" data-nd="net"><button data-v="on">Online</button><button data-v="off">Offline</button></div>
+    <div class="pdh">What the trader sees offline</div>
+    <div class="seg pseg" data-nd="view"><button data-v="strip">Concept: chart + strip</button><button data-v="today">Today: full screen</button></div>
+    <div class="pdh">Candles while offline</div>
+    <div class="seg pseg" data-nd="style"><button data-v="dim">Dimmed colours</button><button data-v="grey">Greyscale</button></div>
+    <div class="pdh">Market moves on while offline</div>
+    <div class="seg pseg" data-nd="gap"><button data-v="5">5 min</button><button data-v="15">15 min</button><button data-v="45">45 min</button></div>
+    <label class="dt pdt">Had 2 trigger entries waiting (Sahi cancels them when the connection drops)<input type="checkbox" data-nt="triggers"></label>
+    <label class="dt pdt">Retry brings the connection back<input type="checkbox" data-nt="retryWorks"></label>
+    <div class="pdrow"><button class="dbtn" data-na="order">Order panel</button></div>
+    <div class="pnote">Offline you can still pan, zoom, use the crosshair, draw, add indicators and switch to timeframes you have already opened.</div>`;
+}
+function syncNetDev() {
+  $$('[data-nd="net"] button').forEach(b => b.classList.toggle('on', b.dataset.v === (NET.off ? 'off' : 'on')));
+  $$('[data-nd="view"] button').forEach(b => b.classList.toggle('on', b.dataset.v === NET.view));
+  $$('[data-nd="style"] button').forEach(b => { b.classList.toggle('on', b.dataset.v === NET.style); b.disabled = NET.view === 'today'; });
+  $$('[data-nd="gap"] button').forEach(b => b.classList.toggle('on', +b.dataset.v === NET.gap));
+  $$('[data-nt]').forEach(c => c.checked = !!NET[c.dataset.nt]);
+}
+function bindNetDev(root, closeMenu) {
+  root.addEventListener('click', e => {
+    const sb = e.target.closest('[data-nd] button');
+    if (sb && !sb.disabled) {
+      const k = sb.closest('[data-nd]').dataset.nd, v = sb.dataset.v;
+      if (k === 'net') { if (closeMenu && v === 'off') closeMenu(); setTimeout(() => setNet(v === 'off'), closeMenu && v === 'off' ? 280 : 0); }
+      if (k === 'view') { NET.view = v; relayout(); renderStrip(); renderToday(); track('offline_view', { view: v }); }
+      if (k === 'style') { NET.style = v; redraw(); track('offline_style', { style: v }); }
+      if (k === 'gap') NET.gap = +v;
+      syncNetDev(); return;
+    }
+    const a = e.target.closest('[data-na]');
+    if (a && a.dataset.na === 'order') { if (closeMenu) closeMenu(); setTimeout(() => { if (S.order) closeOrderPanel(); else openOrderPanel(); }, closeMenu ? 280 : 0); }
+  });
+  root.addEventListener('change', e => { const k = e.target.dataset.nt; if (!k) return; NET[k] = e.target.checked; if (NET.off) renderStrip(); syncNetDev(); });
+  syncNetDev();
+}
+
+/* =========================================================================
    Chart gestures: pan, pinch, crosshair (hold; stays until a tap), axis scale, split
    ========================================================================= */
 function startDrag(e, el, drag) {
@@ -4193,8 +4411,8 @@ function bindChrome() {
    Menu (⋮), intro sheet, coach marks, demo
    ========================================================================= */
 function openMenu() {
-  const sh = h(`<div class="sheet lsheet" style="max-height:${L.H - L.sat - 24}px"><div class="sh-title">Payoff prototype</div><button class="sh-x" aria-label="Close">${ic('x', 18, 1.7)}</button>
-    <div class="rows"><button class="setrow" data-o="iter" style="width:100%"><span>Hide iterations (final settings only)</span><span class="tog${S.iter ? '' : ' on'}"></span></button><div class="secl">Payoff demo</div><div class="pdev">${payoffDevHTML()}</div><div class="secl" data-fin="v">Placement</div>${VARIANTS.map(v => `<button class="vrow" data-fin="v" data-v="${v.id}" role="radio" aria-checked="${S.v === v.id}"><span class="vb">${glyph(v.id, 46)}</span><span class="vt"><b>${v.n} · ${v.name}</b><span>${v.blurb}</span></span><span class="radio${S.v === v.id ? ' on' : ''}"></span></button>`).join('')}
+  const sh = h(`<div class="sheet lsheet" style="max-height:${L.H - L.sat - 24}px"><div class="sh-title">${OFFLINE_PAGE ? 'Offline chart prototype' : 'Payoff prototype'}</div><button class="sh-x" aria-label="Close">${ic('x', 18, 1.7)}</button>
+    <div class="rows"><button class="setrow" data-o="iter" style="width:100%"><span>Hide iterations (final settings only)</span><span class="tog${S.iter ? '' : ' on'}"></span></button>${OFFLINE_PAGE ? `<div class="secl">Offline chart</div><div class="ndev">${netDevHTML()}</div>` : ''}<div class="secl">Payoff demo</div><div class="pdev">${payoffDevHTML()}</div><div class="secl" data-fin="v">Placement</div>${VARIANTS.map(v => `<button class="vrow" data-fin="v" data-v="${v.id}" role="radio" aria-checked="${S.v === v.id}"><span class="vb">${glyph(v.id, 46)}</span><span class="vt"><b>${v.n} · ${v.name}</b><span>${v.blurb}</span></span><span class="radio${S.v === v.id ? ' on' : ''}"></span></button>`).join('')}
     <div class="secl" data-fin="opts">Options</div>
     <button class="setrow" data-fin="opts" data-o="hand" style="width:100%"><span>Left-handed (mirrors V2 and V5)</span><span class="tog${S.hand === 'left' ? ' on' : ''}"></span></button>
     <button class="setrow" data-fin="opts" data-o="haptics" style="width:100%"><span>Haptics</span><span class="tog${S.haptics ? ' on' : ''}"></span></button>
@@ -4209,10 +4427,10 @@ function openMenu() {
     <button class="qrow" data-a="q1"><span class="qi">${ic('dots3', 18, 1.8)}</span><span class="qt">Quick actions list<small>The same actions without the gesture</small></span></button>
     <button class="qrow" data-a="reset"><span class="qi">${ic('trash', 18, 1.8)}</span><span class="qt">Reset charts<small>5m, no indicators, no drawings</small></span></button></div></div>`);
   const layer = openLayer(sh, { label: 'Quick action wheel' });
-  bindPayoffDev(sh, () => layer.close('picked'));
+  bindPayoffDev(sh, () => layer.close('picked')); if (OFFLINE_PAGE) bindNetDev(sh, () => layer.close('picked'));
   sh.addEventListener('click', e => {
     if (e.target.closest('.sh-x')) return layer.close('close');
-    if (e.target.closest('.pdev')) return;
+    if (e.target.closest('.pdev') || e.target.closest('.ndev')) return;
     const v = e.target.closest('.vrow'); if (v) { layer.close('picked'); setVariant(v.dataset.v); return; }
     const lb = e.target.closest('[data-l]'); if (lb) { setLabels(lb.dataset.l); $$('[data-l]', sh).forEach(b => b.classList.toggle('on', b === lb)); return; }
     const fb = e.target.closest('[data-fs]'); if (fb) { setTextSize(+fb.dataset.fs); $$('[data-fs]', sh).forEach(b => b.classList.toggle('on', b === fb)); return; }
@@ -4395,9 +4613,11 @@ function renderZones() {
 function buildDev() {
   const dev = $('#dev'); if (!dev) return;
   dev.innerHTML = `
-    <div><h1>Sahi Payoff · mobile</h1></div>
-    <div class="sub">Payoff in the quick wheel's seventh slot, where Clean View was. Hold a timeframe button, slide to Payoff, release. Then tap, drag or long-press in the shaded area. PRD in docs/sahi-payoff-mobile-prd.md.</div>
+    <div><h1>${OFFLINE_PAGE ? 'Sahi · offline chart' : 'Sahi Payoff · mobile'}</h1></div>
+    ${OFFLINE_PAGE ? '<div class="sub">When the internet drops, the chart stays: candles dim, a strip says the chart is as of when the feed stopped, orders pause. Switch to Offline below, then pan, zoom, draw or tap Retry. Compare with today\'s full-screen picture.</div>' : ''}
+    <div class="sub"${OFFLINE_PAGE ? ' hidden' : ''}>Payoff in the quick wheel's seventh slot, where Clean View was. Hold a timeframe button, slide to Payoff, release. Then tap, drag or long-press in the shaded area. PRD in docs/sahi-payoff-mobile-prd.md.</div>
     <div class="box"><label class="dt itrow">Hide iterations (final settings only)<input type="checkbox" data-it></label><div class="pnote" id="finnote" style="margin-top:6px"></div></div>
+    ${OFFLINE_PAGE ? `<div class="box"><h2>Offline chart</h2>${netDevHTML()}</div>` : ''}
     <div class="box"><h2>Payoff demo</h2>${payoffDevHTML()}</div>
     <div class="box" data-fin="v"><h2>Placement</h2><div class="vlist">${VARIANTS.map(v => `<button class="vbtn" data-v="${v.id}"><span class="vb">${glyph(v.id, 42)}</span><span><b>${v.n} · ${v.name}</b><span>${v.tag}. ${v.blurb}</span></span></button>`).join('')}</div>
       <div style="display:flex;gap:6px;margin-top:10px"><button class="dbtn" data-d="demo">Show me</button><button class="dbtn" data-d="coach">Coach mark</button><button class="dbtn" data-d="q1">Quick actions list</button></div></div>
@@ -4425,7 +4645,7 @@ function buildDev() {
     const d = e.target.closest('[data-d]'); if (!d) return;
     ({ demo: () => demo(), coach: () => showCoach(true), q1: () => openQ1(S.focus, 'panel'), study: () => Study.start(), clear: () => { store.set('study', []); renderResults(); }, copylog: () => copyJSON(LOG), reset: () => resetCharts() })[d.dataset.d]();
   });
-  bindPayoffDev(dev);
+  bindPayoffDev(dev); if (OFFLINE_PAGE) bindNetDev(dev);
   dev.addEventListener('change', e => { if ('it' in e.target.dataset) { setIter(!e.target.checked); return; } const t = e.target.dataset.t; if (!t) return; if (t === 'hand') S.hand = e.target.checked ? 'left' : 'right'; else S[t] = e.target.checked; if (t === 'touches') app.classList.toggle('touches', S.touches); if (t === 'linked') updateHeaders(); if (t === 'fit') syncLabelTag(); relayout(); });
   renderResults();
 }
@@ -4485,7 +4705,7 @@ function renderResults() {
    Layout, fit, init
    ========================================================================= */
 function relayout() {
-  computeLayout(); placeChrome(); redraw(); renderOrderPanel(); renderPayoffUI();
+  computeLayout(); placeChrome(); redraw(); renderOrderPanel(); renderPayoffUI(); renderStrip(); renderToday();
   requestAnimationFrame(() => { drawChart('idx'); drawChart('opt'); renderZones(); syncDevHints(); });
   fit(); syncFocus();
 }
@@ -4561,7 +4781,8 @@ async function init() {
   requestAnimationFrame(() => { renderZones(); syncDevHints(); });
   clockPill();
   renderLog();
-  if (q.get('coach') !== '0') setTimeout(() => showCoach(), 700);
+  if (OFFLINE_PAGE) { if (q.get('net') === 'off') setTimeout(() => setNet(true, { source: 'link' }), 400); }
+  else if (q.get('coach') !== '0') setTimeout(() => showCoach(), 700);
   else if (q.get('tip') !== '0') setTimeout(() => showPayoffTip(), 600);
   if (S.iter && q.get('payoff') === '1') setTimeout(() => setPayoff(true, { source: 'link' }), 300);
   syncPayoffDev();

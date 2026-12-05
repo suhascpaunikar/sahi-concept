@@ -15,7 +15,7 @@ shell = rd(SRC, '00_shell.html')
 css = rd(SRC, '10_css.css') + '\n' + rd(SRC, '15_payoff.css')
 engine = '\n'.join(rd(ENGINE, f) for f in ['data.js', 'engine.js', 'payoff.js'])
 # the engine files end with a CommonJS export for Node tests; harmless in the browser
-js = '\n'.join(rd(SRC, f) for f in ['20_core.js', '30_chart.js', '40_ui.js', '50a_content.js', '50b_geo.js', '50c_render.js', '55_quick.js', '70_payoff.js', '75_panel.js', '76_ux.js', '77_disc.js', '60_app.js'])
+js = '\n'.join(rd(SRC, f) for f in ['20_core.js', '30_chart.js', '40_ui.js', '50a_content.js', '50b_geo.js', '50c_render.js', '55_quick.js', '70_payoff.js', '75_panel.js', '76_ux.js', '77_disc.js', '78_offline.js', '60_app.js'])
 # SAHI Sans everywhere: UI, chart overlays and axes. Family name cannot collide with a system copy.
 css = css.replace('Inter, system-ui', 'SahiSansQW, system-ui')
 js = js.replace('Roboto, "Roboto Fallback", Arial', 'SahiSansQW, Arial').replace('Roboto, Arial', 'SahiSansQW, Arial').replace('Inter, sans-serif', 'SahiSansQW, sans-serif')
@@ -35,3 +35,11 @@ out = out.replace('/*ICON_X*/', ic('x', 24, 1.6)).replace('/*ICON_ROT*/', ic('ro
 dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(D, 'index.html')
 open(dst, 'w', encoding='utf-8').write(out)
 print('wrote', dst, len(out) // 1024, 'KB')
+
+# The offline chart concept: the same app, opened on the offline demo (78_offline.js).
+off = out.replace('<title>Sahi Payoff Mobile</title>', '<title>Sahi Offline Chart</title>').replace('content="Sahi Payoff"', 'content="Sahi Offline"')
+off = off.replace('<script>\n', '<script>\nwindow.OFFLINE_PAGE = true;\n', 1)
+odst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(D, '..', 'offline-chart', 'index.html')
+os.makedirs(os.path.dirname(odst), exist_ok=True)
+open(odst, 'w', encoding='utf-8').write(off)
+print('wrote', odst, len(off) // 1024, 'KB')

@@ -21,6 +21,7 @@ Feature concepts for Sahi, each with a PRD and a clickable prototype: **Mirror**
 | `docs/sahi-payoff-mobile-prd.md` | Payoff (Mobile) PRD v1.0: Payoff on the mobile Option Scalper, opened from the Quick Action Wheel's seventh slot, which was Clean View |
 | `docs/sahi-payoff-mobile-ux-research.md` | UX research note v1.1 on mobile Payoff: prototype measurements, other apps, a review of the concept, Payoff position by position, and 21 suggestions with before/after mock-ups (images in `docs/img/payoff-mobile-ux/`) |
 | `prototype/payoff-mobile/index.html` | Clickable phone prototype of the mobile Payoff PRD, built on the placement study's Option Scalper rebuild, with all six wheel placements. One self-contained file, no build step |
+| `prototype/offline-chart/index.html` | Offline chart concept on the same Option Scalper rebuild: when the internet drops, the chart stays with dimmed candles and a strip instead of a full-screen "No internet" picture. Built by `prototype/payoff-mobile/build.py` from the same sources plus `src/78_offline.js` |
 | `prototype/payoff-mobile/src/` and `build.py` | Sources for the mobile Payoff prototype; `python3 prototype/payoff-mobile/build.py` rebuilds `index.html` with the desktop engine and data from `prototype/payoff/src/` |
 
 ## Sahi Mirror: mobile concept
@@ -241,4 +242,22 @@ Open `prototype/quick-wheel-placements/index.html`. The Sahi screens are rebuilt
 - Everything on the chart works: the timeframe menu (tap the pill), Settings (seven chart types and view toggles), Add indicators (EMA, SMA, VWAP, Bollinger Bands and Key Levels are drawn), Range, drawing tools, crosshair (long-press the candles), pan, pinch, axis scaling (drag the price axis) and split resizing (drag the handle).
 - **Timed tasks** run eight tasks in random order and record time, wrong actions, cancels and fallbacks per placement, exportable as JSON.
 - **On a real Android phone,** a slide that starts within a finger's width of the right edge can trigger Back. That is the conflict the PRD's PL-07 describes, so hold a little in from the edge.
+
+## Offline chart: mobile concept
+
+Today the Sahi app replaces the whole screen with a "No internet" picture when the connection drops. The concept keeps the chart so the trader can still analyse the market, and says clearly that it is not live.
+
+### Run the offline chart prototype
+
+Open `prototype/offline-chart/index.html`. On a desktop the controls are in the **Offline chart** box on the left; on a phone they are in the ⋮ menu. Add `?net=off` to the address to open it already offline.
+
+- **Strip, not toast.** A strip under the top bar stays up while offline: "No internet · chart as of 12:59:01", "Orders are paused", and a **Retry** button. A toast would vanish and leave an old chart looking live.
+- **Candles dim, colours stay.** Up and down colours carry the information traders read, so the default only dims them. **Greyscale** is there to compare.
+- **Where the feed stopped.** A dashed line labelled "Offline 12:59 pm" marks the last update, and the last candle is drawn hollow because it never finished.
+- **Frozen prices say when they are from.** The header shows "at 12:59:01" instead of the change, the price tag turns grey, the clock pill reads Offline and P&L turns grey.
+- **Orders pause.** Buy and Sell read "Offline · Paused" and send nothing. Orders are never queued to send later.
+- **Analysis still works.** Pan, zoom, crosshair, drawings, indicators and Payoff (as of the drop) work. Timeframes already opened switch; others say they aren't saved on this phone.
+- **Trigger entries.** Sahi's FAQ says Scalper trigger entries are cancelled when the connection drops, so the strip says so, and after reconnecting a green strip keeps that note until the trader taps OK.
+- **Back online.** The missed candles fill in (5, 15 or 45 minutes, set in the controls), colour fades back, and a toast says how many candles were added.
+- **Compare.** "Today: full screen" shows the current full-screen picture.
 
