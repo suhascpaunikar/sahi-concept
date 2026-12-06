@@ -1,8 +1,10 @@
 """Build prototype/futures-rollover/index.html: one self-contained file.
 
-A phone prototype of the six ideas in the futures rollover research (roll on
-the position, expiry-week heads-up, when to roll, continuous chart, guards,
-roll in the Trade API), with a demo panel and an API console on desktop.
+A phone prototype of the eight ideas in the full futures rollover research
+(roll on the position, expiry-week heads-up, when to roll, continuous chart,
+guards before the roll, roll in the Trade API, roll during a ban, planned
+roll), on the December 2026 roll into January, with a demo panel and an API
+console on desktop.
 Fonts come from ../payoff-mobile/src/fonts. Run: python3 prototype/futures-rollover/build.py
 """
 import base64, os, sys
@@ -14,7 +16,7 @@ rd = lambda *p: open(os.path.join(*p), encoding='utf-8').read()
 
 shell = rd(SRC, '00_shell.html')
 css = rd(SRC, '10_style.css')
-js = '\n'.join(rd(SRC, f) for f in ['20_data.js', '30_ui.js', '40_chart.js', '50_demo.js'])
+js = '\n'.join(rd(SRC, f) for f in ['20_data.js', '30_ui.js', '35_roll.js', '40_chart.js', '50_demo.js'])
 # SAHI Sans, under a family name that cannot collide with a system copy
 css = css.replace('SahiSans,', 'SahiSansQW,')
 js = js.replace('SahiSans,', 'SahiSansQW,')
