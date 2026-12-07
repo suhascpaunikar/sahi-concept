@@ -153,6 +153,7 @@ function openDrawToolbar(id) {
    ========================================================================= */
 function setTimeframe(id, tf, meta = {}) {
   const ids = S.linked ? CHART_IDS : [id];
+  if (NET.off && !netCachedTf(ids, tf)) { netBlockTf(tf); return; }
   for (const k of ids) { const c = CH[k]; if (c.tf === tf) continue; c.tf = tf; c.ys = null; c.cross = null; if (XH.id === k) XH.id = null; c._ic = {}; if (TF[tf] >= 1440) c.ro = 3; redraw(k); }
   updateHeaders();
   if (!meta.silent) toast(`${ids.map(k => CH[k].short).join(' and ')} switched to ${tf}`, true);

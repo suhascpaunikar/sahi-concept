@@ -199,8 +199,8 @@ function bindChrome() {
    Menu (⋮), intro sheet, coach marks, demo
    ========================================================================= */
 function openMenu() {
-  const sh = h(`<div class="sheet lsheet" style="max-height:${L.H - L.sat - 24}px"><div class="sh-title">Payoff prototype</div><button class="sh-x" aria-label="Close">${ic('x', 18, 1.7)}</button>
-    <div class="rows"><button class="setrow" data-o="iter" style="width:100%"><span>Hide iterations (final settings only)</span><span class="tog${S.iter ? '' : ' on'}"></span></button><div class="secl">Payoff demo</div><div class="pdev">${payoffDevHTML()}</div><div class="secl" data-fin="v">Placement</div>${VARIANTS.map(v => `<button class="vrow" data-fin="v" data-v="${v.id}" role="radio" aria-checked="${S.v === v.id}"><span class="vb">${glyph(v.id, 46)}</span><span class="vt"><b>${v.n} · ${v.name}</b><span>${v.blurb}</span></span><span class="radio${S.v === v.id ? ' on' : ''}"></span></button>`).join('')}
+  const sh = h(`<div class="sheet lsheet" style="max-height:${L.H - L.sat - 24}px"><div class="sh-title">${OFFLINE_PAGE ? 'Offline chart prototype' : 'Payoff prototype'}</div><button class="sh-x" aria-label="Close">${ic('x', 18, 1.7)}</button>
+    <div class="rows"><button class="setrow" data-o="iter" style="width:100%"><span>Hide iterations (final settings only)</span><span class="tog${S.iter ? '' : ' on'}"></span></button>${OFFLINE_PAGE ? `<div class="secl">Offline chart</div><div class="ndev">${netDevHTML()}</div>` : ''}<div class="secl">Payoff demo</div><div class="pdev">${payoffDevHTML()}</div><div class="secl" data-fin="v">Placement</div>${VARIANTS.map(v => `<button class="vrow" data-fin="v" data-v="${v.id}" role="radio" aria-checked="${S.v === v.id}"><span class="vb">${glyph(v.id, 46)}</span><span class="vt"><b>${v.n} · ${v.name}</b><span>${v.blurb}</span></span><span class="radio${S.v === v.id ? ' on' : ''}"></span></button>`).join('')}
     <div class="secl" data-fin="opts">Options</div>
     <button class="setrow" data-fin="opts" data-o="hand" style="width:100%"><span>Left-handed (mirrors V2 and V5)</span><span class="tog${S.hand === 'left' ? ' on' : ''}"></span></button>
     <button class="setrow" data-fin="opts" data-o="haptics" style="width:100%"><span>Haptics</span><span class="tog${S.haptics ? ' on' : ''}"></span></button>
@@ -215,10 +215,10 @@ function openMenu() {
     <button class="qrow" data-a="q1"><span class="qi">${ic('dots3', 18, 1.8)}</span><span class="qt">Quick actions list<small>The same actions without the gesture</small></span></button>
     <button class="qrow" data-a="reset"><span class="qi">${ic('trash', 18, 1.8)}</span><span class="qt">Reset charts<small>5m, no indicators, no drawings</small></span></button></div></div>`);
   const layer = openLayer(sh, { label: 'Quick action wheel' });
-  bindPayoffDev(sh, () => layer.close('picked'));
+  bindPayoffDev(sh, () => layer.close('picked')); if (OFFLINE_PAGE) bindNetDev(sh, () => layer.close('picked'));
   sh.addEventListener('click', e => {
     if (e.target.closest('.sh-x')) return layer.close('close');
-    if (e.target.closest('.pdev')) return;
+    if (e.target.closest('.pdev') || e.target.closest('.ndev')) return;
     const v = e.target.closest('.vrow'); if (v) { layer.close('picked'); setVariant(v.dataset.v); return; }
     const lb = e.target.closest('[data-l]'); if (lb) { setLabels(lb.dataset.l); $$('[data-l]', sh).forEach(b => b.classList.toggle('on', b === lb)); return; }
     const fb = e.target.closest('[data-fs]'); if (fb) { setTextSize(+fb.dataset.fs); $$('[data-fs]', sh).forEach(b => b.classList.toggle('on', b === fb)); return; }
@@ -401,9 +401,11 @@ function renderZones() {
 function buildDev() {
   const dev = $('#dev'); if (!dev) return;
   dev.innerHTML = `
-    <div><h1>Sahi Payoff · mobile</h1></div>
-    <div class="sub">Payoff in the quick wheel's seventh slot, where Clean View was. Hold a timeframe button, slide to Payoff, release. Then tap, drag or long-press in the shaded area. PRD in docs/sahi-payoff-mobile-prd.md.</div>
+    <div><h1>${OFFLINE_PAGE ? 'Sahi · offline chart' : 'Sahi Payoff · mobile'}</h1></div>
+    ${OFFLINE_PAGE ? '<div class="sub">When the internet drops, the chart stays: candles dim, a strip says the chart is as of when the feed stopped, orders pause. Switch to Offline below, then pan, zoom, draw or tap Retry. Compare with today\'s full-screen picture.</div>' : ''}
+    <div class="sub"${OFFLINE_PAGE ? ' hidden' : ''}>Payoff in the quick wheel's seventh slot, where Clean View was. Hold a timeframe button, slide to Payoff, release. Then tap, drag or long-press in the shaded area. PRD in docs/sahi-payoff-mobile-prd.md.</div>
     <div class="box"><label class="dt itrow">Hide iterations (final settings only)<input type="checkbox" data-it></label><div class="pnote" id="finnote" style="margin-top:6px"></div></div>
+    ${OFFLINE_PAGE ? `<div class="box"><h2>Offline chart</h2>${netDevHTML()}</div>` : ''}
     <div class="box"><h2>Payoff demo</h2>${payoffDevHTML()}</div>
     <div class="box" data-fin="v"><h2>Placement</h2><div class="vlist">${VARIANTS.map(v => `<button class="vbtn" data-v="${v.id}"><span class="vb">${glyph(v.id, 42)}</span><span><b>${v.n} · ${v.name}</b><span>${v.tag}. ${v.blurb}</span></span></button>`).join('')}</div>
       <div style="display:flex;gap:6px;margin-top:10px"><button class="dbtn" data-d="demo">Show me</button><button class="dbtn" data-d="coach">Coach mark</button><button class="dbtn" data-d="q1">Quick actions list</button></div></div>
@@ -431,7 +433,7 @@ function buildDev() {
     const d = e.target.closest('[data-d]'); if (!d) return;
     ({ demo: () => demo(), coach: () => showCoach(true), q1: () => openQ1(S.focus, 'panel'), study: () => Study.start(), clear: () => { store.set('study', []); renderResults(); }, copylog: () => copyJSON(LOG), reset: () => resetCharts() })[d.dataset.d]();
   });
-  bindPayoffDev(dev);
+  bindPayoffDev(dev); if (OFFLINE_PAGE) bindNetDev(dev);
   dev.addEventListener('change', e => { if ('it' in e.target.dataset) { setIter(!e.target.checked); return; } const t = e.target.dataset.t; if (!t) return; if (t === 'hand') S.hand = e.target.checked ? 'left' : 'right'; else S[t] = e.target.checked; if (t === 'touches') app.classList.toggle('touches', S.touches); if (t === 'linked') updateHeaders(); if (t === 'fit') syncLabelTag(); relayout(); });
   renderResults();
 }
@@ -491,7 +493,7 @@ function renderResults() {
    Layout, fit, init
    ========================================================================= */
 function relayout() {
-  computeLayout(); placeChrome(); redraw(); renderOrderPanel(); renderPayoffUI();
+  computeLayout(); placeChrome(); redraw(); renderOrderPanel(); renderPayoffUI(); renderStrip(); renderToday();
   requestAnimationFrame(() => { drawChart('idx'); drawChart('opt'); renderZones(); syncDevHints(); });
   fit(); syncFocus();
 }
@@ -567,7 +569,8 @@ async function init() {
   requestAnimationFrame(() => { renderZones(); syncDevHints(); });
   clockPill();
   renderLog();
-  if (q.get('coach') !== '0') setTimeout(() => showCoach(), 700);
+  if (OFFLINE_PAGE) { if (q.get('net') === 'off') setTimeout(() => setNet(true, { source: 'link' }), 400); }
+  else if (q.get('coach') !== '0') setTimeout(() => showCoach(), 700);
   else if (q.get('tip') !== '0') setTimeout(() => showPayoffTip(), 600);
   if (S.iter && q.get('payoff') === '1') setTimeout(() => setPayoff(true, { source: 'link' }), 300);
   syncPayoffDev();

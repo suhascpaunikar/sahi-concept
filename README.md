@@ -1,6 +1,6 @@
 # Sahi concepts
 
-Feature concepts for Sahi, each with a PRD and a clickable prototype: **Mirror** (mobile), **Payoff** (desktop Scalper, and now the mobile Option Scalper) and the **Quick Action Wheel** (mobile Option Scalper).
+Feature concepts for Sahi, each with a PRD or research and a clickable prototype: **Mirror** (mobile), **Payoff** (desktop Scalper, and now the mobile Option Scalper), the **Quick Action Wheel** (mobile Option Scalper), the **offline chart** and **futures rollover** (mobile).
 
 ## What's here
 
@@ -21,7 +21,9 @@ Feature concepts for Sahi, each with a PRD and a clickable prototype: **Mirror**
 | `docs/sahi-payoff-mobile-prd.md` | Payoff (Mobile) PRD v1.0: Payoff on the mobile Option Scalper, opened from the Quick Action Wheel's seventh slot, which was Clean View |
 | `docs/sahi-payoff-mobile-ux-research.md` | UX research note v1.1 on mobile Payoff: prototype measurements, other apps, a review of the concept, Payoff position by position, and 21 suggestions with before/after mock-ups (images in `docs/img/payoff-mobile-ux/`) |
 | `prototype/payoff-mobile/index.html` | Clickable phone prototype of the mobile Payoff PRD, built on the placement study's Option Scalper rebuild, with all six wheel placements. One self-contained file, no build step |
+| `prototype/offline-chart/index.html` | Offline chart concept on the same Option Scalper rebuild: when the internet drops, the chart stays with dimmed candles and a strip instead of a full-screen "No internet" picture. Built by `prototype/payoff-mobile/build.py` from the same sources plus `src/78_offline.js` |
 | `prototype/payoff-mobile/src/` and `build.py` | Sources for the mobile Payoff prototype; `python3 prototype/payoff-mobile/build.py` rebuilds `index.html` with the desktop engine and data from `prototype/payoff/src/` |
+| `prototype/futures-rollover/index.html` | Futures rollover concept, v2: the eight ideas from the full rollover research (roll on the position, expiry-week heads-up, when to roll, continuous chart, guards before the roll, roll in the Trade API, roll during a ban, planned roll) on the December 2026 roll into January, as a phone prototype with demo controls and a Trade API console. `python3 prototype/futures-rollover/build.py` rebuilds it from `src/` |
 
 ## Sahi Mirror: mobile concept
 
@@ -242,3 +244,40 @@ Open `prototype/quick-wheel-placements/index.html`. The Sahi screens are rebuilt
 - **Timed tasks** run eight tasks in random order and record time, wrong actions, cancels and fallbacks per placement, exportable as JSON.
 - **On a real Android phone,** a slide that starts within a finger's width of the right edge can trigger Back. That is the conflict the PRD's PL-07 describes, so hold a little in from the edge.
 
+## Offline chart: mobile concept
+
+Today the Sahi app replaces the whole screen with a "No internet" picture when the connection drops. The concept keeps the chart so the trader can still analyse the market, and says clearly that it is not live.
+
+### Run the offline chart prototype
+
+Open `prototype/offline-chart/index.html`. On a desktop the controls are in the **Offline chart** box on the left; on a phone they are in the ⋮ menu. Add `?net=off` to the address to open it already offline.
+
+- **Strip, not toast.** A strip under the top bar stays up while offline: "No internet · chart as of 12:59:01", "Orders are paused", and a **Retry** button. A toast would vanish and leave an old chart looking live.
+- **Candles dim, colours stay.** Up and down colours carry the information traders read, so the default only dims them. **Greyscale** is there to compare.
+- **Where the feed stopped.** A dashed line labelled "Offline 12:59 pm" marks the last update, and the last candle is drawn hollow because it never finished.
+- **Frozen prices say when they are from.** The header shows "at 12:59:01" instead of the change, the price tag turns grey, the clock pill reads Offline and P&L turns grey.
+- **Orders pause.** Buy and Sell read "Offline · Paused" and send nothing. Orders are never queued to send later.
+- **Analysis still works.** Pan, zoom, crosshair, drawings, indicators and Payoff (as of the drop) work. Timeframes already opened switch; others say they aren't saved on this phone.
+- **Trigger entries.** Sahi's FAQ says Scalper trigger entries are cancelled when the connection drops, so the strip says so, and after reconnecting a green strip keeps that note until the trader taps OK.
+- **Back online.** The missed candles fill in (5, 15 or 45 minutes, set in the controls), colour fades back, and a toast says how many candles were added.
+- **Compare.** "Today: full screen" shows the current full-screen picture.
+
+## Futures rollover: mobile concept
+
+Rolling a future means closing this month's contract and opening next month's. In most apps that is two separate orders: the cost isn't shown, one leg can fail, stops and alerts end with the old contract, and the chart and P&L start over. The full rollover research (211 sources) lists the problems and eight ideas. Version 2 of this prototype builds all eight on sample data for the next roll, December 2026 into January 2027. NSE's December contracts expire Tue 29 Dec, with Christmas (Fri 25) inside expiry week; BSE's SENSEX and MCX copper expire Thu 31 Dec. Version 1 (the October series, six ideas) is in git at `ba8f67a`.
+
+### Run the rollover prototype
+
+Open `prototype/futures-rollover/index.html`. On a desktop the demo controls and jumps are on the left and the Trade API console on the right. On a phone, tap the blue **Demo** tab at the right edge. The sample account holds seven December futures: RELIANCE, INFY, NIFTY, SENSEX (BSE), SAIL, NBCC and COPPER (MCX).
+
+- **Roll on the position (idea 1).** Each expiring position has Roll. The sheet shows both legs, the gap in rupees, as a % and as a yearly rate, the cost with charges, and margin now and after. Both legs go as one order on the exchange's Dec–Jan spread contract, with its live bid, ask and five levels, and a limit on the gap. Stops, GTTs and alerts move to Jan (shifted by the gap, or at the same prices), and the trade keeps one P&L line, with Dec's profit marked as realised.
+- **Expiry-week heads-up (idea 2).** From Mon 21 Dec (E-5) each position says what changes, in rupees: margin steps from Tue 22, no adding Dec stock futures from Thu 24, half the contract value on Mon 28 and all of it on Tue 29, delivery if held past the 3:40 pm close. Copper shows Sahi's square-off time before its tender period, and SENSEX its own BSE expiry. The Expiry week sheet puts it all on one calendar, Mon 21 to Thu 31, checks the margin due against free funds, and offers Roll all.
+- **When to roll (idea 3).** The gap as a yearly rate (27 days to Mon 25 Jan), against fair (the 6% repo rate less index dividends) and the last three rolls, and the share of open interest already in Jan against the last three series. Market data only, no advice.
+- **Continuous chart (idea 4).** One rule for charts, Current month watchlist rows and alerts: they move to the next month two trading days before expiry (Thu 24 on NSE), or when you roll, whichever comes first. Joins are marked with their gap, and older months are shifted so drawings and EMA 20 carry across, on daily and 15-minute bars. If the chart has moved and the position hasn't, a banner says so, with Roll. The expired RELIANCE NOV FUT row offers to follow the current month.
+- **Guards before the roll (idea 5).** INFY (400 to 500) and SENSEX (20 to 25) change lot size, so they have no spread contract: the roll sizes by value and goes as one 2L order, or as two orders with Dec first. NBCC leaves F&O after December, so it offers Exit. A roll placed in the 9:00 am pre-open waits for 9:15 am, and Dec stock futures are square off only from Thu 24.
+- **Roll in the Trade API (idea 6).** The console sends a proposed `POST /v1/orders/roll`, an all-or-none `POST /v1/baskets` or a `POST /v1/roll-plans`, and the phone updates. Responses cover fills, 2L and two-order rolls, all-or-none cancels, the ban, no next contract (NBCC), MCX not supported (copper) and the pre-open queue.
+- **Roll during a ban (idea 7).** SAIL near or in the F&O ban is flagged early. With *Rolling during a ban* set to the idea, a lot-for-lot roll goes through because it doesn't add open interest. Set to today, the roll is blocked and offers Exit or an alert.
+- **Planned roll (idea 8).** Pick a day (E-5 to E-1) and a ceiling on the yearly rate. From that day the plan checks the gap; when it's under, Positions shows a ready roll to confirm with one tap. Nothing is sent without that tap.
+- **Roll all.** One review for every December position: route, gap and cost for each, totals, margin before and after, and the positions that can't roll (NBCC, or SAIL in a ban) with Exit.
+- **Compare with today.** Set *How the roll is sent* to "Two orders · today" for a half-rolled position and stops left behind, *Rolling during a ban* to today's block, and *Charts and watchlist* to "One contract · today" for charts that start over. *When you roll* switches between a fill and a rejected Jan leg. *Time* covers the pre-open, mid-session and nine minutes before the close.
+- **Sample data.** Prices, lot sizes, open interest, the NBCC exit and the copper square-off time are made up. The rules follow Sahi's FAQ and the exchanges: margin steps from E-4, MCX square-off before the tender period, the pre-open, the 3:40 pm F&O close. Sahi's FAQ stops new stock F&O positions from the Friday before expiry; with Fri 25 a holiday, the demo starts that on Thu 24. That is to confirm with Sahi, as are MCX calendar spreads and 2L orders with two lot sizes. Charges are estimates: brokerage ₹10 or 0.02% an order, STT 0.05% on the futures sell leg, CTT 0.01% on MCX, exchange, SEBI, stamp duty and GST. The API endpoints are a proposal.

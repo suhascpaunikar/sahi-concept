@@ -593,7 +593,7 @@ function quotes() {
 // live ticks: the index wanders a few points around the data's level, once a second
 function liveTick() {
   if (!S.fontsReady) return;
-  if (MK.ticking()) {
+  if (MK.ticking() && !NET.off) {
     MK.sec = (MK.sec + 1) % 60;
     MK.noise = clamp(MK.noise + (Math.random() - .5) * 2.6, -9, 9);
     quotes();
@@ -606,6 +606,8 @@ function liveTick() {
 }
 function clockPill() {
   const el = $('.tp.clock'); if (!el) return;
+  el.classList.toggle('off', NET.off);
+  if (NET.off) { el.textContent = 'Offline'; return; }
   if (MK.closed()) { el.textContent = 'Closed'; return; }
   const h24 = Math.floor(MK.mod / 60), m = MK.mod % 60;
   el.textContent = `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(MK.sec).padStart(2, '0')}`;
@@ -740,7 +742,7 @@ function renderBanner() {
   if (!PM.on) { el.hidden = true; return; }
   let html = '';
   if (MK.pricing === 'delayed') html = `<span>Prices are delayed. Payoff values as of ${asOfText(false)}.</span>`;
-  else if (MK.pricing === 'offline') html = `<span>You're offline. Payoff values as of ${asOfText(true)}.</span>`;
+  else if (MK.pricing === 'offline' && !NET.off) html = `<span>You're offline. Payoff values as of ${asOfText(true)}.</span>`;
   else if (MK.pricing === 'unavailable') html = `<span>Payoff can't load option prices right now.</span><button data-a="retry">Retry</button>`;
   else if (MK.closed() && !PM.bannerClosed) html = `<span>Market closed. Values use the last close; future times start at 9:15 am on ${E.DAYS[E.TODAY + 1].label}.</span><button data-a="bclose" aria-label="Close">${ic('x', 14, 2.2)}</button>`;
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
@@ -908,14 +910,15 @@ function closeOrderPanel(quiet) { if (!S.order) return; S.order = false; relayou
 function renderOrderPanel() {
   const el = $('#opanel'); if (!el) return;
   el.hidden = !S.order; if (!S.order) return;
-  const c = MK.opt, ltp = c ? MK.optLtp() : 0, q = PM.lots * E.LOT;
+  const c = MK.opt, ltp = c ? MK.optLtp() : 0, q = PM.lots * E.LOT, off = NET.off;
   el.style.height = L.ordH + 'px';
   el.innerHTML = `<div class="oph"><div class="opt-tabs"><button class="on">1-Tap Market</button><button data-x="lt">Limit/Trigger</button></div><button class="oppin" aria-label="Pin">${ic('pin', 16, 1.8)}</button></div>
-    <div class="opr"><button class="opb buy" data-side="1"${c ? '' : ' disabled'}><b>Buy at</b><b>Mkt</b></button><div class="opq"><button data-q="-" aria-label="One lot less">${ic('minus', 16, 2)}</button><span><b>${q}</b><small>${PM.lots} lot${PM.lots > 1 ? 's' : ''}</small></span><button data-q="+" aria-label="One lot more">${ic('plus', 16, 2)}</button></div><button class="opb sell" data-side="-1"${c ? '' : ' disabled'}><b>Sell at</b><b>Mkt</b></button></div>
+    <div class="opr"><button class="opb buy${off ? ' paused' : ''}" data-side="1"${c ? '' : ' disabled'}><b>${off ? 'Offline' : 'Buy at'}</b><b>${off ? 'Paused' : 'Mkt'}</b></button><div class="opq"><button data-q="-" aria-label="One lot less">${ic('minus', 16, 2)}</button><span><b>${q}</b><small>${PM.lots} lot${PM.lots > 1 ? 's' : ''}</small></span><button data-q="+" aria-label="One lot more">${ic('plus', 16, 2)}</button></div><button class="opb sell${off ? ' paused' : ''}" data-side="-1"${c ? '' : ' disabled'}><b>${off ? 'Offline' : 'Sell at'}</b><b>${off ? 'Paused' : 'Mkt'}</b></button></div>
     <div class="opm"><span>Margin: ${E.rupees(Math.round(ltp * q))}</span><span>Margin: ${E.rupees(Math.round(1.6e5 * PM.lots))}</span></div>`;
 }
 function marketOrder(side) {
   const c = MK.opt; if (!c) return;
+  if (NET.off) return netBlockOrder();
   const px = MK.optLtp(), qty = PM.lots * E.LOT;
   const ex = PM.legs.find(l => l.c === c && l.qty > 0);
   if (ex && ex.side !== side) { const close = Math.min(ex.qty, qty); PM.realised += ex.side * close * (px - ex.avg); ex.qty -= close; const left = qty - close; if (left > 0) PM.legs.push(mkLeg(c, side, px, 'INTRADAY', left)); PM.legs = PM.legs.filter(l => l.qty > 0); }

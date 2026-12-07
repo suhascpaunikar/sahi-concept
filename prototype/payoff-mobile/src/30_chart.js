@@ -46,7 +46,7 @@ function computeLayout() {
     app.style.setProperty('--sat', f.sat + 'px'); app.style.setProperty('--sab', f.sab + 'px');
   }
   const ordH = S.order ? 128 + Math.max(0, L.sab - 4) : 0;
-  const top = L.sat + 8 + 32 + 12.6, gap = 16.5, avail = L.H - top - gap - ordH;
+  const top = L.sat + 8 + 32 + 12.6 + NET.stripH(), gap = 16.5, avail = L.H - top - gap - ordH;
   L.ordH = ordH;
   const h1 = Math.round(avail * S.split * 10) / 10, h2 = avail - h1;
   L.cards.idx = { x: 4, y: top, w: L.W - 8, h: h1, padB: 0 };
@@ -93,6 +93,7 @@ function updateHeaders() {
     const bn = $('.banner', el); bn.classList.toggle('on', !!c.draft);
     if (c.draft) $('.bt', bn).textContent = c.draft.tool === 'fib' ? (c.draft.pts.length ? 'Tap the second point' : 'Fib: tap the first point') : c.draft.tool === 'hline' ? 'Tap a price level' : c.draft.tool === 'rect' ? (c.draft.pts.length ? 'Tap the opposite corner' : 'Rectangle: tap a corner') : (c.draft.pts.length ? 'Tap the second point' : 'Trend line: tap the first point');
   }
+  netHeaders();
   const lk = $('.lnk'); if (lk) { lk.classList.toggle('on', S.linked); lk.setAttribute('aria-pressed', String(S.linked)); }
 }
 function placeChrome() {
@@ -205,7 +206,7 @@ function drawChart(id) {
     ctx.beginPath(); let first = true, lastX = 0, lastY = 0;
     for (let i = g.i0; i <= g.i1; i++) { const b = bars[i]; if (!b) continue; const x = xOf(i), y = p2y(b.c); if (first) { ctx.moveTo(x, y); first = false; } else if (c.type === 'step') { ctx.lineTo(x, lastY); ctx.lineTo(x, y); } else ctx.lineTo(x, y); lastX = x; lastY = y; }
     if (c.type === 'area') { const grad = ctx.createLinearGradient(0, pT, 0, pB); grad.addColorStop(0, 'rgba(41,98,255,.32)'); grad.addColorStop(1, 'rgba(41,98,255,0)'); ctx.save(); ctx.lineTo(lastX, pB); ctx.lineTo(xOf(g.i0), pB); ctx.closePath(); ctx.fillStyle = grad; ctx.fill(); ctx.restore(); ctx.beginPath(); first = true; for (let i = g.i0; i <= g.i1; i++) { const b = bars[i]; if (!b) continue; const x = xOf(i), y = p2y(b.c); if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); } }
-    ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.strokeStyle = NET.off && NET.style === 'grey' ? OFF_UP : '#2962ff'; ctx.globalAlpha = netCandle(true).a; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke(); ctx.globalAlpha = 1;
   } else {
     let emptyRun = null;
     const flushEmpty = () => { if (!emptyRun) return; const y = snap(p2y(emptyRun.p)) + half; ctx.strokeStyle = '#4b4b4b'; ctx.lineWidth = 1; ctx.setLineDash([2.2, 2]); ctx.beginPath(); ctx.moveTo(emptyRun.x0, y); ctx.lineTo(emptyRun.x1, y); ctx.stroke(); ctx.setLineDash([]); emptyRun = null; };
@@ -213,8 +214,8 @@ function drawChart(id) {
       const b = bars[i]; if (!b) continue; const x = xOf(i);
       if (b.e) { if (!emptyRun) emptyRun = { x0: x - s * .5, x1: x + s * .5, p: b.c }; else emptyRun.x1 = x + s * .5; continue; }
       flushEmpty();
-      const up = b.c >= b.o, col = up ? UP : DN, xc = snap(x);
-      ctx.fillStyle = col;
+      const up = b.c >= b.o, nc = netCandle(up), col = nc.col, xc = snap(x);
+      ctx.globalAlpha = nc.a; ctx.fillStyle = col;
       const yH = p2y(b.h), yL = p2y(b.l), yO = p2y(b.o), yC = p2y(b.c);
       const bt = snap(Math.min(yO, yC)), bb = Math.max(bt + 1 / dpr, snap(Math.max(yO, yC)));
       const hollowUp = c.type === 'hollow' && up;
@@ -223,7 +224,7 @@ function drawChart(id) {
       if (hollowUp) { ctx.fillStyle = '#171717'; ctx.fillRect(xc - bw / 2, bt, bw, bb - bt); ctx.strokeStyle = col; ctx.lineWidth = 1 / dpr * Math.max(1, Math.floor(dpr)); ctx.strokeRect(xc - bw / 2 + half, bt + half, bw - 1 / dpr, bb - bt - 1 / dpr); }
       else ctx.fillRect(xc - bw / 2, bt, bw, bb - bt);
     }
-    flushEmpty();
+    flushEmpty(); ctx.globalAlpha = 1;
   }
   // indicators and drawings
   if (typeof payoffUnder === 'function') payoffUnder(id, ctx, g);
@@ -242,6 +243,7 @@ function drawChart(id) {
   }
   if (c.draft && c.draft.pts.length) drawShape(ctx, g, { tool: c.draft.tool, a: c.draft.pts[0], b: c.draft.hover || c.draft.pts[0] }, true);
   if (typeof payoffOver === 'function') payoffOver(id, ctx, g);
+  netMarks(id, ctx, g);
   // high and low markers
   if (c.opts.hilo && g.ih >= 0 && c.type !== 'renko') {
     ctx.font = FONT_HL; ctx.textBaseline = 'middle';
@@ -255,7 +257,7 @@ function drawChart(id) {
     ctx.textAlign = 'left';
   }
   // last price line
-  const last = bars[bars.length - 1], tagUp = last ? last.c >= last.o : true, tagCol = tagUp ? UP : DN, ty = snap(p2y(c.tag)) + half;
+  const last = bars[bars.length - 1], tagUp = last ? last.c >= last.o : true, tagCol = netTagCol(tagUp ? UP : DN), ty = snap(p2y(c.tag)) + half;
   if (c.opts.pline) { ctx.strokeStyle = tagCol; ctx.lineWidth = 1; ctx.setLineDash([4.1, 6.2]); ctx.beginPath(); ctx.moveTo(xOf(g.n - 1) + s * .5 + 2, ty); ctx.lineTo(paneR, ty); ctx.stroke(); ctx.setLineDash([]); }
   // crosshair lines
   if (c.cross && c.cross.i != null) { c.cross.x = xOf(c.cross.i); if (c.cross.p != null) c.cross.y = clamp(p2y(c.cross.p), pT + 1, pB - 1); }

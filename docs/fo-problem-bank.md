@@ -1,6 +1,6 @@
 # F&O Problem Bank
 
-*Research for a Sahi pitch · first pass 12 Oct 2026 · third pass 7 Nov 2026 · fourth pass, on discipline, 22 Nov 2026*
+*Research for a Sahi pitch · first pass 12 Oct 2026 · third pass 7 Nov 2026 · fourth pass, on discipline, 22 Nov 2026 · fifth pass 5 Dec 2026*
 
 Problems and feature requests that Indian F&O and intraday traders raised on broker forums, X and app reviews. Each one is checked against what Sahi ships today, so you can skip what's already solved and pick a gap worth designing for.
 
@@ -8,25 +8,25 @@ Markdown export of the live page (https://claude.ai/artifact/KJd28U4GEHTEycdmDBc
 
 ## At a glance
 
-- **174** problems
-- **153** not fully solved on Sahi
-- **49** with nothing on Sahi yet
-- **10** added in the fourth pass
-- **8** updated in the fourth pass
-- **478** source threads and posts
+- **186** problems
+- **160** not fully solved on Sahi
+- **53** with nothing on Sahi yet
+- **12** added in the fifth pass
+- **44** updated in the fifth pass
+- **566** source threads and posts
 
 ### Where Sahi stands on these problems
 
 | Status | Problems | Meaning |
 | --- | ---: | --- |
-| Not on Sahi | 49 | Nothing in Sahi's docs covers it |
-| Check in app | 59 | Docs are silent; test it live |
-| Partly on Sahi | 45 | Some of it ships; a gap remains |
-| Solved on Sahi | 21 | Already shipped on Sahi |
+| Not on Sahi | 53 | Nothing in Sahi's docs covers it |
+| Check in app | 51 | Docs are silent; test it live |
+| Partly on Sahi | 56 | Some of it ships; a gap remains |
+| Solved on Sahi | 26 | Already shipped on Sahi |
 
 ## Contents
 
-- [What the fourth pass found](#what-the-fourth-pass-found)
+- [What the fifth pass found](#what-the-fifth-pass-found)
 - [Earlier findings](#earlier-findings)
 - [Top picks](#top-picks)
 - [Every problem, by opportunity score](#every-problem-by-opportunity-score)
@@ -49,11 +49,63 @@ Markdown export of the live page (https://claude.ai/artifact/KJd28U4GEHTEycdmDBc
 - [Opportunity score](#opportunity-score)
 - [Method and limits](#method-and-limits)
 
-## What the fourth pass found
+## What the fifth pass found
 
-*22 Nov 2026, on trader discipline.*
+*5 Dec 2026: Sahi's November releases, the 7 Dec closing auction, and a broad forum sweep.*
 
-### The score grades seven habits, but only P&L is enforced
+### Sahi closed five rows in four weeks
+
+Since the fourth pass, Sahi shipped stops on the index (26 Nov), alerts on 133 indicators, depth from the order panel and a ₹5 lakh instant withdrawal (13 Nov), and drawing templates (27 Nov). P001, a top pick, is solved. Strategy Chart and the Expiry Calendar take P048 and P126 part of the way, and the Trade API moves P140 to Partly.
+
+Related problems: [P001](#P001), [P089](#P089), [P119](#P119), [P163](#P163), [P054](#P054), [P048](#P048), [P126](#P126), [P140](#P140)
+
+Source: [Sahi product updates](https://www.sahi.com/products/updates)
+
+### Monday's close breaks the new index stop for 15 minutes
+
+From 7 Dec the index doesn't move from 3:30 pm until its stocks' auction ends, while index options trade till 3:45 pm. Sahi's own CAS page says so. A stop or alert on the index can't fire in that window, and futures orders outside a 3% band are rejected or cancelled. Showing the indicative index and the band would turn a surprise into a known rule.
+
+Related problems: [P175](#P175), [P176](#P176), [P154](#P154), [P155](#P155), [P001](#P001)
+
+Sources: [Sahi: CAS 2.0 closing times](https://www.sahi.com/products/updates/cas-2-0-new-market-closing-times-for-f-and-o-from-7-december-2026) · [TradingQnA: the closing bell has changed](https://tradingqna.com/t/the-closing-bell-has-changed/196706)
+
+### Some safety nets depend on the phone staying on
+
+Scalper trigger entries are cancelled if the app closes or the signal drops, by Sahi's own FAQ, while the new index stops run on the server. When a broker's app goes down, traders want a way out on separate systems; Zerodha built a WhatsApp exit after outages in 2026.
+
+Related problems: [P177](#P177), [P178](#P178), [P003](#P003), [P121](#P121)
+
+Sources: [Sahi FAQ: trigger entry orders](https://www.sahi.com/faq/options-scalper/trigger-entry-orders-sahi-scalper) · [Zerodha: emergency exit via WhatsApp](https://tradingqna.com/t/emergency-exit-via-whatsapp-during-platform-outages-beta/185288)
+
+### Exchange rules surface only as rejections
+
+Stock options blocked in expiry week, delta-based ban rules, price-band cancellations labelled 'circuit limits', dividend adjustments that move strikes overnight, and freeze limits that changed three times since October. Each is documented somewhere, but the trader meets it at the order button.
+
+Related problems: [P179](#P179), [P180](#P180), [P034](#P034), [P184](#P184), [P156](#P156)
+
+Sources: [TradingQnA: F&O ban, delta rules](https://tradingqna.com/t/f-o-ban-period-the-new-delta-based-rules-you-need-to-know/189251) · [TradingQnA: LPP issues](https://tradingqna.com/t/limit-price-protection-issues/180461)
+
+### Competitors moved on review and money tools
+
+Upstox launched Trading Insights, with P&L by days to expiry and moneyness, and a position P&L graph. Dhan shows the new average before Add More and added conditional baskets. FYERS lets collateral fund option buying. Zerodha gives a quarterly tax P&L, which matters before the 15 Dec advance-tax date.
+
+Related problems: [P111](#P111), [P142](#P142), [P169](#P169), [P130](#P130), [P152](#P152), [P182](#P182)
+
+Sources: [Upstox Trading Insights](https://upstox.com/trading-insights) · [Zerodha: tax reports FY2025-26](https://tradingqna.com/t/tax-reports-to-simplify-filing-your-taxes-fy2025-26/196386)
+
+### Kyro can't see the live trade
+
+Kyro speaks ten languages, sets alerts and reads closed trades, but its FAQ says it can't read open positions, orders, funds or live P&L. Kite's MCP connector reads positions and margins. An assistant that knows the open risk is the gap between explaining the past and helping in the moment.
+
+Related problems: [P183](#P183), [P113](#P113), [P114](#P114)
+
+Source: [Sahi FAQ: what Kyro knows about my account](https://www.sahi.com/faq/kyro/what-does-kyro-know-about-my-account)
+
+## Earlier findings
+
+### Findings from the fourth pass, on discipline (22 Nov 2026)
+
+#### The score grades seven habits, but only P&L is enforced
 
 Sahi's Discipline Score grades seven habits each month, from cutting losses early to keeping size steady. During the session only P&L Protect and the Kill Switch act, and Kyro's Take a Break and Order Count signals advise. Size, stops, averaging down and charges are graded a month later and checked nowhere in the moment.
 
@@ -61,7 +113,7 @@ Related problems: [P171](#P171), [P149](#P149), [P169](#P169), [P081](#P081), [P
 
 Source: [Sahi FAQ: what the score measures](https://www.sahi.com/faq/discipline-score/what-does-the-score-measure)
 
-### Traders want limits they can't talk themselves out of
+#### Traders want limits they can't talk themselves out of
 
 On Zerodha, Dhan and FYERS forums the ask is the same: set the loss limit and trade count before the open, and make them hard to loosen. Sahi's P&L Protect can be re-applied until 3:15 pm after it trips, daily limits reset every morning, and a long break from F&O takes forms elsewhere. Some traders hand their login to a family member instead.
 
@@ -69,7 +121,7 @@ Related problems: [P165](#P165), [P166](#P166), [P168](#P168), [P167](#P167)
 
 Sources: [FYERS: limits not editable mid-session](https://fyers.in/community/product-feedbacks/post/control-emotion-building-habits-uOPedoGUUd92Uc0) · [TradingQnA: the urge to take one more trade](https://tradingqna.com/t/how-do-you-control-the-urge-to-take-one-more-trade-after-a-loss/194317)
 
-### After a loss, a pause beats a warning
+#### After a loss, a pause beats a warning
 
 Traders who say they beat revenge trading describe a fixed 15 to 20 minute no-re-entry rule after a loss, and one question before each entry: is this my setup, or am I trying to recover? Futures traders with morning losses were about 16% more likely to take above-average afternoon risk (Coval and Shumway, 2005).
 
@@ -77,7 +129,7 @@ Related problems: [P065](#P065), [P170](#P170), [P064](#P064)
 
 Sources: [TradingQnA: the urge to take one more trade](https://tradingqna.com/t/how-do-you-control-the-urge-to-take-one-more-trade-after-a-loss/194317) · [CFA digest of Coval and Shumway](https://rpc.cfainstitute.org/research/cfa-digest/2005/11/do-behavioral-biases-affect-prices-digest-summary)
 
-### The score needs a trade-level story
+#### The score needs a trade-level story
 
 The score grades process, not profit, so it can fall in a winning month; Sahi's FAQ answers that question. It needs 25 trades a month and lives in the P&L Calendar. Showing which trades moved each habit, and giving newer traders feedback sooner, would turn a monthly grade into something to act on.
 
@@ -85,15 +137,13 @@ Related problems: [P173](#P173), [P174](#P174), [P111](#P111)
 
 Source: [Sahi FAQ: Discipline Score](https://www.sahi.com/faq/discipline-score)
 
-### Guardrails that nag get switched off
+#### Guardrails that nag get switched off
 
 Dhan started its over-trading alert at 15 trades so it wouldn't fire too often; users asked for 2 or 3. Its loss alerts sat on the orders page, so traders missed them. Traders also ask to hide rupee P&L, as Zerodha's Privacy Mode does. Limits the trader sets, shown where they're looking, avoid both failures.
 
 Related problems: [P027](#P027), [P090](#P090), [P072](#P072)
 
 Sources: [Dhan: Trader's Controls thread](https://madefortrade.in/t/now-live-now-trade-better-on-dhan-with-traders-controls/3167) · [Zerodha: Privacy Mode](https://zerodha.com/z-connect/business-updates/introducing-privacy-mode-on-kite)
-
-## Earlier findings
 
 ### Findings from the third pass (7 Nov 2026)
 
@@ -195,24 +245,25 @@ Source: [FYERS MCP announcement](https://fyers.in/community/blogs-gdppin8d/post/
 
 ## Top picks
 
-The 19 problems shortlisted as the strongest gaps to design for, by opportunity score.
+The 20 problems shortlisted as the strongest gaps to design for, by opportunity score.
 
 | Score | ID | Problem | Theme | Impact | Sahi today |
 | ---: | --- | --- | --- | --- | --- |
 | 8.0 | [P121](#P121) | Frozen or delayed data looks live | Workflow | High | Not on Sahi |
-| 8.0 | [P001](#P001) | Stops can't trigger on the index level | Exits & stops | High | Not on Sahi |
-| 8.0 | [P125](#P125) | Expiry-day margin jumps without warning | Expiry day | High | Not on Sahi |
+| 8.0 | [P155](#P155) | Traders can't see where expiry settlement is heading | Expiry day | High | Not on Sahi |
+| 8.0 | [P080](#P080) | Premium doesn't move with the index, and nobody explains why | Positions & P&L | High | Not on Sahi |
+| 8.0 | [P178](#P178) | No backup way to exit when the app is down | Exits & stops | High | Not on Sahi |
 | 8.0 | [P005](#P005) | Stops can't wait for a candle close | Exits & stops | High | Not on Sahi |
 | 8.0 | [P026](#P026) | Accidental orders on mobile | Order entry & safety | High | Not on Sahi |
 | 8.0 | [P031](#P031) | No risk-based position sizing | Order entry & safety | High | Not on Sahi |
-| 8.0 | [P080](#P080) | Premium doesn't move with the index, and nobody explains why | Positions & P&L | High | Not on Sahi |
-| 8.0 | [P155](#P155) | Traders can't see where expiry settlement is heading | Expiry day | High | Not on Sahi |
+| 8.0 | [P175](#P175) | The index freezes in the closing auction while its options keep trading | Expiry day | High | Not on Sahi |
 | 8.0 | [P041](#P041) | The option chart drifts away from ATM | Option chart & strikes | High | Not on Sahi |
 | 7.5 | [P122](#P122) | Order status is a black box when the app lags | Order entry & safety | High | Check in app |
 | 7.5 | [P009](#P009) | Exiting in parts can flip you into a short | Exits & stops | High | Check in app |
 | 7.0 | [P064](#P064) | No cap on the number of trades per day | Risk & discipline | High | Partly on Sahi |
 | 7.0 | [P065](#P065) | Revenge trading after a morning loss | Risk & discipline | High | Partly on Sahi |
 | 7.0 | [P069](#P069) | No P&L exit per strategy | Risk & discipline | High | Partly on Sahi |
+| 7.0 | [P125](#P125) | Expiry-day margin jumps without warning | Expiry day | High | Partly on Sahi |
 | 7.0 | [P129](#P129) | Open positions have no live payoff or net Greeks | Multi-leg & selling | High | Partly on Sahi |
 | 7.0 | [P165](#P165) | A tripped loss limit can be re-armed the same day | Risk & discipline | High | Partly on Sahi |
 | 7.0 | [P081](#P081) | Charges eat scalper profits, unseen at trade time | Costs & margin | High | Partly on Sahi |
@@ -221,126 +272,137 @@ The 19 problems shortlisted as the strongest gaps to design for, by opportunity 
 
 ## Every problem, by opportunity score
 
-★ marks a top pick. *New* and *Updated* refer to the fourth pass (22 Nov 2026).
+★ marks a top pick. *New* and *Updated* refer to the fifth pass (5 Dec 2026).
 
 | Score | ID | Problem | Theme | Impact | Sahi today | Sources |
 | ---: | --- | --- | --- | --- | --- | ---: |
-| 8.0 | [P121](#P121) | Frozen or delayed data looks live ★ | Workflow | High | Not on Sahi | 8 |
-| 8.0 | [P001](#P001) | Stops can't trigger on the index level ★ | Exits & stops | High | Not on Sahi | 7 |
-| 8.0 | [P003](#P003) | Option entries can't wait for an index breakout | Exits & stops | High | Not on Sahi | 5 |
+| 8.0 | [P121](#P121) | Frozen or delayed data looks live ★ *Updated* | Workflow | High | Not on Sahi | 9 |
+| 8.0 | [P155](#P155) | Traders can't see where expiry settlement is heading ★ *Updated* | Expiry day | High | Not on Sahi | 7 |
+| 8.0 | [P003](#P003) | Option entries can't wait for an index breakout *Updated* | Exits & stops | High | Not on Sahi | 6 |
+| 8.0 | [P080](#P080) | Premium doesn't move with the index, and nobody explains why ★ *Updated* | Positions & P&L | High | Not on Sahi | 5 |
 | 8.0 | [P088](#P088) | Alerts can't place the order | Alerts | High | Not on Sahi | 5 |
-| 8.0 | [P125](#P125) | Expiry-day margin jumps without warning ★ | Expiry day | High | Not on Sahi | 5 |
-| 8.0 | [P005](#P005) | Stops can't wait for a candle close ★ | Exits & stops | High | Not on Sahi | 4 |
+| 8.0 | [P123](#P123) | Margin calls arrive by SMS and email, not on the trading screen *Updated* | Costs & margin | High | Not on Sahi | 5 |
+| 8.0 | [P178](#P178) | No backup way to exit when the app is down ★ *New* | Exits & stops | High | Not on Sahi | 5 |
+| 8.0 | [P005](#P005) | Stops can't wait for a candle close ★ *Updated* | Exits & stops | High | Not on Sahi | 4 |
 | 8.0 | [P026](#P026) | Accidental orders on mobile ★ | Order entry & safety | High | Not on Sahi | 4 |
 | 8.0 | [P031](#P031) | No risk-based position sizing ★ | Order entry & safety | High | Not on Sahi | 4 |
-| 8.0 | [P080](#P080) | Premium doesn't move with the index, and nobody explains why ★ | Positions & P&L | High | Not on Sahi | 4 |
-| 8.0 | [P155](#P155) | Traders can't see where expiry settlement is heading ★ | Expiry day | High | Not on Sahi | 4 |
-| 8.0 | [P004](#P004) | Premium stops get hit by noise while the index barely moves | Exits & stops | High | Not on Sahi | 3 |
+| 8.0 | [P175](#P175) | The index freezes in the closing auction while its options keep trading ★ *New* | Expiry day | High | Not on Sahi | 4 |
 | 8.0 | [P041](#P041) | The option chart drifts away from ATM ★ | Option chart & strikes | High | Not on Sahi | 3 |
-| 8.0 | [P168](#P168) | A long break from F&O takes paperwork, and undoing it takes a tap *New* | Risk & discipline | High | Not on Sahi | 3 |
+| 8.0 | [P168](#P168) | A long break from F&O takes paperwork, and undoing it takes a tap | Risk & discipline | High | Not on Sahi | 3 |
+| 8.0 | [P169](#P169) | Averaging into a losing option isn't flagged *Updated* | Risk & discipline | High | Not on Sahi | 3 |
+| 7.5 | [P130](#P130) | Multi-leg orders fill one leg and miss the other *Updated* | Multi-leg & selling | High | Check in app | 7 |
 | 7.5 | [P122](#P122) | Order status is a black box when the app lags ★ | Order entry & safety | High | Check in app | 6 |
-| 7.5 | [P123](#P123) | Margin calls arrive by SMS and email, not on the trading screen | Costs & margin | High | Check in app | 4 |
-| 7.5 | [P130](#P130) | Multi-leg orders fill one leg and miss the other | Multi-leg & selling | High | Check in app | 4 |
-| 7.5 | [P154](#P154) | Close times now differ by contract, and move again on 7 Dec | Expiry day | High | Check in app | 4 |
-| 7.5 | [P158](#P158) | Commodity options turn into futures at expiry | Expiry day | High | Check in app | 4 |
 | 7.5 | [P009](#P009) | Exiting in parts can flip you into a short ★ | Exits & stops | High | Check in app | 3 |
 | 7.5 | [P071](#P071) | Hedge margin benefit depends on which leg goes first | Risk & discipline | High | Check in app | 3 |
 | 7.5 | [P117](#P117) | Settings reset and the terminal reloads mid-trade | Workflow | High | Check in app | 3 |
-| 7.0 | [P006](#P006) | Stop-limit orders skip past the trigger in fast moves | Exits & stops | High | Partly on Sahi | 10 |
-| 7.0 | [P064](#P064) | No cap on the number of trades per day ★ *Updated* | Risk & discipline | High | Partly on Sahi | 7 |
-| 7.0 | [P065](#P065) | Revenge trading after a morning loss ★ *Updated* | Risk & discipline | High | Partly on Sahi | 7 |
+| 7.0 | [P006](#P006) | Stop-limit orders skip past the trigger in fast moves *Updated* | Exits & stops | High | Partly on Sahi | 14 |
+| 7.0 | [P064](#P064) | No cap on the number of trades per day ★ | Risk & discipline | High | Partly on Sahi | 7 |
+| 7.0 | [P065](#P065) | Revenge trading after a morning loss ★ | Risk & discipline | High | Partly on Sahi | 7 |
+| 7.0 | [P158](#P158) | Commodity options turn into futures at expiry *Updated* | Expiry day | High | Partly on Sahi | 7 |
 | 7.0 | [P069](#P069) | No P&L exit per strategy ★ | Risk & discipline | High | Partly on Sahi | 6 |
+| 7.0 | [P109](#P109) | No paper trading for derivatives on live data *Updated* | Practice | High | Partly on Sahi | 6 |
+| 7.0 | [P125](#P125) | Expiry-day margin jumps without warning ★ *Updated* | Expiry day | High | Partly on Sahi | 6 |
+| 7.0 | [P154](#P154) | Close times now differ by contract, and move again on 7 Dec *Updated* | Expiry day | High | Partly on Sahi | 6 |
 | 7.0 | [P033](#P033) | Market orders in thin strikes fill at absurd prices | Order entry & safety | High | Partly on Sahi | 5 |
+| 7.0 | [P101](#P101) | Buyers overpay for premium before events *Updated* | Option chain & data | High | Partly on Sahi | 5 |
 | 7.0 | [P129](#P129) | Open positions have no live payoff or net Greeks ★ | Multi-leg & selling | High | Partly on Sahi | 5 |
-| 7.0 | [P149](#P149) | Self-limits stop at P&L: no size cap or trading window *Updated* | Risk & discipline | High | Partly on Sahi | 5 |
+| 7.0 | [P149](#P149) | Self-limits stop at P&L: no size cap or trading window | Risk & discipline | High | Partly on Sahi | 5 |
+| 7.0 | [P165](#P165) | A tripped loss limit can be re-armed the same day ★ *Updated* | Risk & discipline | High | Partly on Sahi | 5 |
 | 7.0 | [P002](#P002) | No way to see the premium at an index level before setting a stop | Exits & stops | High | Partly on Sahi | 4 |
-| 7.0 | [P165](#P165) | A tripped loss limit can be re-armed the same day ★ *New* | Risk & discipline | High | Partly on Sahi | 4 |
+| 7.0 | [P004](#P004) | Premium stops get hit by noise while the index barely moves *Updated* | Exits & stops | High | Partly on Sahi | 3 |
 | 7.0 | [P011](#P011) | Exits get blocked by margin or balance errors | Exits & stops | High | Partly on Sahi | 3 |
-| 7.0 | [P081](#P081) | Charges eat scalper profits, unseen at trade time ★ *Updated* | Costs & margin | High | Partly on Sahi | 3 |
-| 7.0 | [P101](#P101) | Buyers overpay for premium before events | Option chain & data | High | Partly on Sahi | 3 |
-| 7.0 | [P109](#P109) | No paper trading for derivatives on live data | Practice | High | Partly on Sahi | 3 |
+| 7.0 | [P081](#P081) | Charges eat scalper profits, unseen at trade time ★ | Costs & margin | High | Partly on Sahi | 3 |
 | 7.0 | [P106](#P106) | No stop on combined premium | Multi-leg & selling | High | Not on Sahi | 2 |
-| 7.0 | [P169](#P169) | Averaging into a losing option isn't flagged *New* | Risk & discipline | High | Not on Sahi | 2 |
-| 7.0 | [P172](#P172) | Expiry-day lottery buys have no brake *New* | Expiry day | High | Not on Sahi | 2 |
+| 7.0 | [P172](#P172) | Expiry-day lottery buys have no brake | Expiry day | High | Not on Sahi | 2 |
 | 7.0 | [P012](#P012) | Only one target, so traders can't scale out ★ | Exits & stops | Medium | Not on Sahi | 7 |
-| 7.0 | [P049](#P049) | No IV chart or IV rank | Option chart & strikes | Medium | Not on Sahi | 6 |
+| 7.0 | [P049](#P049) | No IV chart or IV rank *Updated* | Option chart & strikes | Medium | Not on Sahi | 7 |
+| 7.0 | [P152](#P152) | Pledged collateral can't fund option buying *Updated* | Costs & margin | Medium | Not on Sahi | 6 |
 | 7.0 | [P051](#P051) | No price-ladder (DOM) trading | Option chart & strikes | Medium | Not on Sahi | 5 |
 | 7.0 | [P127](#P127) | P&L marks illiquid options at a stale last trade | Positions & P&L | Medium | Not on Sahi | 5 |
 | 7.0 | [P131](#P131) | Rolling to the next expiry takes two separate orders | Multi-leg & selling | Medium | Not on Sahi | 5 |
 | 7.0 | [P133](#P133) | Strikes can't be picked by premium or delta | Order entry & safety | Medium | Not on Sahi | 5 |
 | 7.0 | [P141](#P141) | Slippage is never measured | Reflection & AI | Medium | Not on Sahi | 5 |
+| 7.0 | [P142](#P142) | No intraday P&L curve *Updated* | Positions & P&L | Medium | Not on Sahi | 5 |
+| 7.0 | [P182](#P182) | Advance tax on F&O profit is left to the trader *New* | Costs & margin | Medium | Not on Sahi | 5 |
+| 7.0 | [P184](#P184) | Corporate actions change the contract under an open position *New* | Positions & P&L | Medium | Not on Sahi | 5 |
 | 7.0 | [P025](#P025) | No keyboard shortcuts for buy, sell, exit and timeframes | Order entry & safety | Medium | Not on Sahi | 4 |
-| 7.0 | [P072](#P072) | The day's P&L is always on screen *Updated* | Risk & discipline | Medium | Not on Sahi | 4 |
+| 7.0 | [P072](#P072) | The day's P&L is always on screen | Risk & discipline | Medium | Not on Sahi | 4 |
+| 7.0 | [P110](#P110) | No market replay to practise intraday *Updated* | Practice | Medium | Not on Sahi | 4 |
+| 7.0 | [P124](#P124) | Margin shortfall penalties show up a day later *Updated* | Costs & margin | Medium | Not on Sahi | 4 |
 | 7.0 | [P128](#P128) | Unfilled limit orders aren't explained | Order entry & safety | Medium | Not on Sahi | 4 |
 | 7.0 | [P134](#P134) | Time decay is invisible until it's lost | Option chart & strikes | Medium | Not on Sahi | 4 |
-| 7.0 | [P140](#P140) | No API or webhook to automate a setup | Workflow | Medium | Not on Sahi | 4 |
-| 7.0 | [P142](#P142) | No intraday P&L curve | Positions & P&L | Medium | Not on Sahi | 4 |
-| 7.0 | [P170](#P170) | Nothing asks "is this my setup?" before an entry *New* | Risk & discipline | Medium | Not on Sahi | 4 |
-| 7.0 | [P027](#P027) | Safety nudges interrupt scalpers at the worst moment *Updated* | Order entry & safety | Medium | Not on Sahi | 3 |
+| 7.0 | [P170](#P170) | Nothing asks "is this my setup?" before an entry | Risk & discipline | Medium | Not on Sahi | 4 |
+| 7.0 | [P180](#P180) | F&O ban rules changed, and a hedge can now trip a penalty *New* | Order entry & safety | Medium | Not on Sahi | 4 |
+| 7.0 | [P185](#P185) | An overnight stop can't stop a gap *New* | Multi-leg & selling | Medium | Not on Sahi | 4 |
+| 7.0 | [P027](#P027) | Safety nudges interrupt scalpers at the worst moment | Order entry & safety | Medium | Not on Sahi | 3 |
 | 7.0 | [P036](#P036) | A plan drawn on the chart can't become an order | Order entry & safety | Medium | Not on Sahi | 3 |
 | 7.0 | [P046](#P046) | Levels drawn on option charts vanish when the contract changes | Option chart & strikes | Medium | Not on Sahi | 3 |
 | 7.0 | [P047](#P047) | Expired option charts disappear | Option chart & strikes | Medium | Not on Sahi | 3 |
-| 7.0 | [P110](#P110) | No market replay to practise intraday | Practice | Medium | Not on Sahi | 3 |
-| 6.5 | [P010](#P010) | A rejected stop leaves the position naked | Exits & stops | High | Check in app | 2 |
-| 6.5 | [P126](#P126) | Expiry dates aren't obvious where you trade | Expiry day | Medium | Check in app | 7 |
+| 7.0 | [P096](#P096) | Greeks differ across platforms *Updated* | Option chain & data | Medium | Not on Sahi | 3 |
 | 6.5 | [P148](#P148) | Fills, stops and rejections all sound the same | Alerts | Medium | Check in app | 7 |
+| 6.5 | [P034](#P034) | Rejection messages are cryptic *Updated* | Order entry & safety | Medium | Check in app | 6 |
 | 6.5 | [P144](#P144) | Sessions drop mid-day and logins slow the open | Workflow | Medium | Check in app | 6 |
-| 6.5 | [P087](#P087) | Forgetting to exit costs an auto square-off fee and a bad fill | Costs & margin | Medium | Check in app | 5 |
-| 6.5 | [P152](#P152) | Pledged collateral can't fund option buying | Costs & margin | Medium | Check in app | 5 |
-| 6.5 | [P156](#P156) | Sliced orders pay brokerage per slice, and freeze limits keep moving | Costs & margin | Medium | Check in app | 5 |
+| 6.5 | [P156](#P156) | Sliced orders pay brokerage per slice, and freeze limits keep moving *Updated* | Costs & margin | Medium | Check in app | 6 |
+| 6.5 | [P055](#P055) | Charts and drawings don't sync across devices *Updated* | Option chart & strikes | Medium | Check in app | 5 |
+| 6.5 | [P087](#P087) | Forgetting to exit costs an auto square-off fee and a bad fill *Updated* | Costs & margin | Medium | Check in app | 5 |
 | 6.5 | [P159](#P159) | Indicators can't use a higher timeframe than the chart | Option chart & strikes | Medium | Check in app | 5 |
-| 6.5 | [P124](#P124) | Margin shortfall penalties show up a day later | Costs & margin | Medium | Check in app | 4 |
+| 6.5 | [P079](#P079) | Realised and unrealised P&L are blended *Updated* | Positions & P&L | Medium | Check in app | 4 |
 | 6.5 | [P022](#P022) | No 'cancel all pending orders' button | Exits & stops | Medium | Check in app | 3 |
-| 6.5 | [P034](#P034) | Rejection messages are cryptic | Order entry & safety | Medium | Check in app | 3 |
 | 6.5 | [P035](#P035) | Blocked strikes show up only after the order fails | Order entry & safety | Medium | Check in app | 3 |
-| 6.5 | [P055](#P055) | Charts and drawings don't sync across devices | Option chart & strikes | Medium | Check in app | 3 |
-| 6.5 | [P090](#P090) | Alerts are too quiet or too short to notice *Updated* | Alerts | Medium | Check in app | 3 |
+| 6.5 | [P090](#P090) | Alerts are too quiet or too short to notice | Alerts | Medium | Check in app | 3 |
+| 6.5 | [P093](#P093) | Order execution notifications are unreliable *Updated* | Alerts | Medium | Check in app | 3 |
+| 6.5 | [P108](#P108) | Platforms slow down on expiry days *Updated* | Expiry day | Medium | Check in app | 3 |
 | 6.5 | [P132](#P132) | Sellers can't see which hedge cuts margin most | Multi-leg & selling | Medium | Check in app | 3 |
 | 6.5 | [P157](#P157) | Changing strike or lots on the mobile scalper takes a sheet and a confirm | Option chart & strikes | Medium | Check in app | 3 |
-| 6.0 | [P062](#P062) | No automatic daily max-loss stop | Risk & discipline | High | Solved on Sahi | 6 |
+| 6.0 | [P001](#P001) | Stops can't trigger on the index level *Updated* | Exits & stops | High | Solved on Sahi | 7 |
+| 6.0 | [P062](#P062) | No automatic daily max-loss stop *Updated* | Risk & discipline | High | Solved on Sahi | 6 |
 | 6.0 | [P073](#P073) | An averaged price hides the current trade's P&L | Positions & P&L | High | Solved on Sahi | 5 |
 | 6.0 | [P008](#P008) | A stop or target is left behind after a manual exit | Exits & stops | High | Solved on Sahi | 3 |
 | 6.0 | [P023](#P023) | Placing an order takes too many steps for scalping | Order entry & safety | High | Solved on Sahi | 3 |
-| 6.0 | [P171](#P171) | Stops get widened or removed with no friction ★ *New* | Exits & stops | High | Partly on Sahi | 2 |
+| 6.0 | [P010](#P010) | A rejected stop leaves the position naked *Updated* | Exits & stops | High | Partly on Sahi | 2 |
+| 6.0 | [P171](#P171) | Stops get widened or removed with no friction ★ | Exits & stops | High | Partly on Sahi | 2 |
+| 6.0 | [P107](#P107) | What happens to ITM options at expiry is unclear *Updated* | Expiry day | Medium | Partly on Sahi | 10 |
 | 6.0 | [P086](#P086) | Unclear when margin and profits are usable again | Costs & margin | Medium | Partly on Sahi | 9 |
-| 6.0 | [P107](#P107) | What happens to ITM options at expiry is unclear | Expiry day | Medium | Partly on Sahi | 8 |
+| 6.0 | [P126](#P126) | Expiry dates aren't obvious where you trade *Updated* | Expiry day | Medium | Partly on Sahi | 9 |
+| 6.0 | [P048](#P048) | No combined premium (straddle) chart *Updated* | Option chart & strikes | Medium | Partly on Sahi | 7 |
 | 6.0 | [P139](#P139) | Your own script can't alert or be tested | Alerts | Medium | Partly on Sahi | 7 |
 | 6.0 | [P135](#P135) | OI change isn't on the chart | Option chain & data | Medium | Partly on Sahi | 6 |
-| 6.0 | [P048](#P048) | No combined premium (straddle) chart | Option chart & strikes | Medium | Partly on Sahi | 5 |
+| 6.0 | [P140](#P140) | No API or webhook to automate a setup *Updated* | Workflow | Medium | Partly on Sahi | 5 |
+| 6.0 | [P181](#P181) | No live scanner for OI build-up across F&O contracts *New* | Option chain & data | Medium | Partly on Sahi | 5 |
 | 6.0 | [P029](#P029) | Quantity shown in units, not lots | Order entry & safety | Medium | Partly on Sahi | 4 |
 | 6.0 | [P068](#P068) | A loss alert without a forced exit | Risk & discipline | Medium | Partly on Sahi | 4 |
 | 6.0 | [P084](#P084) | Margin and charges are missing from the order window | Costs & margin | Medium | Partly on Sahi | 4 |
-| 6.0 | [P089](#P089) | Only price alerts, not indicator alerts | Alerts | Medium | Partly on Sahi | 4 |
 | 6.0 | [P094](#P094) | No alerts on OI changes | Alerts | Medium | Partly on Sahi | 4 |
+| 6.0 | [P120](#P120) | Events and news sit outside the trading view *Updated* | Context & news | Medium | Partly on Sahi | 4 |
 | 6.0 | [P147](#P147) | Traders fear their stops are visible and get hunted | Exits & stops | Medium | Partly on Sahi | 4 |
+| 6.0 | [P186](#P186) | Trades come from tips no one can check *New* | Context & news | Medium | Partly on Sahi | 4 |
 | 6.0 | [P050](#P050) | Scalpers want tick charts | Option chart & strikes | Medium | Partly on Sahi | 3 |
+| 6.0 | [P111](#P111) | Journals get asked for, then go unused *Updated* | Reflection & AI | Medium | Partly on Sahi | 3 |
 | 6.0 | [P136](#P136) | Indicator settings reset when you switch charts | Option chart & strikes | Medium | Partly on Sahi | 3 |
+| 6.0 | [P179](#P179) | Stock options get blocked near expiry, and traders find out at order time *New* | Expiry day | Medium | Partly on Sahi | 3 |
 | 6.0 | [P013](#P013) | No time-based exit | Exits & stops | Medium | Not on Sahi | 2 |
-| 6.0 | [P014](#P014) | Reversing a position takes several steps | Exits & stops | Medium | Not on Sahi | 2 |
+| 6.0 | [P014](#P014) | Reversing a position takes several steps *Updated* | Exits & stops | Medium | Not on Sahi | 2 |
 | 6.0 | [P082](#P082) | Breakeven isn't shown before entry | Costs & margin | Medium | Not on Sahi | 2 |
-| 6.0 | [P096](#P096) | Greeks differ across platforms | Option chain & data | Medium | Not on Sahi | 2 |
 | 6.0 | [P097](#P097) | OI looks live but updates in intervals | Option chain & data | Medium | Not on Sahi | 2 |
-| 6.0 | [P166](#P166) | Daily limits reset every morning, with no weekly or monthly cap *New* | Risk & discipline | Medium | Not on Sahi | 2 |
-| 6.0 | [P167](#P167) | Limits are easy to undo when no one else is in the loop *New* | Risk & discipline | Medium | Not on Sahi | 2 |
+| 6.0 | [P166](#P166) | Daily limits reset every morning, with no weekly or monthly cap | Risk & discipline | Medium | Not on Sahi | 2 |
+| 6.0 | [P167](#P167) | Limits are easy to undo when no one else is in the loop | Risk & discipline | Medium | Not on Sahi | 2 |
 | 6.0 | [P030](#P030) | Lot-size changes catch traders off guard | Order entry & safety | Low | Not on Sahi | 3 |
 | 6.0 | [P137](#P137) | No chart screenshot or share | Workflow | Low | Not on Sahi | 3 |
 | 5.5 | [P070](#P070) | Exits close legs in an unsafe order | Risk & discipline | High | Check in app | 1 |
 | 5.5 | [P020](#P020) | Moving stops on large positions is slow | Exits & stops | Medium | Check in app | 2 |
-| 5.5 | [P079](#P079) | Realised and unrealised P&L are blended | Positions & P&L | Medium | Check in app | 2 |
 | 5.5 | [P091](#P091) | Product notifications interrupt trading | Alerts | Medium | Check in app | 2 |
-| 5.5 | [P093](#P093) | Order execution notifications are unreliable | Alerts | Medium | Check in app | 2 |
 | 5.5 | [P151](#P151) | No 'max lots I can afford' button | Order entry & safety | Medium | Check in app | 2 |
+| 5.5 | [P161](#P161) | Landscape mode snaps back to portrait *Updated* | Workflow | Low | Check in app | 6 |
 | 5.5 | [P146](#P146) | F&O turnover and tax reports confuse traders | Costs & margin | Low | Check in app | 5 |
 | 5.5 | [P143](#P143) | Charts can't link across monitors | Workflow | Low | Check in app | 4 |
 | 5.5 | [P145](#P145) | Watchlists lose expired contracts | Workflow | Low | Check in app | 4 |
 | 5.5 | [P150](#P150) | Pre-open order rules are confusing | Order entry & safety | Low | Check in app | 4 |
 | 5.5 | [P160](#P160) | Levels can't be placed at an exact price on touch | Option chart & strikes | Low | Check in app | 3 |
-| 5.5 | [P161](#P161) | Landscape mode snaps back to portrait | Workflow | Low | Check in app | 3 |
-| 5.5 | [P163](#P163) | Withdrawals take a day | Costs & margin | Low | Check in app | 3 |
 | 5.0 | [P024](#P024) | No dedicated scalping screen | Order entry & safety | High | Solved on Sahi | 2 |
 | 5.0 | [P016](#P016) | Stops and targets have to be typed | Exits & stops | Medium | Solved on Sahi | 7 |
 | 5.0 | [P095](#P095) | The option chain lacks IV, PCR, bid/ask and breakeven | Option chain & data | Medium | Solved on Sahi | 5 |
 | 5.0 | [P015](#P015) | Trailing stops start from entry, not from a profit level | Exits & stops | Medium | Solved on Sahi | 4 |
+| 5.0 | [P089](#P089) | Only price alerts, not indicator alerts *Updated* | Alerts | Medium | Solved on Sahi | 4 |
 | 5.0 | [P032](#P032) | Orders above the freeze quantity get rejected | Order entry & safety | Medium | Solved on Sahi | 3 |
 | 5.0 | [P058](#P058) | The option chain sits outside the trading screen | Option chart & strikes | Medium | Solved on Sahi | 3 |
 | 5.0 | [P059](#P059) | Index charts show no volume | Option chart & strikes | Medium | Solved on Sahi | 3 |
@@ -350,7 +412,9 @@ The 19 problems shortlisted as the strongest gaps to design for, by opportunity 
 | 5.0 | [P078](#P078) | Positions can't be grouped by strategy | Positions & P&L | Medium | Partly on Sahi | 2 |
 | 5.0 | [P102](#P102) | Picking a strike is guesswork | Option chain & data | Medium | Partly on Sahi | 2 |
 | 5.0 | [P104](#P104) | Adjusting a live strategy is manual | Multi-leg & selling | Medium | Partly on Sahi | 2 |
-| 5.0 | [P120](#P120) | Events and news sit outside the trading view | Context & news | Medium | Partly on Sahi | 2 |
+| 5.0 | [P176](#P176) | Futures orders get rejected or cancelled in the last 15 minutes *New* | Order entry & safety | Medium | Partly on Sahi | 2 |
+| 5.0 | [P177](#P177) | Scalper trigger entries die when the app closes *New* | Order entry & safety | Medium | Partly on Sahi | 2 |
+| 5.0 | [P183](#P183) | Kyro can't see what the trader holds right now *New* | Reflection & AI | Medium | Partly on Sahi | 2 |
 | 5.0 | [P053](#P053) | Price-axis scaling is hard during live market | Option chart & strikes | Medium | Not on Sahi | 1 |
 | 5.0 | [P076](#P076) | Mark-to-market swings confuse option sellers | Positions & P&L | Medium | Not on Sahi | 1 |
 | 5.0 | [P085](#P085) | Margin changes with direction and other positions, unexplained | Costs & margin | Medium | Not on Sahi | 1 |
@@ -358,7 +422,6 @@ The 19 problems shortlisted as the strongest gaps to design for, by opportunity 
 | 5.0 | [P052](#P052) | No order flow or footprint charts | Option chart & strikes | Low | Not on Sahi | 2 |
 | 4.5 | [P007](#P007) | Fills land below the price the trader thinks they set | Exits & stops | Medium | Check in app | 1 |
 | 4.5 | [P021](#P021) | Order rate limits stall mass exits | Exits & stops | Medium | Check in app | 1 |
-| 4.5 | [P108](#P108) | Platforms slow down on expiry days | Expiry day | Medium | Check in app | 1 |
 | 4.5 | [P112](#P112) | AI-built indicators can be silently wrong | Reflection & AI | Medium | Check in app | 1 |
 | 4.5 | [P113](#P113) | AI answers in fast markets need proof | Reflection & AI | Medium | Check in app | 1 |
 | 4.5 | [P116](#P116) | Pending orders don't show LTP or distance | Workflow | Medium | Check in app | 1 |
@@ -371,13 +434,12 @@ The 19 problems shortlisted as the strongest gaps to design for, by opportunity 
 | 4.0 | [P028](#P028) | Wrong product type by mistake | Order entry & safety | Medium | Partly on Sahi | 1 |
 | 4.0 | [P043](#P043) | Switching symbols doesn't update spot, CE and PE together | Option chart & strikes | Medium | Partly on Sahi | 1 |
 | 4.0 | [P044](#P044) | Option positions don't show on a stock's chart | Option chart & strikes | Medium | Partly on Sahi | 1 |
-| 4.0 | [P111](#P111) | Journals get asked for, then go unused *Updated* | Reflection & AI | Medium | Partly on Sahi | 1 |
 | 4.0 | [P017](#P017) | Stop and target lines hide the rupee outcome | Exits & stops | Low | Solved on Sahi | 5 |
+| 4.0 | [P163](#P163) | Withdrawals take a day *Updated* | Costs & margin | Low | Solved on Sahi | 3 |
 | 4.0 | [P164](#P164) | Fills aren't marked on the chart | Positions & P&L | Low | Solved on Sahi | 3 |
 | 4.0 | [P057](#P057) | Corporate events are missing from charts | Option chart & strikes | Low | Partly on Sahi | 2 |
 | 4.0 | [P098](#P098) | No cumulative OI change across strikes | Option chain & data | Low | Partly on Sahi | 2 |
 | 4.0 | [P153](#P153) | Switching to the next symbol takes too many taps | Workflow | Low | Partly on Sahi | 2 |
-| 4.0 | [P054](#P054) | Drawing tool settings aren't saved | Option chart & strikes | Low | Not on Sahi | 1 |
 | 3.5 | [P040](#P040) | It's easy to lose track of 1-Tap mode | Order entry & safety | Medium | Check in app | 0 |
 | 3.5 | [P061](#P061) | OI band percentages aren't labelled | Option chart & strikes | Medium | Check in app | 0 |
 | 3.5 | [P114](#P114) | AI is spread across several surfaces | Reflection & AI | Medium | Check in app | 0 |
@@ -393,12 +455,13 @@ The 19 problems shortlisted as the strongest gaps to design for, by opportunity 
 | 3.5 | [P118](#P118) | Wasted screen space on mobile | Workflow | Low | Check in app | 1 |
 | 3.0 | [P019](#P019) | Chart exits only fire as market orders | Exits & stops | Medium | Solved on Sahi | 1 |
 | 3.0 | [P066](#P066) | Kill switches can be undone in the heat of the moment | Risk & discipline | Medium | Solved on Sahi | 1 |
-| 3.0 | [P173](#P173) | The Discipline Score can fall in a winning month, with no trade-level reason *New* | Reflection & AI | Medium | Partly on Sahi | 0 |
-| 3.0 | [P174](#P174) | Traders with fewer than 25 trades a month get no Discipline Score *New* | Reflection & AI | Medium | Partly on Sahi | 0 |
+| 3.0 | [P173](#P173) | The Discipline Score can fall in a winning month, with no trade-level reason | Reflection & AI | Medium | Partly on Sahi | 0 |
+| 3.0 | [P174](#P174) | Traders with fewer than 25 trades a month get no Discipline Score | Reflection & AI | Medium | Partly on Sahi | 0 |
 | 3.0 | [P067](#P067) | Kill switch can't target options alone | Risk & discipline | Low | Partly on Sahi | 1 |
 | 3.0 | [P083](#P083) | The brokerage calculator lives outside the app | Costs & margin | Low | Partly on Sahi | 1 |
-| 3.0 | [P119](#P119) | Market depth isn't reachable from the orders page | Workflow | Low | Partly on Sahi | 1 |
 | 2.0 | [P045](#P045) | Index and option charts run on different timeframes | Option chart & strikes | Medium | Solved on Sahi | 0 |
+| 2.0 | [P054](#P054) | Drawing tool settings aren't saved *Updated* | Option chart & strikes | Low | Solved on Sahi | 1 |
+| 2.0 | [P119](#P119) | Market depth isn't reachable from the orders page *Updated* | Workflow | Low | Solved on Sahi | 1 |
 
 ## Problems by theme
 
@@ -406,39 +469,19 @@ Within each theme, problems are sorted by opportunity score.
 
 ### Exits & stops
 
-24 problems, 19 not fully solved on Sahi.
-
-<a id="P001"></a>
-
-#### P001 · Stops can't trigger on the index level
-
-**Top pick** · Not on Sahi · High impact · 7 sources · score 8.0 of 8
-
-Traders read their levels on Nifty, but option stops only work on premium, so exiting at an index level means setting an alert and clicking by hand.
-
-- **Traders ask for:** A stop or target on an option position that fires on the underlying's price.
-- **Sahi today:** **Not on Sahi.** The index chart shows the open option position, but SL/TP can only be dragged on the option chart. Super Alerts notify only. ([Sahi source](https://www.sahi.com/faq/options-scalper/what-are-the-pills-i-am-seeing-on-the-option-and-index-chart))
-- **Elsewhere:** Upstox OTO can place an option order from an index trigger
-- **When · who:** In trade · Option buyer · Exits & stops
-- **Evidence:**
-  - TradingQnA (Zerodha): [Intelligent Options Exit](https://tradingqna.com/t/intelligent-options-exit/57353)
-  - TradingQnA (Zerodha): [Stoploss on Underlying of an Option](https://tradingqna.com/t/stoploss-on-underlying-of-an-option/135110)
-  - TradingQnA (Zerodha): [Feature Request: Stoploss/Target for options based on underlying](https://tradingqna.com/t/feature-request-stoploss-target-based-for-options-based-on-equity-price/122960)
-  - TradingQnA (Zerodha): [How to place a stop loss for a credit spread](https://tradingqna.com/t/how-to-place-a-stop-lost-order-for-a-credit-spread/94320)
-  - Upstox Community: [Trigger order in options on underlying index price](https://community.upstox.com/t/tigger-order-in-platform-that-automatically-places-order-in-options-on-the-basis-of-underlying-index-price/6101)
-  - Article: [DSIJ: setting a stop loss for an option trade](https://insights.dsij.in/dsijarticledetail/solving-the-puzzle-for-setting-a-stop-loss-for-an-option-trade-34039)
-  - MadeForTrade (Dhan): [SL and target on the index chart](https://madefortrade.in/t/sl-target-on-index-chart/59665)
+25 problems, 19 not fully solved on Sahi.
 
 <a id="P003"></a>
 
 #### P003 · Option entries can't wait for an index breakout
 
-Not on Sahi · High impact · 5 sources · score 8.0 of 8
+**Updated** in the fifth pass · Not on Sahi · High impact · 6 sources · score 8.0 of 8
 
 'Buy the put if Nifty breaks 22,300' needs an alert on the index plus a fast manual order on the option.
 
+- **This pass:** Fifth pass: still open. The 26 Nov release exits on an index level but doesn't enter on one. Scalper's trigger entries watch the option chart and are cancelled if the app closes (P177). Upstox users ask for alert-triggered orders.
 - **Traders ask for:** A conditional option order triggered by the index.
-- **Sahi today:** **Not on Sahi.** Super Alerts track price and candle conditions but don't place orders. ([Sahi source](https://www.sahi.com/blogs/scalper-2-0-the-original-remastered-for-serious-traders))
+- **Sahi today:** **Not on Sahi.** SL/TP on the underlying (26 Nov 2026) covers exits only. Scalper trigger entries run only while the app is open and connected. ([Sahi source](https://www.sahi.com/faq/options-scalper/trigger-entry-orders-sahi-scalper))
 - **Elsewhere:** Upstox OTO; a user asked to drag OTO levels on the index chart
 - **When · who:** Entry · Scalper · Exits & stops
 - **Evidence:**
@@ -447,39 +490,46 @@ Not on Sahi · High impact · 5 sources · score 8.0 of 8
   - TradingQnA (Zerodha): [Options order placement based on underlying](https://tradingqna.com/t/options-order-placement-based-on-underlying-stock-index/70180)
   - TradingQnA (Zerodha): [Sync options buying with underlying spot](https://tradingqna.com/t/sync-options-buying-with-underlying-spot/55064)
   - Upstox Community: [One Triggers Other (OTO) launch thread](https://community.upstox.com/t/new-feature-alert-automate-your-moves-with-one-triggers-other-oto/13764)
+  - Upstox Community: [Need ATO (alert trigger order) feature in Upstox](https://community.upstox.com/t/need-ato-alert-trigger-order-feature-in-upstox/14855)
+  - Sahi docs: [Sahi FAQ: trigger entry orders in Scalper](https://www.sahi.com/faq/options-scalper/trigger-entry-orders-sahi-scalper)
+
+<a id="P178"></a>
+
+#### P178 · No backup way to exit when the app is down
+
+**Top pick** · **New** in the fifth pass · Not on Sahi · High impact · 5 sources · score 8.0 of 8
+
+When a broker's app or site fails mid-session, traders with open options have no way out. Zerodha users saw positions show zero on 3 Feb 2026, and Groww stood up an emergency portal during a Cloudflare outage. Zerodha's answer is a WhatsApp exit on separate systems.
+
+- **Traders ask for:** A tested fallback on separate infrastructure that can show positions and square them off, with its link and number visible before it's needed.
+- **Sahi today:** **Not on Sahi.** Not documented. Kyro's FAQ says it can't confirm outages and points to Help & Support. ([Sahi source](https://www.sahi.com/faq/kyro/i-have-a-problem-with-my-account-or-an-order))
+- **Elsewhere:** Zerodha's WhatsApp emergency exit (beta): market exits and cancels on separate systems
+- **When · who:** In trade · All F&O · Exits & stops
+- **Evidence:**
+  - TradingQnA (Zerodha): [Emergency exit via WhatsApp during platform outages (beta)](https://tradingqna.com/t/emergency-exit-via-whatsapp-during-platform-outages-beta/185288)
+  - Article: [Zerodha users flag trading glitches, 3 Feb 2026 (Storyboard18)](https://www.storyboard18.com/how-it-works/zerodha-users-flag-trading-glitches-as-markets-surge-on-india-us-trade-deal-88715.htm)
+  - Article: [Groww outage and its emergency portal (Multibagg)](https://www.multibagg.ai/market-pulse/articles/groww-outage-withdrawals-expiry-days-cmt35llbv4exh0zqlc3o6r4l9)
+  - FYERS Community: [FYERS app and web not working](https://fyers.in/community/questions-5gz5j8db/post/fyers-app-and-web-not-working-2FK9uygJelCqS8w)
+  - FYERS Community: [Why didn't the exit position button work today?](https://fyers.in/community/traders-lounge-tit5ic7t/post/why-exit-position-button-did-not-work-today-hSch3rWLzsk4dnm)
 
 <a id="P005"></a>
 
 #### P005 · Stops can't wait for a candle close
 
-**Top pick** · Not on Sahi · High impact · 4 sources · score 8.0 of 8
+**Top pick** · **Updated** in the fifth pass · Not on Sahi · High impact · 4 sources · score 8.0 of 8
 
 Traders want exits that trigger on a 5 or 15-minute close, not on a wick or a spike at the open.
 
+- **This pass:** Fifth pass: Kyro can now set candle-close and indicator alerts, but stops still trigger on the first touch.
 - **Traders ask for:** Candle-close conditions for stops and P&L exits.
-- **Sahi today:** **Not on Sahi.** Super Alerts support candle behaviour, but only as alerts. P&L Protect also exits the moment the threshold is touched. ([Sahi source](https://www.sahi.com/blogs/scalper-2-0-the-original-remastered-for-serious-traders))
+- **Sahi today:** **Not on Sahi.** Kyro sets candle-close and indicator alerts; alerts on 133 indicators shipped 13 Nov. Stops can't wait for a candle close. ([Sahi source](https://www.sahi.com/blogs/scalper-2-0-the-original-remastered-for-serious-traders))
 - **When · who:** In trade · Scalper · Exits & stops
 - **Evidence:**
   - TradingQnA (Zerodha): [Smart exit on combined P&L (reply asks for candle-close trigger)](https://tradingqna.com/t/feature-request-smart-exit-based-on-combined-position-p-l/182267)
   - TradingQnA (Zerodha): [Trailing stop at last candle high/low](https://tradingqna.com/t/how-can-we-put-automatic-trailing-stop-loss-of-last-candle-high-low-in-streak/84172)
   - TradingQnA (Zerodha): [Exit 2 candles after the trade candle](https://tradingqna.com/t/exit-2-candles-after-the-trade-candle/139751)
   - X (via Grok): [Dhan user: P&L auto-exit should wait to confirm the level holds](https://x.com/CRMVFX/status/2105162845281456177)
-
-<a id="P004"></a>
-
-#### P004 · Premium stops get hit by noise while the index barely moves
-
-Not on Sahi · High impact · 3 sources · score 8.0 of 8
-
-On expiry, one trader's call hit its stop while Nifty moved less than 15 points, then ran to 100.
-
-- **Traders ask for:** Stops that follow the trader's real thesis (an index level or a candle close), not premium spikes.
-- **Sahi today:** **Not on Sahi.** Sahi stops are on the option's premium. ([Sahi source](https://faq.sahi.com/support/solutions/articles/1060000149409-how-are-orders-and-positions-managed-in-sahi-scalper-))
-- **When · who:** Expiry day · Option buyer · Exits & stops
-- **Evidence:**
-  - TradingQnA (Zerodha): [Stop loss executed but not visible on charts (expiry example)](https://tradingqna.com/t/i-placed-a-stop-loss-order-which-got-executed-but-i-dont-see-my-stop-loss-price-on-any-charts-be-it-on-nest-nse-amibroker-or-any-other-chart/577?page=4)
-  - Article: [DSIJ: base option stops on the underlying, intraday](https://insights.dsij.in/dsijarticledetail/solving-the-puzzle-for-setting-a-stop-loss-for-an-option-trade-34039)
-  - MadeForTrade (Dhan): [Points vs % vs ATR-based SL/TP for scalping (Jun 2026)](https://madefortrade.in/t/ability-to-select-points-percentage-based-values-for-tp-sl-in-power-scalper-mode/90839)
+  - Sahi docs: [Sahi FAQ: what can Kyro set up for me?](https://www.sahi.com/faq/kyro/what-can-kyro-set-up-for-me-on-sahi)
 
 <a id="P009"></a>
 
@@ -503,10 +553,11 @@ Selling a long option in tranches, or retrying a failed exit, can over-sell and 
 
 #### P006 · Stop-limit orders skip past the trigger in fast moves
 
-Partly on Sahi · High impact · 10 sources · score 7.0 of 8
+**Updated** in the fifth pass · Partly on Sahi · High impact · 14 sources · score 7.0 of 8
 
 Options can't use SL-M, so stop-limit orders can jump the trigger in rallies, and traders guess what gap to keep between trigger and limit.
 
+- **This pass:** Fifth pass: more evidence on why stops don't fill. Option stops must be limit orders, and the exchange's price band can cancel one at trigger time. A Sahi user reports stops not triggering and Scalper freezing in October.
 - **Third pass:** New evidence: a Dhan trader's stop failed again on 19 Oct 2026.
 - **Traders ask for:** Stops that reliably fill without hand-tuning the trigger-limit gap.
 - **Sahi today:** **Partly on Sahi.** Sahi adds a price-protection buffer to triggers and lets SL/TP run as market or limit. Sahi users on X and the App Store still report stops filling 30 to 100 rupees past the trigger or staying pending. ([Sahi source](https://faq.sahi.com/support/solutions/articles/1060000149409-how-are-orders-and-positions-managed-in-sahi-scalper-))
@@ -523,6 +574,10 @@ Options can't use SL-M, so stop-limit orders can jump the trigger in rallies, an
   - App Store: Sahi review: [App Store: stop-loss stayed pending when price hit the trigger](https://apps.apple.com/in/app/sahi/id6474591146?see-all=reviews&platform=iphone)
   - MadeForTrade (Dhan): [Modify a stop-loss limit order to sell at market](https://madefortrade.in/t/able-to-modify-stop-loss-limit-order-to-selling-at-market-price/17156)
   - MadeForTrade (Dhan): [Dhan Super Order stop-loss didn't execute (21 Oct 2026)](https://madefortrade.in/t/dhan-super-order-stop-loss-not-executed-who-takes-the-loss/94955)
+  - TradingQnA (Zerodha): [Limit Price Protection: stop accepted, then cancelled on trigger](https://tradingqna.com/t/limit-price-protection-issues/180461)
+  - TradingQnA (Zerodha): [Triggered GTT not executed: removed at end of day](https://tradingqna.com/t/what-happens-to-gtt-order-which-is-triggered-but-not-executed-t-executed/89985)
+  - TradingQnA (Zerodha): [GTT stop in a gap opening](https://tradingqna.com/t/gtt-stoploss-order-in-case-of-gap-opening/137734)
+  - Sahi user: [A Sahi user: SL orders not triggered at times; Scalper froze (Oct 2026)](https://tradingqna.com/t/zerodha-kite-position-closing-limitation/185432?page=3)
 
 <a id="P002"></a>
 
@@ -540,6 +595,24 @@ To match a premium stop to an index level, traders use Black-Scholes calculators
   - TradingQnA (Zerodha): [Option stop loss based on futures level](https://tradingqna.com/t/option-stop-loss-based-on-futures-level/23335)
   - TradingQnA (Zerodha): [StopLoss for an options order](https://tradingqna.com/t/stoploss-for-a-options-order/24144)
   - FYERS Community: [Automate SL: spot or option price?](https://fyers.in/community/t/automate-sl/17260)
+
+<a id="P004"></a>
+
+#### P004 · Premium stops get hit by noise while the index barely moves
+
+**Updated** in the fifth pass · Partly on Sahi · High impact · 3 sources · score 7.0 of 8
+
+On expiry, one trader's call hit its stop while Nifty moved less than 15 points, then ran to 100.
+
+- **This pass:** Fifth pass: a stop on the index (26 Nov) lets traders ignore premium noise, though it doesn't solve stop-hunting on thin strikes.
+- **Traders ask for:** Stops that follow the trader's real thesis (an index level or a candle close), not premium spikes.
+- **Sahi today:** **Partly on Sahi.** SL/TP on the underlying lets the stop follow the index instead of the premium. Premium stops still trigger on any print. ([Sahi source](https://www.sahi.com/products/updates/sl-tp-on-the-underlying-set-your-stop-loss-and-target-on-the-spot-chart))
+- **When · who:** Expiry day · Option buyer · Exits & stops
+- **Evidence:**
+  - TradingQnA (Zerodha): [Stop loss executed but not visible on charts (expiry example)](https://tradingqna.com/t/i-placed-a-stop-loss-order-which-got-executed-but-i-dont-see-my-stop-loss-price-on-any-charts-be-it-on-nest-nse-amibroker-or-any-other-chart/577?page=4)
+  - Article: [DSIJ: base option stops on the underlying, intraday](https://insights.dsij.in/dsijarticledetail/solving-the-puzzle-for-setting-a-stop-loss-for-an-option-trade-34039)
+  - MadeForTrade (Dhan): [Points vs % vs ATR-based SL/TP for scalping (Jun 2026)](https://madefortrade.in/t/ability-to-select-points-percentage-based-values-for-tp-sl-in-power-scalper-mode/90839)
+  - Sahi docs: [Sahi update: SL/TP on the underlying](https://www.sahi.com/products/updates/sl-tp-on-the-underlying-set-your-stop-loss-and-target-on-the-spot-chart)
 
 <a id="P011"></a>
 
@@ -578,22 +651,6 @@ Traders want to book part at one level and the rest at another, or set separate 
   - FYERS Community: [Option to exit a partial selected quantity](https://fyers.in/community/fyers-web-szkxivwj/post/option-to-exit-partial-selected-quantity-el2rp9Ydqkih4Pb)
   - FYERS Community: [Exit partial quantity in the close position window](https://fyers.in/community/traders-lounge-tit5ic7t/post/exit-partial-qty-in-close-position-window-X0E6SNBfBI8PKAh)
 
-<a id="P010"></a>
-
-#### P010 · A rejected stop leaves the position naked
-
-Check in app · High impact · 2 sources · score 6.5 of 8
-
-A trader bought an ITM put, but every stop order was rejected and he lost 80 points.
-
-- **Third pass:** New evidence: the exchange's price-protection rule cancels stops in fast expiry moves, and traders get no alert.
-- **Traders ask for:** Warn before entry when a protective stop can't be placed, and alert loudly if it's rejected.
-- **Sahi today:** **Check in app.** Not documented.
-- **When · who:** Entry · Option buyer · Exits & stops
-- **Evidence:**
-  - TradingQnA (Zerodha): [Bank option order getting rejected (stop kept rejecting)](https://tradingqna.com/t/bank-option-order-getting-rejected/37423?page=2)
-  - TradingQnA (Zerodha): [Stops cancelled by Limit Price Protection on expiry; trader asks for an alert (reply Apr 2026)](https://tradingqna.com/t/limit-price-protection-issues/180461)
-
 <a id="P022"></a>
 
 #### P022 · No 'cancel all pending orders' button
@@ -611,6 +668,29 @@ Traders cancel open orders one by one when they want out fast.
   - TradingQnA (Zerodha): [Close all open orders and positions on Kite](https://tradingqna.com/t/can-we-have-an-option-to-close-all-open-orders-and-existing-postions-on-kite/34638)
   - FYERS Community: [FYERS: cancel multiple orders with a single click](https://fyers.in/community/blogs-gdppin8d/post/cancel-multiple-orders-with-a-single-click-rS8Qw8nVLT7Knzk)
 
+<a id="P001"></a>
+
+#### P001 · Stops can't trigger on the index level
+
+**Updated** in the fifth pass · Solved on Sahi · High impact · 7 sources · score 6.0 of 8
+
+Traders read their levels on Nifty, but option stops only work on premium, so exiting at an index level means setting an alert and clicking by hand.
+
+- **This pass:** Fifth pass: solved. Since 26 Nov, SL and TP can sit on the index, stock or commodity future, with a market or limit exit, alongside the premium stop (whichever hits first cancels the other). Leaves the top picks. Watch the closing auction: the index doesn't move from 3:30 pm while options trade till 3:45 pm (P175).
+- **Traders ask for:** A stop or target on an option position that fires on the underlying's price.
+- **Sahi today:** **Solved on Sahi.** SL/TP on the underlying (26 Nov 2026): set on the spot chart or the positions page, exit at market or limit, works with the premium SL/TP as one-cancels-other. Intraday triggers cover the full position; normal positions keep the trigger every session until expiry. No margin is blocked while it waits. ([Sahi source](https://www.sahi.com/products/updates/sl-tp-on-the-underlying-set-your-stop-loss-and-target-on-the-spot-chart))
+- **Elsewhere:** Upstox OTO can place an option order from an index trigger
+- **When · who:** In trade · Option buyer · Exits & stops
+- **Evidence:**
+  - TradingQnA (Zerodha): [Intelligent Options Exit](https://tradingqna.com/t/intelligent-options-exit/57353)
+  - TradingQnA (Zerodha): [Stoploss on Underlying of an Option](https://tradingqna.com/t/stoploss-on-underlying-of-an-option/135110)
+  - TradingQnA (Zerodha): [Feature Request: Stoploss/Target for options based on underlying](https://tradingqna.com/t/feature-request-stoploss-target-based-for-options-based-on-equity-price/122960)
+  - TradingQnA (Zerodha): [How to place a stop loss for a credit spread](https://tradingqna.com/t/how-to-place-a-stop-lost-order-for-a-credit-spread/94320)
+  - Upstox Community: [Trigger order in options on underlying index price](https://community.upstox.com/t/tigger-order-in-platform-that-automatically-places-order-in-options-on-the-basis-of-underlying-index-price/6101)
+  - Article: [DSIJ: setting a stop loss for an option trade](https://insights.dsij.in/dsijarticledetail/solving-the-puzzle-for-setting-a-stop-loss-for-an-option-trade-34039)
+  - MadeForTrade (Dhan): [SL and target on the index chart](https://madefortrade.in/t/sl-target-on-index-chart/59665)
+  - Sahi docs: [Sahi update: SL/TP on the underlying (26 Nov 2026)](https://www.sahi.com/products/updates/sl-tp-on-the-underlying-set-your-stop-loss-and-target-on-the-spot-chart)
+
 <a id="P008"></a>
 
 #### P008 · A stop or target is left behind after a manual exit
@@ -627,11 +707,29 @@ When the main position is closed by hand, linked TP/SL legs can stay live and la
   - MadeForTrade (Dhan): [Auto-cancel the remaining TP/SL order](https://madefortrade.in/t/keep-tp-sl-p-l-visible-after-order-execution-auto-cancel-the-remaining-order/91815)
   - MadeForTrade (Dhan): [System stop loss should be cancelled when the user exits manually](https://madefortrade.in/t/system-stop-loss-should-be-overriden-when-user-manually-exits-order/5938)
 
+<a id="P010"></a>
+
+#### P010 · A rejected stop leaves the position naked
+
+**Updated** in the fifth pass · Partly on Sahi · High impact · 2 sources · score 6.0 of 8
+
+A trader bought an ITM put, but every stop order was rejected and he lost 80 points.
+
+- **This pass:** Fifth pass: Sahi's FAQ confirms SL/TP orders get rejected after a partial exit because the quantity no longer matches, and the trader must fix it. Intraday stops on the underlying resize automatically.
+- **Third pass:** New evidence: the exchange's price-protection rule cancels stops in fast expiry moves, and traders get no alert.
+- **Traders ask for:** Warn before entry when a protective stop can't be placed, and alert loudly if it's rejected.
+- **Sahi today:** **Partly on Sahi.** An FAQ says SL/TP can be rejected for a quantity mismatch after partial exits; the trader updates the quantity. SL/TP on the underlying adjusts automatically for intraday positions. ([Sahi source](https://www.sahi.com/faq/research/my-sl-tp-got-rejected-why))
+- **When · who:** Entry · Option buyer · Exits & stops
+- **Evidence:**
+  - TradingQnA (Zerodha): [Bank option order getting rejected (stop kept rejecting)](https://tradingqna.com/t/bank-option-order-getting-rejected/37423?page=2)
+  - TradingQnA (Zerodha): [Stops cancelled by Limit Price Protection on expiry; trader asks for an alert (reply Apr 2026)](https://tradingqna.com/t/limit-price-protection-issues/180461)
+  - Sahi docs: [Sahi FAQ: my SL/TP got rejected, why?](https://www.sahi.com/faq/research/my-sl-tp-got-rejected-why)
+
 <a id="P171"></a>
 
 #### P171 · Stops get widened or removed with no friction
 
-**Top pick** · **New** in the fourth pass · Partly on Sahi · High impact · 2 sources · score 6.0 of 8
+**Top pick** · Partly on Sahi · High impact · 2 sources · score 6.0 of 8
 
 In a losing trade, traders drag the stop further away or cancel it, sometimes adding to the position as well. Sahi's Discipline Score counts removed stops a month later; nothing slows the change when it happens.
 
@@ -678,16 +776,18 @@ Scalpers want out if a trade hasn't worked in a few minutes, without watching th
 
 #### P014 · Reversing a position takes several steps
 
-Not on Sahi · Medium impact · 2 sources · score 6.0 of 8
+**Updated** in the fifth pass · Not on Sahi · Medium impact · 2 sources · score 6.0 of 8
 
 Flipping long to short, or CE to PE with the same lots, means exiting and placing a new order.
 
+- **This pass:** Fifth pass: confirmed. Sahi's FAQ answers 'can I reverse in one tap?' with 'Not yet'.
 - **Traders ask for:** One-click flip direction and flip side.
-- **Sahi today:** **Not on Sahi.** Not in Sahi's Quick Actions.
+- **Sahi today:** **Not on Sahi.** 'Not yet. Exit the position, then place an opposite 1-Tap order' (Sahi FAQ). ([Sahi source](https://www.sahi.com/faq/stock-scalper/can-i-reverse-a-position-in-one-tap))
 - **When · who:** In trade · Scalper · Exits & stops
 - **Evidence:**
   - FYERS Community: [Scalper terminal requests: flip direction and flip side](https://fyers.in/community/t/critical-bug-report-feature-requests-for-the-fyers-scalper-terminal/11474)
   - TradingQnA (Zerodha): [Kite feature request: reverse position](https://tradingqna.com/t/kite-feature-request/14639)
+  - Sahi docs: [Sahi FAQ: can I reverse a position in one tap?](https://www.sahi.com/faq/stock-scalper/can-i-reverse-a-position-in-one-tap)
 
 <a id="P020"></a>
 
@@ -820,7 +920,7 @@ Market-only exits from the chart cause slippage in thin moments.
 
 ### Order entry & safety
 
-23 problems, 20 not fully solved on Sahi.
+26 problems, 23 not fully solved on Sahi.
 
 <a id="P026"></a>
 
@@ -945,15 +1045,32 @@ Price touched the limit but the order didn't fill (queue priority, bid/ask vs LT
   - TradingQnA (Zerodha): [Executing limit orders at exactly 9:15](https://tradingqna.com/t/is-there-any-way-to-execute-limit-orders-at-exact-9-15/129944)
   - TradingQnA (Zerodha): [Limit order modification](https://tradingqna.com/t/limit-order-modification/9750)
 
+<a id="P180"></a>
+
+#### P180 · F&O ban rules changed, and a hedge can now trip a penalty
+
+**New** in the fifth pass · Not on Sahi · Medium impact · 4 sources · score 7.0 of 8
+
+Since 8 Dec 2025 the ban is measured on delta-adjusted open interest and checked several times a day. Only trades that cut delta are allowed; rolling just the future or closing one leg of a hedge can raise it. The penalty is 1% of the violation, ₹5,000 to ₹1 lakh a day plus GST, and traders argue over what counts.
+
+- **Traders ask for:** Flag banned stocks in the chain and positions, and check before an order whether it raises delta on a banned stock.
+- **Sahi today:** **Not on Sahi.** Not documented. No Sahi FAQ covers the ban period.
+- **When · who:** Entry · All F&O · Order entry & safety
+- **Evidence:**
+  - TradingQnA (Zerodha): [F&O ban period: the new delta-based rules](https://tradingqna.com/t/f-o-ban-period-the-new-delta-based-rules-you-need-to-know/189251)
+  - TradingQnA (Zerodha): [F&O ban: need urgent help](https://tradingqna.com/t/fno-ban-need-urgent-help/194633)
+  - TradingQnA (Zerodha): [F&O ban clarification](https://tradingqna.com/t/fno-ban-clarification/138113)
+  - Upstox Community: [New exposure rules for the F&O ban period from 8 Dec 2025](https://community.upstox.com/t/new-exposure-rules-for-f-o-ban-period-effective-8-dec-2025/12943)
+
 <a id="P027"></a>
 
 #### P027 · Safety nudges interrupt scalpers at the worst moment
 
-**Updated** in the fourth pass · Not on Sahi · Medium impact · 3 sources · score 7.0 of 8
+Not on Sahi · Medium impact · 3 sources · score 7.0 of 8
 
 A trader asked Zerodha to remove nudges because they get in the way of big scalping orders; others want slicing nudges off.
 
-- **This pass:** Fourth pass: Dhan gave the same reason for starting its over-trading alert at 15 trades, while its users asked for 2 or 3. Thresholds the trader sets avoid both problems.
+- **Fourth pass:** Fourth pass: Dhan gave the same reason for starting its over-trading alert at 15 trades, while its users asked for 2 or 3. Thresholds the trader sets avoid both problems.
 - **Traders ask for:** Guardrails that only interrupt when the risk is real.
 - **Sahi today:** **Not on Sahi.** A design constraint for any guardrail Sahi adds.
 - **When · who:** Entry · Scalper · Order entry & safety
@@ -983,10 +1100,11 @@ Traders draw long/short tools with entry, stop and target, then retype them into
 
 #### P034 · Rejection messages are cryptic
 
-Check in app · Medium impact · 3 sources · score 6.5 of 8
+**Updated** in the fifth pass · Check in app · Medium impact · 6 sources · score 6.5 of 8
 
 Errors like 'RMS: Rule' or 'stop price is not reasonable' don't tell traders what to do next.
 
+- **This pass:** Fifth pass: a price-band rejection reads 'circuit limits', which sends traders looking for the wrong cause; Upstox users report cancellations with no message.
 - **Traders ask for:** A plain-language reason and the fix.
 - **Sahi today:** **Check in app.** Not documented.
 - **When · who:** Entry · All F&O · Order entry & safety
@@ -994,6 +1112,9 @@ Errors like 'RMS: Rule' or 'stop price is not reasonable' don't tell traders wha
   - TradingQnA (Zerodha): [Order rejection reasons (category)](https://tradingqna.com/c/zerodha/zerodha-order-rejection-reasons/24)
   - Article: [FYERS: why is my order getting rejected?](https://support.fyers.in/portal/en/kb/articles/why-is-my-order-getting-rejected-on-fyers)
   - Article: [Dhan: rejection on expiry-day restrictions](https://dhan.co/support/orders-and-positions/order-rejections/why-was-my-order-rejected-with-the-message-scrip-comes-under-asm-gsm-illiquid-physical-settlement-transactions-are-blocked-for-this-scrip/)
+  - TradingQnA (Zerodha): [LPP rejections show a misleading 'circuit limits' error](https://tradingqna.com/t/limit-price-protection-issues/180461)
+  - TradingQnA (Zerodha): ['Stop price beyond circuit limits' on a stop-loss](https://tradingqna.com/t/im-getting-the-error-stop-price-beyond-circuit-limits-when-i-try-to-place-a-stop-loss-why-is-this/24491)
+  - Upstox Community: [Order cancelled without a valid error message](https://community.upstox.com/t/the-order-got-cancelled-without-any-valid-error-message/4131)
 
 <a id="P035"></a>
 
@@ -1141,6 +1262,41 @@ In multi-chart layouts the scalper widget keeps the old contract, so traders ret
   - MadeForTrade (Dhan): [Auto-sync floating scalper widget with split layouts](https://madefortrade.in/t/auto-sync-floating-scalper-widget-with-active-split-screen-layouts-in-dext/94332)
   - FYERS Community: [Order placement from combined charts](https://fyers.in/community/t/order-placement-from-combined-charts/24423)
 
+<a id="P176"></a>
+
+#### P176 · Futures orders get rejected or cancelled in the last 15 minutes
+
+**New** in the fifth pass · Partly on Sahi · Medium impact · 2 sources · score 5.0 of 8
+
+From 3:30 to 3:45 pm, futures orders must be within 3% of the contract's 3:15 to 3:30 pm VWAP. Orders outside are rejected, and resting orders outside it, including stops placed earlier, are cancelled by the exchange. Traders find out from a rejection.
+
+- **Traders ask for:** Show the allowed band on the order ticket and chart after 3:30 pm, and flag any resting futures order the band will cancel.
+- **Sahi today:** **Partly on Sahi.** The CAS 2.0 update explains the 3% band and advises limit orders near the price. The band isn't shown on the ticket or chart. ([Sahi source](https://www.sahi.com/products/updates/cas-2-0-new-market-closing-times-for-f-and-o-from-7-december-2026))
+- **When · who:** Exit · All F&O · Order entry & safety
+- **Origin:** From Sahi's own FAQ: a gap in a shipped feature, not a trader post
+- **Evidence:**
+  - Sahi docs: [Sahi update: futures orders after 3:30 pm](https://www.sahi.com/products/updates/cas-2-0-new-market-closing-times-for-f-and-o-from-7-december-2026)
+  - Article: [ICICI Direct: price band for stock futures during the closing auction](https://www.icicidirect.com/faqs/stocks/what-is-the-applicable-price-band-for-stock-futures-during-cas)
+  - FYERS Community: [FYERS: SL, iceberg and DQ orders not accepted during the closing auction](https://fyers.in/notice-board/introduction-of-the-closing-auction-session-cas-as-per-sebi-guidelines)
+
+<a id="P177"></a>
+
+#### P177 · Scalper trigger entries die when the app closes
+
+**New** in the fifth pass · Partly on Sahi · Medium impact · 2 sources · score 5.0 of 8
+
+Scalper's trigger entries watch the price from the phone. Sahi's FAQ says they're cancelled if the app is closed or the connection drops, so a trader who locks the phone or loses signal misses the entry with no warning. Sahi's new stops on the underlying, by contrast, run on the server.
+
+- **Traders ask for:** Run trigger entries on the server, like SL/TP on the underlying, or warn clearly when a trigger is cancelled.
+- **Sahi today:** **Partly on Sahi.** Documented: 'Trigger entries are active only while the Sahi app is open and connected to the internet.' ([Sahi source](https://www.sahi.com/faq/options-scalper/trigger-entry-orders-sahi-scalper))
+- **Elsewhere:** Kite's alert-triggered orders and Upstox's condition-based orders run on the server
+- **When · who:** Entry · Scalper · Order entry & safety
+- **Origin:** From Sahi's own FAQ: a gap in a shipped feature, not a trader post
+- **Evidence:**
+  - Sahi docs: [Sahi FAQ: trigger entry orders in Scalper](https://www.sahi.com/faq/options-scalper/trigger-entry-orders-sahi-scalper)
+  - Upstox Community: [Need ATO (alert trigger order) feature in Upstox](https://community.upstox.com/t/need-ato-alert-trigger-order-feature-in-upstox/14855)
+  - TradingQnA (Zerodha): [Introducing alert-triggered orders on Kite](https://tradingqna.com/t/introducing-alert-triggered-orders-ato-feature-on-kite/172008)
+
 <a id="P028"></a>
 
 #### P028 · Wrong product type by mistake
@@ -1200,7 +1356,7 @@ Logging into the app logs traders out of web.
 
 ### Option chart & strikes
 
-26 problems, 22 not fully solved on Sahi.
+26 problems, 21 not fully solved on Sahi.
 
 <a id="P041"></a>
 
@@ -1223,12 +1379,13 @@ As spot moves, the strike on the option chart drifts deep ITM or OTM and traders
 
 #### P049 · No IV chart or IV rank
 
-Not on Sahi · Medium impact · 6 sources · score 7.0 of 8
+**Updated** in the fifth pass · Not on Sahi · Medium impact · 7 sources · score 7.0 of 8
 
 Traders want to see how implied volatility moved through the session.
 
+- **This pass:** Fifth pass: Dhan added volatility analysis and ATM IV charts. Sahi's Live Analysis shows the ATM IV as a number.
 - **Traders ask for:** An IV chart for the index and strikes, with IV rank or percentile for context.
-- **Sahi today:** **Not on Sahi.** IV is in Sahi's option chain, not charted. ([Sahi source](https://www.sahi.com/llms.txt))
+- **Sahi today:** **Not on Sahi.** Live Analysis in Scalper shows ATM IV and PCR as numbers; IV isn't charted. ([Sahi source](https://www.sahi.com/faq/options-scalper/what-is-live-analysis-section))
 - **Elsewhere:** Dhan added an ATM IV chart and IV percentile
 - **When · who:** Entry · Option buyer · Option chart & strikes
 - **Evidence:**
@@ -1238,6 +1395,7 @@ Traders want to see how implied volatility moved through the session.
   - MadeForTrade (Dhan): [IV percentile in Dext T3 (implemented)](https://madefortrade.in/t/implemented-need-iv-percentile-feature-in-dext-t3/91462)
   - MadeForTrade (Dhan): [Option chain ATM IV and IV change](https://madefortrade.in/t/option-chain-atm-iv-and-iv-change/6674)
   - MadeForTrade (Dhan): [Introducing the at-the-money IV chart](https://madefortrade.in/t/introducing-at-the-money-iv-chart-on-options-trader-web/91740)
+  - MadeForTrade (Dhan): [Dhan: advanced volatility analysis on Options Trader web](https://madefortrade.in/t/introducing-advanced-volatility-analysis-on-options-trader-web/92467)
 
 <a id="P051"></a>
 
@@ -1306,6 +1464,26 @@ Traders can't review or backtest trades on contracts that have expired.
   - FYERS Community: [Need historical option charts](https://fyers.in/community/fyers-web-szkxivwj/post/need-historical-option-chart-in-fyers-tradingview-SKrXHfbTTBE7vdk)
   - TradingQnA (Zerodha): [Historical derivatives charts](https://tradingqna.com/t/historical-derivatives-charts/61250/82)
 
+<a id="P055"></a>
+
+#### P055 · Charts and drawings don't sync across devices
+
+**Updated** in the fifth pass · Check in app · Medium impact · 5 sources · score 6.5 of 8
+
+Drawings saved on the app don't show on web, and settings changes don't carry over.
+
+- **This pass:** Fifth pass: drawing templates now sync, and custom intervals and scripts sync too. Whether the drawings themselves follow the trader to another device still isn't documented. Upstox and Kite users have lost drawings after updates or a cache clear.
+- **Third pass:** Asked again on Kite on 5 Nov 2026.
+- **Traders ask for:** Cloud-synced charts across app and web.
+- **Sahi today:** **Check in app.** Not documented.
+- **When · who:** Any time · All F&O · Option chart & strikes
+- **Evidence:**
+  - Upstox Community: [Feature request: sync drawings across app, web and TV](https://community.upstox.com/t/feature-request/3284)
+  - Upstox Community: [Feature requests and suggestions (chart sync)](https://community.upstox.com/t/feature-request-suggestions/821)
+  - TradingQnA (Zerodha): [Drawings saved on web don't show in the Kite app (5 Nov 2026)](https://tradingqna.com/t/feature-request/199315)
+  - Upstox Community: [Drawings vanished after a release](https://community.upstox.com/t/drawings-have-got-vanished/8759)
+  - TradingQnA (Zerodha): [Trendlines disappear when the timeframe changes](https://tradingqna.com/t/trendlines-disappears-when-time-frame-changed/87622)
+
 <a id="P159"></a>
 
 #### P159 · Indicators can't use a higher timeframe than the chart
@@ -1323,23 +1501,6 @@ Scalpers on a 1 or 5-minute chart want the bigger picture too: a 5-minute 20 EMA
   - FYERS Community: [5-minute EMAs on a 1-minute chart, to stop switching to TradingView](https://fyers.in/community/t/new-indicator-required-which-can-plot-moving-average-of-different-timefram/16813)
   - FYERS Community: [Request for higher-timeframe candles as an indicator](https://fyers.in/community/t/10-new-indicators-1-new-charting-tool-all-live/10935)
   - MadeForTrade (Dhan): [One multi-timeframe key levels indicator instead of stacked ones](https://madefortrade.in/t/request-for-a-unified-mtf-key-levels-indicator-pdh-l-pwh-l-pmh-l-to-replace-messy-stacked-pivot-cpr-indicators/94462)
-
-<a id="P055"></a>
-
-#### P055 · Charts and drawings don't sync across devices
-
-Check in app · Medium impact · 3 sources · score 6.5 of 8
-
-Drawings saved on the app don't show on web, and settings changes don't carry over.
-
-- **Third pass:** Asked again on Kite on 5 Nov 2026.
-- **Traders ask for:** Cloud-synced charts across app and web.
-- **Sahi today:** **Check in app.** Not documented.
-- **When · who:** Any time · All F&O · Option chart & strikes
-- **Evidence:**
-  - Upstox Community: [Feature request: sync drawings across app, web and TV](https://community.upstox.com/t/feature-request/3284)
-  - Upstox Community: [Feature requests and suggestions (chart sync)](https://community.upstox.com/t/feature-request-suggestions/821)
-  - TradingQnA (Zerodha): [Drawings saved on web don't show in the Kite app (5 Nov 2026)](https://tradingqna.com/t/feature-request/199315)
 
 <a id="P157"></a>
 
@@ -1362,12 +1523,13 @@ A Dhan user (6 Nov 2026) counts four steps to change a strike in the mobile scal
 
 #### P048 · No combined premium (straddle) chart
 
-Partly on Sahi · Medium impact · 5 sources · score 6.0 of 8
+**Updated** in the fifth pass · Partly on Sahi · Medium impact · 7 sources · score 6.0 of 8
 
 Straddle and strangle traders track CE + PE together and want that sum charted live.
 
+- **This pass:** Fifth pass: Strategy Chart (27 Nov) charts a basket as one line, so a straddle can be charted before it's placed. Open positions still can't be charted as one premium.
 - **Traders ask for:** Combined premium and multi-straddle charts.
-- **Sahi today:** **Partly on Sahi.** Sahi shows Call and Put charts side by side, not combined. ([Sahi source](https://www.sahi.com/blogs/scalper-2-0-the-original-remastered-for-serious-traders))
+- **Sahi today:** **Partly on Sahi.** Strategy Builder (12 strategies) and Strategy Chart (27 Nov 2026) chart a basket as a single line. Live Analysis shows the ATM straddle price. Open positions aren't charted combined. ([Sahi source](https://www.sahi.com/products/updates/drawing-templates-strategy-builder-strategy-chart-and-trade-markers-on-sahi))
 - **When · who:** In trade · Option seller · Option chart & strikes
 - **Evidence:**
   - TradingQnA (Zerodha): [Live options straddle and IV chart](https://tradingqna.com/t/live-options-straddle-and-iv-chart/93105)
@@ -1375,6 +1537,9 @@ Straddle and strangle traders track CE + PE together and want that sum charted l
   - MadeForTrade (Dhan): [Multi straddle chart](https://madefortrade.in/t/multi-straddle-chart/13251)
   - FYERS Community: [Dedicated straddle chart](https://fyers.in/community/feedback-feature-requests-it03436p/post/dedicated-straddle-chart-in-instaoptions-vSuN2x9RC9nBvbG)
   - TradingQnA (Zerodha): [Sensibull: live options strategy charts](https://tradingqna.com/t/new-release-live-options-strategy-charts-on-sensibull/108890)
+  - Sahi docs: [Sahi update: Strategy Chart (27 Nov 2026)](https://www.sahi.com/products/updates/drawing-templates-strategy-builder-strategy-chart-and-trade-markers-on-sahi)
+  - Upstox Community: [Custom spread charts and spread ladders](https://community.upstox.com/t/custom-spread-charts-and-custom-spread-ladders/14979)
+  - TradingQnA (Zerodha): [Kite Terminal Mode feedback: straddle chart requested](https://tradingqna.com/t/introducing-terminal-mode-on-kite-beta/191083?page=9)
 
 <a id="P050"></a>
 
@@ -1567,21 +1732,6 @@ Stock option traders want results and other corporate events marked on the chart
   - FYERS Community: [On-chart corporate events](https://fyers.in/community/t/feature-request-add-combined-up-down-with-volume-rvol-and-on-chart-corporate-events/24445)
   - X (via Grok): [Sahi user: chart shows a gap-down after a split instead of adjusting](https://x.com/VibhorVbn/status/2109528155048591624)
 
-<a id="P054"></a>
-
-#### P054 · Drawing tool settings aren't saved
-
-Not on Sahi · Low impact · 1 source · score 4.0 of 8
-
-A Sahi user asked for Fibonacci settings to be saved, as TradingView does.
-
-- **Traders ask for:** Remember drawing tool settings.
-- **Sahi today:** **Not on Sahi.** Reported by a Sahi user on Google Play. ([Sahi source](https://play.google.com/store/apps/details?id=com.aaritya.sahi_trade_app&hl=en_IN))
-- **When · who:** Any time · Intraday · Option chart & strikes
-- **Origin:** Reported by a Sahi user
-- **Evidence:**
-  - Google Play: Sahi review: [Save Fibonacci tool settings (Sep 2026)](https://play.google.com/store/apps/details?id=com.aaritya.sahi_trade_app&hl=en_IN)
-
 <a id="P061"></a>
 
 #### P061 · OI band percentages aren't labelled
@@ -1627,6 +1777,23 @@ Comparing a spot move with the premium's reaction means aligning two candle grid
   - Sahi web screenshot: Nifty on 3m, put on 5m
   - Sahi docs: [Scalper 2.0: synced dual charts](https://www.sahi.com/blogs/scalper-2-0-the-original-remastered-for-serious-traders)
 
+<a id="P054"></a>
+
+#### P054 · Drawing tool settings aren't saved
+
+**Updated** in the fifth pass · Solved on Sahi · Low impact · 1 source · score 2.0 of 8
+
+A Sahi user asked for Fibonacci settings to be saved, as TradingView does.
+
+- **This pass:** Fifth pass: solved. Drawing templates (27 Nov) save up to five styles per tool, with a default, synced to the account.
+- **Traders ask for:** Remember drawing tool settings.
+- **Sahi today:** **Solved on Sahi.** Drawing Templates (27 Nov 2026): up to five saved styles per drawing tool, one set as default, synced across devices. ([Sahi source](https://www.sahi.com/products/updates/drawing-templates-strategy-builder-strategy-chart-and-trade-markers-on-sahi))
+- **When · who:** Any time · Intraday · Option chart & strikes
+- **Origin:** Reported by a Sahi user
+- **Evidence:**
+  - Google Play: Sahi review: [Save Fibonacci tool settings (Sep 2026)](https://play.google.com/store/apps/details?id=com.aaritya.sahi_trade_app&hl=en_IN)
+  - Sahi docs: [Sahi update: Drawing Templates, Strategy Builder, Strategy Chart (27 Nov 2026)](https://www.sahi.com/products/updates/drawing-templates-strategy-builder-strategy-chart-and-trade-markers-on-sahi)
+
 ### Risk & discipline
 
 18 problems, 15 not fully solved on Sahi.
@@ -1635,7 +1802,7 @@ Comparing a spot move with the premium's reaction means aligning two candle grid
 
 #### P168 · A long break from F&O takes paperwork, and undoing it takes a tap
 
-**New** in the fourth pass · Not on Sahi · High impact · 3 sources · score 8.0 of 8
+Not on Sahi · High impact · 3 sources · score 8.0 of 8
 
 Traders who want weeks away from F&O find that segment switches can be turned back on the next day, while a permanent block needs forms and a letter, or closing the account. One routine: switching F&O off again every morning before the open.
 
@@ -1647,6 +1814,24 @@ Traders who want weeks away from F&O find that segment switches can be turned ba
   - TradingQnA (Zerodha): [Deactivate segment permanently](https://tradingqna.com/t/deactivate-segment-permanently/185559)
   - TradingQnA (Zerodha): [How to deactivate F&O permanently?](https://tradingqna.com/t/how-to-deactivate-f-o-account-permanently/119686)
   - TradingQnA (Zerodha): [Curbing gambling addiction forever](https://tradingqna.com/t/curbing-gambling-addiction-forever/174710)
+
+<a id="P169"></a>
+
+#### P169 · Averaging into a losing option isn't flagged
+
+**Updated** in the fifth pass · Not on Sahi · High impact · 3 sources · score 8.0 of 8
+
+Adding lots to a falling option lowers the average price and grows the position just as the trade goes wrong. Traders name it as their costliest habit, and a review of thousands of trades found averaged-down entries lost money even on strong setups.
+
+- **This pass:** Fifth pass: Dhan's Add More (17 Nov) shows the new weighted average before confirming.
+- **Traders ask for:** A warning when adding to a losing position, and an optional rule that blocks it.
+- **Sahi today:** **Not on Sahi.** The Discipline Score flags trades at twice the usual size or more, a month later. A check when adding to a losing position isn't documented. ([Sahi source](https://www.sahi.com/faq/discipline-score/what-does-the-score-measure))
+- **Elsewhere:** Dhan's Add More on positions shows the new weighted average before confirming (Nov 2026)
+- **When · who:** In trade · Option buyer · Risk & discipline
+- **Evidence:**
+  - TradingQnA (Zerodha): [Biggest mistake: averaging a losing trade](https://tradingqna.com/t/what-has-been-your-biggest-mistake-when-trading-your-learning-from-it/6615?page=2)
+  - TradingQnA (Zerodha): [Behaviour beats the chart: averaged-down entries were net negative (by a trade-review tool maker)](https://tradingqna.com/t/behaviour-beats-the-chart-what-thousands-of-trades-told-us-about-winning/197638)
+  - MadeForTrade (Dhan): [Dhan: simplified order placement on positions](https://madefortrade.in/t/introducing-simplified-order-placement-on-positions-on-dhan-app/96050)
 
 <a id="P071"></a>
 
@@ -1668,11 +1853,11 @@ Selling first blocks full margin, and baskets sent together get rejected because
 
 #### P064 · No cap on the number of trades per day
 
-**Top pick** · **Updated** in the fourth pass · Partly on Sahi · High impact · 7 sources · score 7.0 of 8
+**Top pick** · Partly on Sahi · High impact · 7 sources · score 7.0 of 8
 
 Traders ask for an automatic break after a set number of trades, or a block on new entries after N trades.
 
-- **This pass:** Fourth pass: Dhan's over-trading alert only starts at 15 trades, and users asked for 2 or 3; FYERS users asked for an automatic break after a set number of trades. Kyro now has an Order Count signal, which advises but doesn't block.
+- **Fourth pass:** Fourth pass: Dhan's over-trading alert only starts at 15 trades, and users asked for 2 or 3; FYERS users asked for an automatic break after a set number of trades. Kyro now has an Order Count signal, which advises but doesn't block.
 - **Traders ask for:** A trade-count limit, with exits still allowed.
 - **Sahi today:** **Partly on Sahi.** Kyro has an Order Count signal and a Take a Break signal (seen in Kyro's signal settings in a screenshot shared on X); both advise. The Discipline Score has no overtrading habit, and a hard cap on new entries isn't documented. The Kill Switch can block trading for 30 minutes to the end of the day. ([Sahi source](https://www.sahi.com/blogs/how-to-trade-with-discipline-on-sahi))
 - **Elsewhere:** Dhan's Trader's Controls: an over-trading alert from 15 executed trades, with an optional kill switch
@@ -1690,11 +1875,11 @@ Traders ask for an automatic break after a set number of trades, or a block on n
 
 #### P065 · Revenge trading after a morning loss
 
-**Top pick** · **Updated** in the fourth pass · Partly on Sahi · High impact · 7 sources · score 7.0 of 8
+**Top pick** · Partly on Sahi · High impact · 7 sources · score 7.0 of 8
 
 Traders admit they fail to stop after a morning loss and trade all day to win it back.
 
-- **This pass:** Fourth pass: traders describe the fix they want: limits and a 15 to 20 minute no-re-entry rule, set before the open and enforced by the app. Kyro's Take a Break signal advises but doesn't block. Now a top pick.
+- **Fourth pass:** Fourth pass: traders describe the fix they want: limits and a 15 to 20 minute no-re-entry rule, set before the open and enforced by the app. Kyro's Take a Break signal advises but doesn't block. Now a top pick.
 - **Traders ask for:** Friction after a loss, decided before the session starts.
 - **Sahi today:** **Partly on Sahi.** Kyro's Take a Break signal suggests a pause after a loss but doesn't block orders, and the Discipline Score grades 'Don't chase losses' a month later. P&L Protect and the Kill Switch (30 minutes to end of day) cap the day; no automatic cooldown after a single stop-out is documented. ([Sahi source](https://kyro.sahi.com))
 - **When · who:** In trade · All F&O · Risk & discipline
@@ -1731,11 +1916,11 @@ Multi-leg traders want a strategy's legs closed when its combined P&L hits a lev
 
 #### P149 · Self-limits stop at P&L: no size cap or trading window
 
-**Updated** in the fourth pass · Partly on Sahi · High impact · 5 sources · score 7.0 of 8
+Partly on Sahi · High impact · 5 sources · score 7.0 of 8
 
 Traders escalate size after losses and trade outside their best hours. They ask for a hard cap on position size and a lock outside chosen hours, with increases taking effect the next day.
 
-- **This pass:** Fourth pass: FYERS users asked for a per-order lot cap and a sell-only mode, and the Discipline Score now flags doubled size, but only after the month. Raised to High: a size jump after a loss puts money at risk in the moment.
+- **Fourth pass:** Fourth pass: FYERS users asked for a per-order lot cap and a sell-only mode, and the Discipline Score now flags doubled size, but only after the month. Raised to High: a size jump after a loss puts money at risk in the moment.
 - **Traders ask for:** Max lots per order and per day, and a scheduled trading window, both hard to undo mid-session.
 - **Sahi today:** **Partly on Sahi.** P&L Protect and a Kill Switch (30 minutes to end of day) exist. The Discipline Score's 'Keep trade size steady' habit flags trades at twice the usual size or more, a month later; a cap on lots or a scheduled trading window isn't documented. ([Sahi source](https://www.sahi.com/blogs/how-to-trade-with-discipline-on-sahi))
 - **When · who:** Pre-market · All F&O · Risk & discipline
@@ -1750,13 +1935,14 @@ Traders escalate size after losses and trade outside their best hours. They ask 
 
 #### P165 · A tripped loss limit can be re-armed the same day
 
-**Top pick** · **New** in the fourth pass · Partly on Sahi · High impact · 4 sources · score 7.0 of 8
+**Top pick** · **Updated** in the fifth pass · Partly on Sahi · High impact · 5 sources · score 7.0 of 8
 
 After P&L Protect squares off at the day's loss limit, Sahi lets the trader set it again until 3:15 pm, and the Kill Switch follows only if it was chosen in settings. The limit meant to end the day can restart it. Traders on other platforms ask for limits that can't be loosened mid-session.
 
+- **This pass:** Fifth pass: FYERS' Take a Break halts new trades for the day at a P&L level and can't be overridden.
 - **Traders ask for:** Limits set before the open, any loosening taking effect the next session, and trading locked for the day once the loss limit hits.
 - **Sahi today:** **Partly on Sahi.** P&L Protect counts realised and unrealised P&L and squares off at the limit. Its FAQ says it can be re-applied until 3:15 pm after a trigger, and the Kill Switch engages only if the trader set it to. ([Sahi source](https://www.sahi.com/faq/p-and-l-protect))
-- **Elsewhere:** Dhan's P&L Exit can switch on the kill switch for the rest of the day
+- **Elsewhere:** Dhan's P&L Exit can switch on the kill switch for the rest of the day; FYERS Take a Break can't be overridden
 - **When · who:** In trade · All F&O · Risk & discipline
 - **Evidence:**
   - FYERS Community: [A max loss per day that stops trading, a weekly cap, and no edits mid-session](https://fyers.in/community/product-feedbacks/post/control-emotion-building-habits-uOPedoGUUd92Uc0)
@@ -1764,31 +1950,17 @@ After P&L Protect squares off at the day's loss limit, Sahi lets the trader set 
   - TradingQnA (Zerodha): [Max loss kill switch please!](https://tradingqna.com/t/max-loss-kill-switch-please/128742)
   - MadeForTrade (Dhan): [Kill switch auto activation](https://madefortrade.in/t/kill-switch-auto-activation/46304)
   - Sahi docs: [Sahi FAQ: P&L Protect](https://www.sahi.com/faq/p-and-l-protect)
-
-<a id="P169"></a>
-
-#### P169 · Averaging into a losing option isn't flagged
-
-**New** in the fourth pass · Not on Sahi · High impact · 2 sources · score 7.0 of 8
-
-Adding lots to a falling option lowers the average price and grows the position just as the trade goes wrong. Traders name it as their costliest habit, and a review of thousands of trades found averaged-down entries lost money even on strong setups.
-
-- **Traders ask for:** A warning when adding to a losing position, and an optional rule that blocks it.
-- **Sahi today:** **Not on Sahi.** The Discipline Score flags trades at twice the usual size or more, a month later. A check when adding to a losing position isn't documented. ([Sahi source](https://www.sahi.com/faq/discipline-score/what-does-the-score-measure))
-- **When · who:** In trade · Option buyer · Risk & discipline
-- **Evidence:**
-  - TradingQnA (Zerodha): [Biggest mistake: averaging a losing trade](https://tradingqna.com/t/what-has-been-your-biggest-mistake-when-trading-your-learning-from-it/6615?page=2)
-  - TradingQnA (Zerodha): [Behaviour beats the chart: averaged-down entries were net negative (by a trade-review tool maker)](https://tradingqna.com/t/behaviour-beats-the-chart-what-thousands-of-trades-told-us-about-winning/197638)
+  - FYERS Community: [FYERS: what is Take a Break in Smart Exit?](https://support.fyers.in/portal/en/kb/articles/what-is-take-a-break-in-smart-exit)
 
 <a id="P072"></a>
 
 #### P072 · The day's P&L is always on screen
 
-**Updated** in the fourth pass · Not on Sahi · Medium impact · 4 sources · score 7.0 of 8
+Not on Sahi · Medium impact · 4 sources · score 7.0 of 8
 
 The P&L pill sits in the top bar all session. Traders elsewhere ask to hide rupee P&L, or show only % or points, because watching it pushes them into revenge trades and early exits. Zerodha added Privacy Mode for that reason.
 
-- **This pass:** Fourth pass: what began as a hypothesis now has trader requests behind it, and Zerodha's Privacy Mode as precedent. Raised to Medium.
+- **Fourth pass:** Fourth pass: what began as a hypothesis now has trader requests behind it, and Zerodha's Privacy Mode as precedent. Raised to Medium.
 - **Traders ask for:** Let traders hide rupee P&L during the session, or show it in points or % instead.
 - **Sahi today:** **Not on Sahi.** The P&L pill is always visible in the top bar (seen in a Sahi web screenshot). A way to hide it or switch to points isn't documented.
 - **Elsewhere:** Zerodha's Privacy Mode hides P&L on Kite to curb overtrading (Aug 2024)
@@ -1804,7 +1976,7 @@ The P&L pill sits in the top bar all session. Traders elsewhere ask to hide rupe
 
 #### P170 · Nothing asks "is this my setup?" before an entry
 
-**New** in the fourth pass · Not on Sahi · Medium impact · 4 sources · score 7.0 of 8
+Not on Sahi · Medium impact · 4 sources · score 7.0 of 8
 
 Traders who curb revenge trades describe asking one question before each entry, such as 'is this my setup, or am I trying to recover?', and writing down the reason. Apps record the order, not the reason, so plan and action can't be compared later.
 
@@ -1821,10 +1993,11 @@ Traders who curb revenge trades describe asking one question before each entry, 
 
 #### P062 · No automatic daily max-loss stop
 
-Solved on Sahi · High impact · 6 sources · score 6.0 of 8
+**Updated** in the fifth pass · Solved on Sahi · High impact · 6 sources · score 6.0 of 8
 
 Traders ask for trading to stop by itself at a set daily loss, because they don't press the kill switch in the moment.
 
+- **This pass:** Fifth pass: a caveat from Sahi's FAQ. If a position can't be squared off at the trigger, for example an illiquid contract with no buyer, the Kill Switch may not follow.
 - **Traders ask for:** Auto exit and lock at a daily loss limit.
 - **Sahi today:** **Solved on Sahi.** Sahi's P&L Protect caps the day's loss and can trigger the Kill Switch. ([Sahi source](https://www.sahi.com/blogs/introducing-p-and-l-protect-sahi))
 - **When · who:** In trade · All F&O · Risk & discipline
@@ -1835,6 +2008,7 @@ Traders ask for trading to stop by itself at a set daily loss, because they don'
   - TradingQnA (Zerodha): [Auto kill switch in Zerodha](https://tradingqna.com/t/auto-kill-switch-in-zerodha/142996)
   - TradingQnA (Zerodha): [Automated loss-based kill switch](https://tradingqna.com/t/add-some-new-features/193351)
   - TradingQnA (Zerodha): [Max loss auto square off feature](https://tradingqna.com/t/max-loss-auto-square-off-feature/67449)
+  - Sahi docs: [Sahi FAQ: will the Kill Switch always activate after a P&L Protect trigger?](https://www.sahi.com/faq/p-and-l-protect/will-the-kill-switch-always-activate-after-a-p-and-l-protect-trigger)
 
 <a id="P068"></a>
 
@@ -1858,7 +2032,7 @@ Some traders want a loud alert or an 'exit all?' prompt at a set loss, not an au
 
 #### P166 · Daily limits reset every morning, with no weekly or monthly cap
 
-**New** in the fourth pass · Not on Sahi · Medium impact · 2 sources · score 6.0 of 8
+Not on Sahi · Medium impact · 2 sources · score 6.0 of 8
 
 A daily loss limit can be hit five days in a row. Traders ask for weekly and monthly loss caps that keep F&O locked until the period ends, set in advance and not editable mid-period.
 
@@ -1873,7 +2047,7 @@ A daily loss limit can be hit five days in a row. Traders ask for weekly and mon
 
 #### P167 · Limits are easy to undo when no one else is in the loop
 
-**New** in the fourth pass · Not on Sahi · Medium impact · 2 sources · score 6.0 of 8
+Not on Sahi · Medium impact · 2 sources · score 6.0 of 8
 
 Some traders hand their login to a family member, who returns it only after a cooldown they agreed in advance, because they don't trust themselves to keep a limit. Dhan's kill switch once needed a chosen 'Trade Buddy' to approve unlocking it; users asked for that to be optional, and it was made optional.
 
@@ -1944,16 +2118,17 @@ Traders want to block options but keep futures open.
 
 ### Positions & P&L
 
-11 problems, 8 not fully solved on Sahi.
+12 problems, 9 not fully solved on Sahi.
 
 <a id="P080"></a>
 
 #### P080 · Premium doesn't move with the index, and nobody explains why
 
-**Top pick** · Not on Sahi · High impact · 4 sources · score 8.0 of 8
+**Top pick** · **Updated** in the fifth pass · Not on Sahi · High impact · 5 sources · score 8.0 of 8
 
 Buyers ask why premium falls while Nifty is flat, or barely moves when Nifty does.
 
+- **This pass:** Fifth pass: new threads ask the same question in 2026: why a call falls while the stock rises.
 - **Traders ask for:** Live P&L attribution: index move, time decay and IV.
 - **Sahi today:** **Not on Sahi.** Greeks are in Sahi's chain; no live attribution on positions. ([Sahi source](https://www.sahi.com/llms.txt))
 - **When · who:** In trade · Option buyer · Positions & P&L
@@ -1962,6 +2137,7 @@ Buyers ask why premium falls while Nifty is flat, or barely moves when Nifty doe
   - TradingQnA (Zerodha): [Why is option premium not moving?](https://tradingqna.com/t/help-why-option-premium-is-not-moving/25310)
   - TradingQnA (Zerodha): [Why is my option position showing a loss?](https://tradingqna.com/t/why-my-stock-option-position-is-showing-the-loss/11201)
   - TradingQnA (Zerodha): [Theta decay graph intraday](https://tradingqna.com/t/theta-decay-graph-intraday/5528)
+  - TradingQnA (Zerodha): [Why do some calls fall even when the stock rises?](https://tradingqna.com/t/why-do-some-call-options-fall-even-when-the-stock-price-rises-well-before-expiry/191300)
 
 <a id="P127"></a>
 
@@ -1985,19 +2161,58 @@ Position P&L uses the last traded price. In thin strikes that can sit far from t
 
 #### P142 · No intraday P&L curve
 
-Not on Sahi · Medium impact · 4 sources · score 7.0 of 8
+**Updated** in the fifth pass · Not on Sahi · Medium impact · 5 sources · score 7.0 of 8
 
 Traders want to see how the day's P&L moved, including the peak they gave back, not just the closing number.
 
+- **This pass:** Fifth pass: Upstox added a Position P&L Graph (11 Nov) and Dhan web a live day P&L curve, alongside FYERS.
 - **Traders ask for:** An intraday P&L curve with entries and exits marked.
 - **Sahi today:** **Not on Sahi.** Not documented; Sahi's P&L Calendar shows daily totals.
-- **Elsewhere:** FYERS shows a positions P&L curve
+- **Elsewhere:** FYERS positions P&L curve; Upstox Position P&L Graph (Nov 2026); Dhan web live day P&L
 - **When · who:** After close · All F&O · Positions & P&L
 - **Evidence:**
   - TradingQnA (Zerodha): [MTM graph in app and trading journal](https://tradingqna.com/t/mtm-graph-in-app-trading-journal/184037)
   - TradingQnA (Zerodha): [MTM graph as a feature](https://tradingqna.com/t/mtm-graph-as-a-feature/188420)
   - TradingQnA (Zerodha): [Feature request: P&L span bar](https://tradingqna.com/t/feature-request-p-l-span-bar/192482)
   - FYERS Community: [Positions P&L curve launched](https://fyers.in/community/blogs-gdppin8d/post/positions-p-l-curve-your-trading-day-explained-R13qFsTHxAgc1H8)
+  - MadeForTrade (Dhan): [Dhan web: live P&L tracking for the day](https://madefortrade.in/t/introducing-live-p-l-tracking-for-the-day-on-dhan-web-dear-traders/94975)
+
+<a id="P184"></a>
+
+#### P184 · Corporate actions change the contract under an open position
+
+**New** in the fifth pass · Not on Sahi · Medium impact · 5 sources · score 7.0 of 8
+
+Extraordinary dividends move strikes overnight: a 130 call becomes a 125.80 call, futures prices drop by the dividend, and the position carries over. In 2026 this hit INFY, COALINDIA, CANBK, ITC, BPCL and NMDC. Stocks also leave F&O: POLYCAB contracts end on 30 Dec 2026. Traders read about it in forum threads, not at the position.
+
+- **Traders ask for:** A notice on affected positions before the ex-date or exit date, with the old and new strike and price.
+- **Sahi today:** **Not on Sahi.** Not documented. Sahi's FAQs on corporate actions cover pledged shares only.
+- **When · who:** Pre-market · All F&O · Positions & P&L
+- **Evidence:**
+  - TradingQnA (Zerodha): [F&O adjustments in INFY for an extraordinary dividend (Nov 2026)](https://tradingqna.com/t/adjustments-in-f-o-contracts-of-infy-on-account-of-extraordinary-dividend-november-2026/199220)
+  - TradingQnA (Zerodha): [F&O adjustments in COALINDIA (Nov 2026)](https://tradingqna.com/t/adjustments-in-f-o-contracts-of-coalindia-on-account-of-extraordinary-dividend-november-2026/199232)
+  - TradingQnA (Zerodha): [F&O adjustments in CANBK (2026)](https://tradingqna.com/t/adjustments-in-f-o-contracts-of-canbk-on-account-of-extraordinary-dividend-2026/194014)
+  - TradingQnA (Zerodha): [Discontinuation of F&O contracts in POLYCAB](https://tradingqna.com/t/discontinuation-of-f-o-contracts-in-polycab/198792)
+  - MadeForTrade (Dhan): [Corporate action adjustment of F&O contracts for Vedanta](https://madefortrade.in/t/corporate-action-adjustment-of-f-o-contracts-for-vedanta-limited-vedl/26342)
+
+<a id="P079"></a>
+
+#### P079 · Realised and unrealised P&L are blended
+
+**Updated** in the fifth pass · Check in app · Medium impact · 4 sources · score 6.5 of 8
+
+After closing and re-opening positions, traders can't see P&L for what's open now.
+
+- **This pass:** Fifth pass: average-price confusion is everywhere: FYERS users found three P&L numbers for one trade, and Dhan showed a wrong price on a reversed position. Sahi's FAQ says partial exits don't change the buy average.
+- **Traders ask for:** Separate realised and unrealised P&L.
+- **Sahi today:** **Check in app.** Trade-level tracking helps; the split isn't documented. ([Sahi source](https://sahi.com/faq/options-scalper/what-are-the-key-features-of-the-options-scalper-on-sahi))
+- **When · who:** In trade · Intraday · Positions & P&L
+- **Evidence:**
+  - Upstox Community: [P&L for unrealised positions](https://community.upstox.com/t/profit-loss-for-unrealised-positions/8975)
+  - MadeForTrade (Dhan): [P&L showing logic](https://madefortrade.in/t/p-l-showing-logic/91876)
+  - TradingQnA (Zerodha): [FYERS: one trade, three different P&L numbers](https://tradingqna.com/t/warning-severe-ledger-calculation-flaw-on-fyers-1-trade-3-completely-different-p-l-numbers/193401)
+  - MadeForTrade (Dhan): [Incorrect P&L for a reversed futures position](https://madefortrade.in/t/incorrect-pnl-for-reversed-futures-position/60863)
+  - Sahi docs: [Sahi FAQ: how is the buy average calculated for F&O?](https://www.sahi.com/faq/pricing-and-brokerage/buy-average-fno-trades-sahi)
 
 <a id="P073"></a>
 
@@ -2016,21 +2231,6 @@ Re-trading the same strike averages the price, so a new trade shows a loss from 
   - MadeForTrade (Dhan): [Features requested: per-trade P&L](https://madefortrade.in/t/features-requested/60449)
   - TradingQnA (Zerodha): [MTM loss after re-entering a trade](https://tradingqna.com/t/why-does-it-show-mtm-loss-when-i-re-enter-a-future-trade-even-after-square-off-intraday/11026)
   - Upstox Community: [P&L for currently open positions only](https://community.upstox.com/t/profit-loss-for-unrealised-positions/8975)
-
-<a id="P079"></a>
-
-#### P079 · Realised and unrealised P&L are blended
-
-Check in app · Medium impact · 2 sources · score 5.5 of 8
-
-After closing and re-opening positions, traders can't see P&L for what's open now.
-
-- **Traders ask for:** Separate realised and unrealised P&L.
-- **Sahi today:** **Check in app.** Trade-level tracking helps; the split isn't documented. ([Sahi source](https://sahi.com/faq/options-scalper/what-are-the-key-features-of-the-options-scalper-on-sahi))
-- **When · who:** In trade · Intraday · Positions & P&L
-- **Evidence:**
-  - Upstox Community: [P&L for unrealised positions](https://community.upstox.com/t/profit-loss-for-unrealised-positions/8975)
-  - MadeForTrade (Dhan): [P&L showing logic](https://madefortrade.in/t/p-l-showing-logic/91876)
 
 <a id="P078"></a>
 
@@ -2125,34 +2325,37 @@ F&O positions don't show today's LTP change or total gain versus yesterday's clo
 
 ### Costs & margin
 
-13 problems, 13 not fully solved on Sahi.
+14 problems, 13 not fully solved on Sahi.
 
 <a id="P123"></a>
 
 #### P123 · Margin calls arrive by SMS and email, not on the trading screen
 
-Check in app · High impact · 4 sources · score 7.5 of 8
+**Updated** in the fifth pass · Not on Sahi · High impact · 5 sources · score 8.0 of 8
 
 A trader on Do Not Disturb missed the SMS and email, and the broker's risk desk squared off part of the position at 102% margin use within minutes.
 
+- **This pass:** Fifth pass: Sahi's FAQ says the margin shortfall statement is emailed in the evening, and asks traders to watch Funds themselves.
 - **Traders ask for:** A persistent margin-use meter in the trading screen, with an in-app warning before risk square-off and a stated grace window.
-- **Sahi today:** **Check in app.** Sahi's Funds pill shows available margin; margin-call warnings and square-off rules aren't documented. ([Sahi source](https://www.sahi.com/blogs/scalper-2-0-the-original-remastered-for-serious-traders))
+- **Sahi today:** **Not on Sahi.** 'The margin statement email is sent in the evening'; traders are asked to watch the Funds section. No in-app shortfall warning is documented. ([Sahi source](https://www.sahi.com/faq/margin-and-leverage/will-i-receive-an-alert-for-margin-shortfall))
 - **When · who:** In trade · Option seller · Costs & margin
 - **Evidence:**
   - TradingQnA (Zerodha): [Request for an improved margin alert system (Jul 2025)](https://tradingqna.com/t/request-for-improved-margin-alert-system/184544)
   - TradingQnA (Zerodha): [Auto square-off due to inadequate margin](https://tradingqna.com/t/auto-square-off-due-to-inadequate-margin/53223)
   - TradingQnA (Zerodha): [What if RMS fails](https://tradingqna.com/t/what-if-rms-fails/65570)
   - FYERS Community: [All about margin shortfall and penalties](https://fyers.in/community/blogs-gdppin8d/post/all-about-margin-shortfall-and-penalties-43uqimldm7tGuwV)
+  - Sahi docs: [Sahi FAQ: will I receive an alert for margin shortfall?](https://www.sahi.com/faq/margin-and-leverage/will-i-receive-an-alert-for-margin-shortfall)
+  - FYERS Community: [Haircuts change with volatility; a fall in pledged shares can trigger a shortfall](https://support.fyers.in/portal/en/kb/articles/what-is-a-haircut-and-how-does-it-impact-the-pledge-margin)
 
 <a id="P081"></a>
 
 #### P081 · Charges eat scalper profits, unseen at trade time
 
-**Top pick** · **Updated** in the fourth pass · Partly on Sahi · High impact · 3 sources · score 7.0 of 8
+**Top pick** · Partly on Sahi · High impact · 3 sources · score 7.0 of 8
 
 A trader doing 5 or 6 Bank Nifty option trades a day said charges ate almost 60% of his profit.
 
-- **This pass:** Fourth pass: charges are now a graded habit in Sahi's Discipline Score, but the figure a trader could act on still arrives after the day.
+- **Fourth pass:** Fourth pass: charges are now a graded habit in Sahi's Discipline Score, but the figure a trader could act on still arrives after the day.
 - **Traders ask for:** Show charges and net P&L live, per trade and per day.
 - **Sahi today:** **Partly on Sahi.** The P&L Calendar shows charges per trade after the day, and the Discipline Score grades 'Keep charges low' as a share of the money won and lost, monthly. Charges still aren't shown live or before the order; a separate calculator is on the website. ([Sahi source](https://blogs.sahi.com/p/new-feature-drop-kill-switch-p-and))
 - **When · who:** In trade · Scalper · Costs & margin
@@ -2161,35 +2364,17 @@ A trader doing 5 or 6 Bank Nifty option trades a day said charges ate almost 60%
   - FYERS Community: [Scalper: real-time charges next to gross P&L](https://fyers.in/community/t/critical-bug-report-feature-requests-for-the-fyers-scalper-terminal/11474)
   - MadeForTrade (Dhan): [Intraday P&L with all charges](https://madefortrade.in/t/for-intraday-traders-pnl-with-all-charges-including-brokerage/1003)
 
-<a id="P087"></a>
-
-#### P087 · Forgetting to exit costs an auto square-off fee and a bad fill
-
-Check in app · Medium impact · 5 sources · score 6.5 of 8
-
-Traders get charged and filled poorly when the broker auto squares off near the close.
-
-- **Third pass:** F&O close moves to 3:45 pm on 7 Dec 2026, with expiring index contracts at 3:30 pm.
-- **Traders ask for:** A heads-up before auto square-off, with a one-tap exit.
-- **Sahi today:** **Check in app.** Sahi's FAQs give two Scalper auto square-off times (after 3:15 pm in one, 3:20 pm in another). F&O hours change again on 7 Dec 2026 (see P154), so square-off times will move. Reminders and fees aren't documented. ([Sahi source](https://www.sahi.com/faq/options-scalper/is-there-an-auto-square-off-time-for-options-scalper-positions))
-- **When · who:** Exit · Intraday · Costs & margin
-- **Evidence:**
-  - TradingQnA (Zerodha): [Auto square off always shells out losses](https://tradingqna.com/t/auto-square-off-always-shells-out-losses/51395)
-  - TradingQnA (Zerodha): [Auto square off charge levied](https://tradingqna.com/t/auto-square-off-charge-levied-for-zerodhas-time-3-00-pm/37131)
-  - TradingQnA (Zerodha): [Intraday options auto square off doubt](https://tradingqna.com/t/intraday-options-auto-square-off-doubt/93444)
-  - TradingQnA (Zerodha): [MIS auto square-off timings extended (Dec 2025)](https://tradingqna.com/t/mis-auto-square-off-timings-extended/189855)
-  - Article: [Zerodha: MIS square-off at 3:26 pm for F&O since 3 Aug 2026](https://zerodha.com/z-connect/general/everything-you-need-to-know-about-closing-auction-session-cas)
-
 <a id="P152"></a>
 
 #### P152 · Pledged collateral can't fund option buying
 
-Check in app · Medium impact · 5 sources · score 6.5 of 8
+**Updated** in the fifth pass · Not on Sahi · Medium impact · 6 sources · score 7.0 of 8
 
 Traders with pledged holdings can't use that margin to buy options, so cash sits idle or they sell holdings.
 
+- **This pass:** Fifth pass: Sahi's FAQ confirms collateral can fund intraday equity, futures and option writing, not option buying. FYERS allows it since June 2026.
 - **Traders ask for:** Allow collateral for option buying within risk limits, and show what's usable.
-- **Sahi today:** **Check in app.** Not documented.
+- **Sahi today:** **Not on Sahi.** Collateral margin covers intraday equity, futures and option writing, not option buying (Sahi FAQ). ([Sahi source](https://www.sahi.com/faq/pledge/what-can-i-use-the-collateral-margin-for))
 - **Elsewhere:** FYERS lets clients buy options with collateral margin
 - **When · who:** Entry · Option buyer · Costs & margin
 - **Evidence:**
@@ -2198,17 +2383,58 @@ Traders with pledged holdings can't use that margin to buy options, so cash sits
   - TradingQnA (Zerodha): [Collateral margin for MIS options buying](https://tradingqna.com/t/collateral-margin-use-for-mis-options-buying/148018)
   - TradingQnA (Zerodha): [Option buying with collateral resulted in a margin call](https://tradingqna.com/t/option-buying-with-collateral-result-in-margin-call/188181)
   - FYERS Community: [Buy options using collateral margin on FYERS](https://fyers.in/community/t/buy-options-using-collateral-margin-on-fyers/12295)
+  - Sahi docs: [Sahi FAQ: what can I use the collateral margin for?](https://www.sahi.com/faq/pledge/what-can-i-use-the-collateral-margin-for)
+  - FYERS Community: [FYERS product recap, June 2026: collateral for option buying](https://fyers.in/community/t/fyers-product-recap-june-2026/12293)
+
+<a id="P182"></a>
+
+#### P182 · Advance tax on F&O profit is left to the trader
+
+**New** in the fifth pass · Not on Sahi · Medium impact · 5 sources · score 7.0 of 8
+
+F&O profit has no TDS, so a profitable trader owes advance tax each quarter, 75% of the year's estimate by 15 December, or pays interest. Traders ask how to estimate it after charges; Zerodha now gives a quarterly tax P&L on the advance-tax dates.
+
+- **Traders ask for:** A running estimate of tax due on realised F&O profit, net of charges, with the next due date.
+- **Sahi today:** **Not on Sahi.** A Tax P&L report is in Statements. An advance-tax estimate or reminder isn't documented. ([Sahi source](https://www.sahi.com/faq/reports-pandl-and-statements/how-do-i-download-my-commodity-tax-pandl-report))
+- **Elsewhere:** Zerodha's quarterly tax P&L, aligned to advance-tax dates
+- **When · who:** After close · All F&O · Costs & margin
+- **Evidence:**
+  - TradingQnA (Zerodha): [In F&O, after charges, do I have to pay advance tax?](https://tradingqna.com/t/in-f-o-after-charge-deduction-i-have-to-pay-advance-tax/157170)
+  - TradingQnA (Zerodha): [Understanding advance tax](https://tradingqna.com/t/understanding-of-advance-tax/150502)
+  - TradingQnA (Zerodha): [Ask me anything about advance tax](https://tradingqna.com/t/ask-me-anything-about-advance-tax/161925)
+  - TradingQnA (Zerodha): [Interest on advance tax](https://tradingqna.com/t/interest-on-advance-tax/173286)
+  - TradingQnA (Zerodha): [Tax reports to simplify filing, FY2025-26](https://tradingqna.com/t/tax-reports-to-simplify-filing-your-taxes-fy2025-26/196386)
+
+<a id="P124"></a>
+
+#### P124 · Margin shortfall penalties show up a day later
+
+**Updated** in the fifth pass · Not on Sahi · Medium impact · 4 sources · score 7.0 of 8
+
+Peak and end-of-day margin shortfalls attract exchange penalties that traders only discover in the next day's ledger.
+
+- **This pass:** Fifth pass: Sahi's FAQ confirms the gap: the exchange reports the penalty at T+5 and it reaches the ledger at T+6.
+- **Traders ask for:** Flag a shortfall in real time and show the penalty it would trigger before the day ends.
+- **Sahi today:** **Not on Sahi.** Penalties are reported by the exchange at T+5 and posted to the ledger at T+6, with a provisional block (Sahi FAQ). No warning at the time of the shortfall. ([Sahi source](https://www.sahi.com/faq/margin-and-leverage/i-had-sufficient-margin-in-my-account-when-i-took-the-position-so-why-was-i-still-charged-a-penalty))
+- **When · who:** After close · Option seller · Costs & margin
+- **Evidence:**
+  - TradingQnA (Zerodha): [Provisional margin shortfall for F&O positions](https://tradingqna.com/t/provisional-margin-shortfall-for-f-o-positions/171698)
+  - TradingQnA (Zerodha): [Margin requirements and margin penalty](https://tradingqna.com/t/margin-requirements-and-margin-penalty/172185)
+  - TradingQnA (Zerodha): [Peak margin penalty by SEBI](https://tradingqna.com/t/peak-margin-penalty-by-sebi/111724)
+  - TradingQnA (Zerodha): [Peak and EOD upfront margin penalty changes](https://tradingqna.com/t/peak-and-eod-upfront-margin-penalty-changes-from-may-2-2023/146585)
+  - Sahi docs: [Sahi FAQ: why was I charged a penalty when I had enough margin?](https://www.sahi.com/faq/margin-and-leverage/i-had-sufficient-margin-in-my-account-when-i-took-the-position-so-why-was-i-still-charged-a-penalty)
 
 <a id="P156"></a>
 
 #### P156 · Sliced orders pay brokerage per slice, and freeze limits keep moving
 
-Check in app · Medium impact · 5 sources · score 6.5 of 8
+**Updated** in the fifth pass · Check in app · Medium impact · 6 sources · score 6.5 of 8
 
 Orders above the freeze limit are split into slices, and each slice is charged as an order. One FYERS trader paid ₹460 instead of ₹240 for six trades. NSE raised Nifty's freeze limit to 3,510 on 5 Oct 2026 and cut it back to 1,800 on 2 Nov, so the slice count for the same order changes month to month.
 
+- **This pass:** Fifth pass: freeze limits moved a third time since October: BANKNIFTY and FINNIFTY changed again on 1 Dec 2026. Sahi's app splits large orders; its Trade API rejects them.
 - **Traders ask for:** Before placing, show how many slices the order becomes and the total brokerage, and track freeze-limit changes automatically.
-- **Sahi today:** **Check in app.** Sahi Scalper slices orders above the freeze quantity at ₹10 per order. Whether the slice count and cost are shown before placing isn't documented. ([Sahi source](https://www.sahi.com/blogs/scalper-2-0-the-original-remastered-for-serious-traders))
+- **Sahi today:** **Check in app.** Sahi splits orders above the freeze limit in the app and keeps a table of old and new limits. The Trade API rejects them instead. The slice count and cost before placing aren't documented. ([Sahi source](https://www.sahi.com/faq/placing-orders-on-exchanges/fno-freeze-limit-order-splitting-sahi))
 - **When · who:** Entry · Scalper · Costs & margin
 - **Evidence:**
   - FYERS Community: [Sliced orders charged per slice: ₹460 brokerage for six trades](https://fyers.in/community/t/issue-with-excessive-brokerage-charges-in-bo-orders/21464)
@@ -2216,23 +2442,30 @@ Orders above the freeze limit are split into slices, and each slice is charged a
   - TradingQnA (Zerodha): [NSE revises index freeze limits again from 2 Nov 2026](https://tradingqna.com/t/nse-again-revises-index-f-o-quantity-freeze-limits-from-november-2-2026/199206)
   - Article: [Tradejini: index freeze limits raised from 5 Oct 2026](https://www.tradejini.com/blogs/new-quantity-freeze-limits-for-index-fo-from-october-5)
   - MadeForTrade (Dhan): [A 600-quantity bracket order created 16 stop and target orders](https://madefortrade.in/t/introducing-iceberg-orders-now-slice-and-execute-large-orders-on-dhan/2585)
+  - Article: [Zerodha bulletin: quantity freeze limits from 1 Dec 2026](https://zerodha.com/marketintel/bulletin/464015/quantity-freeze-limits-for-indices-from-december-01-2026)
+  - Sahi docs: [Sahi FAQ: freeze-limit order splitting](https://www.sahi.com/faq/placing-orders-on-exchanges/fno-freeze-limit-order-splitting-sahi)
 
-<a id="P124"></a>
+<a id="P087"></a>
 
-#### P124 · Margin shortfall penalties show up a day later
+#### P087 · Forgetting to exit costs an auto square-off fee and a bad fill
 
-Check in app · Medium impact · 4 sources · score 6.5 of 8
+**Updated** in the fifth pass · Check in app · Medium impact · 5 sources · score 6.5 of 8
 
-Peak and end-of-day margin shortfalls attract exchange penalties that traders only discover in the next day's ledger.
+Traders get charged and filled poorly when the broker auto squares off near the close.
 
-- **Traders ask for:** Flag a shortfall in real time and show the penalty it would trigger before the day ends.
-- **Sahi today:** **Check in app.** Not documented.
-- **When · who:** After close · Option seller · Costs & margin
+- **This pass:** Fifth pass: the fee is documented (₹50 plus tax per order), but four Sahi pages now give four square-off times (3:10, 3:20, 3:25 and, from 7 Dec, 3:36 pm). A reminder before square-off still isn't documented.
+- **Third pass:** F&O close moves to 3:45 pm on 7 Dec 2026, with expiring index contracts at 3:30 pm.
+- **Traders ask for:** A heads-up before auto square-off, with a one-tap exit.
+- **Sahi today:** **Check in app.** Auto square-off costs ₹50 plus tax per order. Square-off times differ across Sahi's FAQs and the CAS 2.0 update; no reminder is documented. ([Sahi source](https://www.sahi.com/faq/placing-orders-on-exchanges/what-is-auto-square-off-and-when-does-sahi-automatically-square-off-intraday-positions))
+- **When · who:** Exit · Intraday · Costs & margin
 - **Evidence:**
-  - TradingQnA (Zerodha): [Provisional margin shortfall for F&O positions](https://tradingqna.com/t/provisional-margin-shortfall-for-f-o-positions/171698)
-  - TradingQnA (Zerodha): [Margin requirements and margin penalty](https://tradingqna.com/t/margin-requirements-and-margin-penalty/172185)
-  - TradingQnA (Zerodha): [Peak margin penalty by SEBI](https://tradingqna.com/t/peak-margin-penalty-by-sebi/111724)
-  - TradingQnA (Zerodha): [Peak and EOD upfront margin penalty changes](https://tradingqna.com/t/peak-and-eod-upfront-margin-penalty-changes-from-may-2-2023/146585)
+  - TradingQnA (Zerodha): [Auto square off always shells out losses](https://tradingqna.com/t/auto-square-off-always-shells-out-losses/51395)
+  - TradingQnA (Zerodha): [Auto square off charge levied](https://tradingqna.com/t/auto-square-off-charge-levied-for-zerodhas-time-3-00-pm/37131)
+  - TradingQnA (Zerodha): [Intraday options auto square off doubt](https://tradingqna.com/t/intraday-options-auto-square-off-doubt/93444)
+  - TradingQnA (Zerodha): [MIS auto square-off timings extended (Dec 2025)](https://tradingqna.com/t/mis-auto-square-off-timings-extended/189855)
+  - Article: [Zerodha: MIS square-off at 3:26 pm for F&O since 3 Aug 2026](https://zerodha.com/z-connect/general/everything-you-need-to-know-about-closing-auction-session-cas)
+  - Sahi docs: [Sahi FAQ: auto square-off time and charge](https://www.sahi.com/faq/placing-orders-on-exchanges/what-is-auto-square-off-and-when-does-sahi-automatically-square-off-intraday-positions)
+  - Sahi docs: [Sahi update: intraday square-off from 7 Dec](https://www.sahi.com/products/updates/cas-2-0-new-market-closing-times-for-f-and-o-from-7-december-2026)
 
 <a id="P086"></a>
 
@@ -2309,24 +2542,6 @@ Traders can't work out F&O turnover for tax filing, and report methodology chang
   - TradingQnA (Zerodha): [F&O P&L annual global statement confusion](https://tradingqna.com/t/f-o-p-l-annual-global-statement-confused/181081)
   - MadeForTrade (Dhan): [Tax P&L report summary statements](https://madefortrade.in/t/dhan-reports-tax-p-l-report-summary-statements/1144)
 
-<a id="P163"></a>
-
-#### P163 · Withdrawals take a day
-
-Check in app · Low impact · 3 sources · score 5.5 of 8
-
-A Sahi reviewer asks for fast withdrawal like Dhan's, credited in one to two hours. Brokers usually pay out only the previous day's clear balance, and pending trades can block instant withdrawal.
-
-- **Traders ask for:** Same-day withdrawal of the clear balance, with a clear time for when the money lands.
-- **Sahi today:** **Check in app.** Reported by a Sahi user on the App Store. ([Sahi source](https://apps.apple.com/in/app/sahi/id6474591146?see-all=reviews&platform=iphone))
-- **Elsewhere:** Dhan and FYERS offer instant withdrawal
-- **When · who:** After close · All F&O · Costs & margin
-- **Origin:** Reported by a Sahi user
-- **Evidence:**
-  - App Store: Sahi review: [App Store: asks for fast withdrawal like Dhan's](https://apps.apple.com/in/app/sahi/id6474591146?see-all=reviews&platform=iphone)
-  - FYERS support: [Only the previous day's clear balance is withdrawable](https://support.fyers.in/portal/en/kb/articles/why-am-i-not-able-to-withdraw-funds-transferred-on-the-same-day)
-  - FYERS Community: [Instant withdrawal blocked by pending trades](https://fyers.in/community/t/instant-cash-withdrawals-and-seamless-bank-linking/12212)
-
 <a id="P085"></a>
 
 #### P085 · Margin changes with direction and other positions, unexplained
@@ -2340,6 +2555,26 @@ A seller saw put and call margins swing with market direction and suspected bias
 - **When · who:** Entry · Option seller · Costs & margin
 - **Evidence:**
   - TradingQnA (Zerodha): [Option selling margin requirement keeps changing](https://tradingqna.com/t/option-selling-margin-requirement-continuous-change/147680)
+
+<a id="P163"></a>
+
+#### P163 · Withdrawals take a day
+
+**Updated** in the fifth pass · Solved on Sahi · Low impact · 3 sources · score 4.0 of 8
+
+A Sahi reviewer asks for fast withdrawal like Dhan's, credited in one to two hours. Brokers usually pay out only the previous day's clear balance, and pending trades can block instant withdrawal.
+
+- **This pass:** Fifth pass: solved. The Instant Withdrawal limit rose to ₹5 lakh on 13 Nov.
+- **Traders ask for:** Same-day withdrawal of the clear balance, with a clear time for when the money lands.
+- **Sahi today:** **Solved on Sahi.** Instant Withdrawal up to ₹5 lakh (13 Nov 2026); regular withdrawals placed by 4 pm arrive by 10 pm. ([Sahi source](https://www.sahi.com/products/updates/alerts-on-indicators-discipline-score-instant-withdrawal-and-market-depth-on-sahi))
+- **Elsewhere:** Dhan and FYERS offer instant withdrawal
+- **When · who:** After close · All F&O · Costs & margin
+- **Origin:** Reported by a Sahi user
+- **Evidence:**
+  - App Store: Sahi review: [App Store: asks for fast withdrawal like Dhan's](https://apps.apple.com/in/app/sahi/id6474591146?see-all=reviews&platform=iphone)
+  - FYERS support: [Only the previous day's clear balance is withdrawable](https://support.fyers.in/portal/en/kb/articles/why-am-i-not-able-to-withdraw-funds-transferred-on-the-same-day)
+  - FYERS Community: [Instant withdrawal blocked by pending trades](https://fyers.in/community/t/instant-cash-withdrawals-and-seamless-bank-linking/12212)
+  - Sahi docs: [Sahi update: Instant Withdrawal limit raised to ₹5 lakh](https://www.sahi.com/products/updates/alerts-on-indicators-discipline-score-instant-withdrawal-and-market-depth-on-sahi)
 
 <a id="P083"></a>
 
@@ -2357,7 +2592,7 @@ Traders leave the app to estimate costs.
 
 ### Alerts
 
-10 problems, 10 not fully solved on Sahi.
+10 problems, 9 not fully solved on Sahi.
 
 <a id="P088"></a>
 
@@ -2402,11 +2637,11 @@ Scalpers watch the chart, not the order book, and ask for distinct sounds when a
 
 #### P090 · Alerts are too quiet or too short to notice
 
-**Updated** in the fourth pass · Check in app · Medium impact · 3 sources · score 6.5 of 8
+Check in app · Medium impact · 3 sources · score 6.5 of 8
 
 Alert sounds are easy to miss while watching charts, and discipline alerts often land on a page the trader isn't looking at: Dhan users said loss and over-trading alerts showed only on the orders page, or as a bubble when the app opened.
 
-- **This pass:** Fourth pass: discipline alerts have the same problem as price alerts. Dhan users missed loss and over-trading alerts shown only on the orders page.
+- **Fourth pass:** Fourth pass: discipline alerts have the same problem as price alerts. Dhan users missed loss and over-trading alerts shown only on the orders page.
 - **Traders ask for:** Louder, longer, customisable alert sounds, and discipline alerts on the chart in use, with haptics and a push when the app is in the background.
 - **Sahi today:** **Check in app.** Not documented for price alerts. Kyro's Take a Break, Protect the Gains and Order Count signals exist; how they reach a trader mid-trade isn't documented.
 - **When · who:** In trade · Scalper · Alerts
@@ -2414,6 +2649,23 @@ Alert sounds are easy to miss while watching charts, and discipline alerts often
   - MadeForTrade (Dhan): [Make price alerts louder](https://madefortrade.in/t/can-you-make-price-alerts-more-louder/1230)
   - FYERS Community: [Alert sound too short to notice](https://fyers.in/community/t/options-to-modify-the-alert-sound-as-its-so-short-to-notice/24411)
   - MadeForTrade (Dhan): [Trader's Controls: loss and over-trading alerts missed on mobile](https://madefortrade.in/t/now-live-now-trade-better-on-dhan-with-traders-controls/3167)
+
+<a id="P093"></a>
+
+#### P093 · Order execution notifications are unreliable
+
+**Updated** in the fifth pass · Check in app · Medium impact · 3 sources · score 6.5 of 8
+
+Traders miss fill confirmations, and some lost the order-complete sound.
+
+- **This pass:** Fifth pass: more reports of fills with no notification, and of sounds that stop even when enabled.
+- **Traders ask for:** Reliable fill notifications and sounds.
+- **Sahi today:** **Check in app.** Not documented.
+- **When · who:** In trade · All F&O · Alerts
+- **Evidence:**
+  - MadeForTrade (Dhan): [Issue with push notifications for order execution](https://madefortrade.in/t/issue-with-push-notifications-for-order-execution/6889)
+  - TradingQnA (Zerodha): [Order complete sound missing](https://tradingqna.com/t/notifications-from-kite/160621)
+  - TradingQnA (Zerodha): [Kite order-complete sound stopped](https://tradingqna.com/t/kite-order-complete-notification-sound/82566)
 
 <a id="P139"></a>
 
@@ -2435,23 +2687,6 @@ Traders who write indicators want them to fire alerts and to test a rule on past
   - TradingQnA (Zerodha): [Backtesting my manual strategy](https://tradingqna.com/t/backtesting-my-manual-strategy/136810)
   - TradingQnA (Zerodha): [Backtest custom options strategies candle by candle](https://tradingqna.com/t/any-platform-to-backtest-custom-options-strategies-candle-by-candle/195781)
   - MadeForTrade (Dhan): [Backtesting](https://madefortrade.in/t/backtesting-future/7226)
-
-<a id="P089"></a>
-
-#### P089 · Only price alerts, not indicator alerts
-
-Partly on Sahi · Medium impact · 4 sources · score 6.0 of 8
-
-Traders want alerts on RSI, MACD, moving average crosses, Supertrend, VWAP and volume breakouts.
-
-- **Traders ask for:** Indicator alerts across timeframes.
-- **Sahi today:** **Partly on Sahi.** Super Alerts cover price levels and candle behaviour. ([Sahi source](https://www.sahi.com/blogs/scalper-2-0-the-original-remastered-for-serious-traders))
-- **When · who:** Entry · Intraday · Alerts
-- **Evidence:**
-  - MadeForTrade (Dhan): [Indicator-based alerts](https://madefortrade.in/t/suggestion-for-indicator-based-alerts-feature/89749)
-  - MadeForTrade (Dhan): [VWAP alerts request](https://madefortrade.in/t/vwap-alerts-request/63245)
-  - FYERS Community: [Alert functionality improvement](https://fyers.in/community/t/alert-functionality-improvement/17022)
-  - MadeForTrade (Dhan): [Setting alerts on a ray or trendline](https://madefortrade.in/t/setting-alerts-on-ray-or-trendline/45728)
 
 <a id="P094"></a>
 
@@ -2485,20 +2720,24 @@ Promotional and product pop-ups appear during market hours, and 5 to 10 alerts c
   - FYERS Community: [Annoying notifications](https://fyers.in/community/t/annoying-notifications/24390)
   - Upstox Community: [Notifications fill the screen](https://community.upstox.com/t/revamped-option-chain-mtm-positions-view-exit-all-and-more/8007)
 
-<a id="P093"></a>
+<a id="P089"></a>
 
-#### P093 · Order execution notifications are unreliable
+#### P089 · Only price alerts, not indicator alerts
 
-Check in app · Medium impact · 2 sources · score 5.5 of 8
+**Updated** in the fifth pass · Solved on Sahi · Medium impact · 4 sources · score 5.0 of 8
 
-Traders miss fill confirmations, and some lost the order-complete sound.
+Traders want alerts on RSI, MACD, moving average crosses, Supertrend, VWAP and volume breakouts.
 
-- **Traders ask for:** Reliable fill notifications and sounds.
-- **Sahi today:** **Check in app.** Not documented.
-- **When · who:** In trade · All F&O · Alerts
+- **This pass:** Fifth pass: solved. Alerts on 133 indicators shipped on 13 Nov, firing once or once per bar.
+- **Traders ask for:** Indicator alerts across timeframes.
+- **Sahi today:** **Solved on Sahi.** Alerts on indicators (13 Nov 2026): 133 indicators, once or once per bar, with expiry and a note. ([Sahi source](https://www.sahi.com/products/updates/alerts-on-indicators-discipline-score-instant-withdrawal-and-market-depth-on-sahi))
+- **When · who:** Entry · Intraday · Alerts
 - **Evidence:**
-  - MadeForTrade (Dhan): [Issue with push notifications for order execution](https://madefortrade.in/t/issue-with-push-notifications-for-order-execution/6889)
-  - TradingQnA (Zerodha): [Order complete sound missing](https://tradingqna.com/t/notifications-from-kite/160621)
+  - MadeForTrade (Dhan): [Indicator-based alerts](https://madefortrade.in/t/suggestion-for-indicator-based-alerts-feature/89749)
+  - MadeForTrade (Dhan): [VWAP alerts request](https://madefortrade.in/t/vwap-alerts-request/63245)
+  - FYERS Community: [Alert functionality improvement](https://fyers.in/community/t/alert-functionality-improvement/17022)
+  - MadeForTrade (Dhan): [Setting alerts on a ray or trendline](https://madefortrade.in/t/setting-alerts-on-ray-or-trendline/45728)
+  - Sahi docs: [Sahi update: alerts on indicators, instant withdrawal, market depth (13 Nov 2026)](https://www.sahi.com/products/updates/alerts-on-indicators-discipline-score-instant-withdrawal-and-market-depth-on-sahi)
 
 <a id="P138"></a>
 
@@ -2531,16 +2770,17 @@ Setting an alert means leaving the chart.
 
 ### Option chain & data
 
-10 problems, 9 not fully solved on Sahi.
+11 problems, 10 not fully solved on Sahi.
 
 <a id="P101"></a>
 
 #### P101 · Buyers overpay for premium before events
 
-Partly on Sahi · High impact · 3 sources · score 7.0 of 8
+**Updated** in the fifth pass · Partly on Sahi · High impact · 5 sources · score 7.0 of 8
 
 Buyers enter before results or elections and lose to the IV drop afterwards; some argue implied volatility has run well above realised moves for months.
 
+- **This pass:** Fifth pass: 2026 posts show the same pattern on RBI and Budget days: straddle buyers lose to the IV drop even on the right side.
 - **Traders ask for:** Show IV versus normal and event proximity at entry.
 - **Sahi today:** **Partly on Sahi.** IV is in Sahi's chain; no event or IV warning on the scalper. ([Sahi source](https://www.sahi.com/llms.txt))
 - **When · who:** Entry · Option buyer · Option chain & data
@@ -2548,6 +2788,26 @@ Buyers enter before results or elections and lose to the IV drop afterwards; som
   - Upstox Community: [What happens when IV crashes after events](https://community.upstox.com/t/what-happens-when-iv-crashes-after-earnings-or-major-events-and-how-to-trade-it/12047)
   - TradingQnA (Zerodha): [Learnings from trading elections](https://tradingqna.com/t/learnings-from-trading-elections/165438)
   - X: [Implied vs realised: long straddles in the red for 17 months](https://x.com/optionsstraderr/status/2062197989943513434)
+  - TradingQnA (Zerodha): [This week in options: RBI holds, straddle buyers lose to IV](https://tradingqna.com/t/this-week-in-options-rbi-holds-markets-wobble/195575)
+  - Upstox Community: [Pre-budget volatility trade: worse when held through the day](https://community.upstox.com/t/a-look-back-to-a-pre-budget-day-volatility-trade/8037)
+
+<a id="P096"></a>
+
+#### P096 · Greeks differ across platforms
+
+**Updated** in the fifth pass · Not on Sahi · Medium impact · 3 sources · score 7.0 of 8
+
+Traders don't know which Greeks to trust because every platform shows different values.
+
+- **This pass:** Fifth pass: a 2026 thread traced the gap to method: two platforms price IV off a synthetic forward with 365-day time, a third off spot. Sahi's API docs say Greeks are blank where its analytics service doesn't cover a chain.
+- **Traders ask for:** Show how Greeks are calculated and from what inputs.
+- **Sahi today:** **Not on Sahi.** Sahi's method isn't explained in its docs.
+- **When · who:** Entry · All F&O · Option chain & data
+- **Evidence:**
+  - TradingQnA (Zerodha): [Are broker Greeks the actual Greeks?](https://tradingqna.com/t/are-the-greeks-shown-by-brokers-the-actual-greeks-why-do-they-differ-across-platforms/198580)
+  - TradingQnA (Zerodha): [Why Greeks differ across platforms](https://tradingqna.com/t/why-greeks-values-are-calculated-differently-on-different-platforms/81655)
+  - MadeForTrade (Dhan): [Wrong delta in the options chain](https://madefortrade.in/t/wrong-delta-in-options-chain/93335)
+  - Sahi docs: [Sahi FAQ: why are some Greeks blank?](https://www.sahi.com/faq/trade-api/does-the-option-chain-include-greeks-why-are-some-of-them-blank)
 
 <a id="P135"></a>
 
@@ -2569,20 +2829,24 @@ Traders want OI change as a sub-chart and OI over time next to price. A Sahi use
   - MadeForTrade (Dhan): [Buildup data on the option itself](https://madefortrade.in/t/buildup-data-on-option-itself/3758)
   - Upstox Community: [Getting real-time OI data](https://community.upstox.com/t/getting-real-time-oi-data/3394)
 
-<a id="P096"></a>
+<a id="P181"></a>
 
-#### P096 · Greeks differ across platforms
+#### P181 · No live scanner for OI build-up across F&O contracts
 
-Not on Sahi · Medium impact · 2 sources · score 6.0 of 8
+**New** in the fifth pass · Partly on Sahi · Medium impact · 5 sources · score 6.0 of 8
 
-Traders don't know which Greeks to trust because every platform shows different values.
+Traders want to see which contracts are building long or short positions right now, by price and OI change, across stocks and strikes. Requests run on FYERS, Dhan and Upstox forums. Sahi's intraday scanners cover stocks only; Kyro scans contracts ten at a time on request.
 
-- **Traders ask for:** Show how Greeks are calculated and from what inputs.
-- **Sahi today:** **Not on Sahi.** Sahi's method isn't explained in its docs.
-- **When · who:** Entry · All F&O · Option chain & data
+- **Traders ask for:** A refreshing F&O scanner for long build-up, short build-up, short covering and unwinding, by contract and strike.
+- **Sahi today:** **Partly on Sahi.** Kyro scans F&O contracts and strikes by condition, ten at a time. The intraday scanners cover stocks only. ([Sahi source](https://www.sahi.com/faq/kyro/can-kyro-analyse-a-stock-index-or-company))
+- **Elsewhere:** Dhan advanced OI analytics and build-up filters
+- **When · who:** Pre-market · All F&O · Option chain & data
 - **Evidence:**
-  - TradingQnA (Zerodha): [Are broker Greeks the actual Greeks?](https://tradingqna.com/t/are-the-greeks-shown-by-brokers-the-actual-greeks-why-do-they-differ-across-platforms/198580)
-  - TradingQnA (Zerodha): [Why Greeks differ across platforms](https://tradingqna.com/t/why-greeks-values-are-calculated-differently-on-different-platforms/81655)
+  - FYERS Community: [Advanced scanner with F&O support](https://fyers.in/community/questions-5gz5j8db/post/feature-request-advanced-scanner-with-f-o-support-on-fyres-mFpUiGlbdjrrDZG)
+  - MadeForTrade (Dhan): [Intraday filter for OI change build-up type](https://madefortrade.in/t/intraday-filter-for-oi-change-buildup-type-in-dext3-f-o/90855)
+  - MadeForTrade (Dhan): [Customisable trending OI with PCR](https://madefortrade.in/t/request-to-build-customizable-trending-oi-with-pcr-in-dext/94622)
+  - Upstox Community: [Trending OI and option spurts on Discover](https://community.upstox.com/t/feature-request-trending-oi-and-option-spurts-on-discover-page/6485)
+  - MadeForTrade (Dhan): [Dhan: advanced OI analytics on Options Trader app](https://madefortrade.in/t/introducing-advanced-oi-analytics-on-options-trader-app/91777)
 
 <a id="P097"></a>
 
@@ -2694,24 +2958,29 @@ Traders want better sorting and quicker jumps to the strikes they trade.
 
 ### Multi-leg & selling
 
-8 problems, 6 not fully solved on Sahi.
+9 problems, 7 not fully solved on Sahi.
 
 <a id="P130"></a>
 
 #### P130 · Multi-leg orders fill one leg and miss the other
 
-Check in app · High impact · 4 sources · score 7.5 of 8
+**Updated** in the fifth pass · Check in app · High impact · 7 sources · score 7.5 of 8
 
 Basket orders go leg by leg. If one leg rejects or doesn't fill, the trader is left with naked exposure or a broken hedge.
 
+- **This pass:** Fifth pass: basket legs go one at a time almost everywhere, with no all-or-none. FYERS reorders legs to cut margin; Dhan added conditional triggers and one-by-one execution.
 - **Traders ask for:** All-or-none multi-leg entry, or automatic unwind when a leg fails.
 - **Sahi today:** **Check in app.** Sahi executes baskets in one tap; what happens when a leg fails isn't documented. ([Sahi source](https://www.sahi.com/llms.txt))
+- **Elsewhere:** FYERS sequences basket legs to minimise margin; Dhan baskets add conditional triggers and one-by-one execution
 - **When · who:** Entry · Option seller · Multi-leg & selling
 - **Evidence:**
   - TradingQnA (Zerodha): [Execute a basket only if all legs execute, else none](https://tradingqna.com/t/how-to-execute-a-basket-order-only-if-all-legs-in-the-basket-are-execute-else-execute-none/196685)
   - TradingQnA (Zerodha): [Why can't we place true multi-leg options orders?](https://tradingqna.com/t/why-cant-we-place-true-multi-leg-options-orders/178658)
   - TradingQnA (Zerodha): [Basket order issues](https://tradingqna.com/t/basket-order-issues/187478)
   - TradingQnA (Zerodha): [Basket orders execution](https://tradingqna.com/t/basket-orders-execution/100619)
+  - FYERS Community: [FYERS: are basket legs executed simultaneously or in sequence?](https://support.fyers.in/portal/en/kb/articles/in-fyers-basket-orders-are-legs-executed-simultaneously-or-sequentially)
+  - MadeForTrade (Dhan): [Always a margin error while executing baskets](https://madefortrade.in/t/always-having-margin-error-while-executing-baskets/16236)
+  - MadeForTrade (Dhan): [Dhan baskets: conditional triggers and one-by-one execution](https://madefortrade.in/t/all-new-baskets-on-dhan-introducing-basket-orders-with-conditional-triggers-basket-sip-1-by-1-execution/94188)
 
 <a id="P129"></a>
 
@@ -2765,6 +3034,23 @@ Moving a position to the next expiry or strike means exiting and re-entering by 
   - Upstox Community: [Rolling over an option](https://community.upstox.com/t/rolling-over-option/679)
   - Upstox Community: [Automatic roll over to next contract](https://community.upstox.com/t/automatic-roll-over-to-next-contract/3132)
   - FYERS Community: [All-new options chain: scalp and adjust positions (Jul 2026)](https://fyers.in/community/t/all-new-options-chain-scalp-adjust-positions-and-more/23070)
+
+<a id="P185"></a>
+
+#### P185 · An overnight stop can't stop a gap
+
+**New** in the fifth pass · Not on Sahi · Medium impact · 4 sources · score 7.0 of 8
+
+Traders carrying short options overnight learn that a stop is no protection when the market opens past it. Sellers describe losing 15% of capital on a 5% Bank Nifty gap. GIFT Nifty hints at the open but often misses it.
+
+- **Traders ask for:** Before carrying a position, show the loss at a set gap, for example 2% or 3% either way, and the hedge that would cap it.
+- **Sahi today:** **Not on Sahi.** Normal-position SL/TP on the underlying stays active every session until expiry. Sahi's FAQ warns of overnight gaps for commodities only; a gap scenario before carrying isn't documented. ([Sahi source](https://www.sahi.com/faq/risk-and-controls/are-there-overnight-or-gap-risks-in-commodities))
+- **When · who:** After close · Option seller · Multi-leg & selling
+- **Evidence:**
+  - TradingQnA (Zerodha): [Stoploss in options after trading hours](https://tradingqna.com/t/stoploss-in-options-after-trading-hours/189141)
+  - TradingQnA (Zerodha): [Gap up or gap down: does the stop-loss hit?](https://tradingqna.com/t/gapup-or-gapdn-stop-loss-hits-or-not/107014)
+  - FYERS Community: [What are your worst experiences as an options seller?](https://fyers.in/community/t/what-are-your-worst-experiences-as-an-options-seller/17871)
+  - TradingQnA (Zerodha): [How do I predict GIFT Nifty trends?](https://tradingqna.com/t/how-do-i-predict-gift-nifty-trends/181238)
 
 <a id="P132"></a>
 
@@ -2833,36 +3119,19 @@ Rolling or shifting a leg means closing and opening orders by hand.
 
 ### Expiry day
 
-8 problems, 8 not fully solved on Sahi.
-
-<a id="P125"></a>
-
-#### P125 · Expiry-day margin jumps without warning
-
-**Top pick** · Not on Sahi · High impact · 5 sources · score 8.0 of 8
-
-On expiry day, extra ELM on short options and the loss of calendar-spread benefit raise margin at the start of the day, so positions that were fine yesterday go into shortfall.
-
-- **Traders ask for:** Preview each position's expiry-day margin the evening before, and warn at the open.
-- **Sahi today:** **Not on Sahi.** Not documented.
-- **When · who:** Expiry day · Option seller · Expiry day
-- **Evidence:**
-  - TradingQnA (Zerodha): [Extra ELM on expiry day](https://tradingqna.com/t/extra-elm-on-expiry-day/176975)
-  - TradingQnA (Zerodha): [Margin penalty for expiry days](https://tradingqna.com/t/margin-penalty-for-expiry-days/181759)
-  - TradingQnA (Zerodha): [Looks like the ELM circular is being misinterpreted](https://tradingqna.com/t/looks-like-elm-circular-is-being-mis-interpreted/179927)
-  - FYERS Community: [Notice: calendar spread margin benefit no longer available on expiry day](https://fyers.in/notice-board/calendar-spread-margin-benefit-no-longer-available-on-expiry-day)
-  - Article: [SEBI F&O curbs and STT hike reshape retail trading (Oct 2026)](https://www.multibagg.ai/market-pulse/articles/sebi-fo-curbs-stt-hike-cmuwnaody00042tmr8ed57qn9)
+10 problems, 10 not fully solved on Sahi.
 
 <a id="P155"></a>
 
 #### P155 · Traders can't see where expiry settlement is heading
 
-**Top pick** · Not on Sahi · High impact · 4 sources · score 8.0 of 8
+**Top pick** · **Updated** in the fifth pass · Not on Sahi · High impact · 7 sources · score 8.0 of 8
 
 From 7 Dec 2026, expiring contracts settle on the 3:00 to 3:30 pm VWAP of the underlying, not the last traded price, and exchanges must publish an indicative VWAP live. A trader holding a strike near the money can't see that number or what it means for the position. The August switch to auction prices confused traders on expiry.
 
+- **This pass:** Fifth pass: from 7 Dec, expiring contracts settle on the 3:00 to 3:30 pm VWAP, not the auction. The index value from its stocks' VWAP can differ from the spot on screen, and data vendors now sell live trackers for it.
 - **Traders ask for:** On expiry day, show the live indicative settlement price and whether each open strike would settle in or out of the money.
-- **Sahi today:** **Not on Sahi.** Not documented. Sahi's CAS explainer covers the August rules, not a live settlement readout. ([Sahi source](https://www.sahi.com/blogs/closing-auction-session-cas-explained-nse-bse-closing-price-rules-2026))
+- **Sahi today:** **Not on Sahi.** The CAS 2.0 update explains VWAP settlement from 7 Dec. A live readout of the settlement estimate isn't documented. ([Sahi source](https://www.sahi.com/products/updates/cas-2-0-new-market-closing-times-for-f-and-o-from-7-december-2026))
 - **When · who:** Expiry day · Option seller · Expiry day
 - **Origin:** From an article, not a forum thread
 - **Evidence:**
@@ -2871,17 +3140,85 @@ From 7 Dec 2026, expiring contracts settle on the 3:00 to 3:30 pm VWAP of the un
   - Article: [Business Today: the closing auction confused traders on weekly expiry (Aug 2026)](https://www.businesstoday.in/bt-tv/market-today/video/cas-auction-explained-how-cas-auction-changed-market-closing-triggered-volatility-on-expiry-547074-2026-08-04)
   - Article: [Multibagg: traders worried where the auction would land on expiry (Aug 2026)](https://www.multibagg.ai/market-pulse/articles/nse-cas-impact-fno-traders-cmsercxf284it0zld484htu5m)
   - Sahi docs: [Sahi: Closing Auction Session explained](https://www.sahi.com/blogs/closing-auction-session-cas-explained-nse-bse-closing-price-rules-2026)
+  - Sahi docs: [Sahi update: expiring contracts settle on the 3:00 to 3:30 pm VWAP](https://www.sahi.com/products/updates/cas-2-0-new-market-closing-times-for-f-and-o-from-7-december-2026)
+  - Article: [Why the spot price lies on expiry day: VWAP settlement (OptionX)](https://optionx.trade/blogs/expiry-day-vwap-settlement-index-options-trading)
+  - Article: [What the closing auction did to expiry pricing (Tradetron)](https://tradetron.tech/closing-auction/)
+  - TradingQnA (Zerodha): [SEBI consultation on the expiry-day settlement price (Sep 2026)](https://tradingqna.com/t/weekly-market-metrics-week-38-15-18-sep-2026-nifty-s-six-week-slide/198289)
+
+<a id="P175"></a>
+
+#### P175 · The index freezes in the closing auction while its options keep trading
+
+**Top pick** · **New** in the fifth pass · Not on Sahi · High impact · 4 sources · score 8.0 of 8
+
+From 7 Dec, Nifty and Sensex stop moving from 3:30 pm until the auction ends, because their stocks are in the auction, while index options (except the expiring contract) trade till 3:45 pm. The spot chart, alerts on the index, and Sahi's new stops on the index all look at a number that isn't moving. Data vendors already sell 'indicative index' charts to fill the gap.
+
+- **Traders ask for:** Show the auction's indicative index while the index is frozen, label the freeze on the chart, and warn when a stop or alert depends on the frozen index.
+- **Sahi today:** **Not on Sahi.** The CAS 2.0 update says the index 'may not move' from 3:30 pm and calls it normal. An indicative value or a warning on index-based SL/TP isn't documented. ([Sahi source](https://www.sahi.com/products/updates/cas-2-0-new-market-closing-times-for-f-and-o-from-7-december-2026))
+- **When · who:** In trade · All F&O · Expiry day
+- **Origin:** From Sahi's own FAQ: a gap in a shipped feature, not a trader post
+- **Evidence:**
+  - Sahi docs: [Sahi update: index values don't move from 3:30 pm while options trade till 3:45 pm](https://www.sahi.com/products/updates/cas-2-0-new-market-closing-times-for-f-and-o-from-7-december-2026)
+  - TradingQnA (Zerodha): [The closing bell has changed](https://tradingqna.com/t/the-closing-bell-has-changed/196706)
+  - Article: [What the closing auction did to expiry pricing (Tradetron)](https://tradetron.tech/closing-auction/)
+  - Article: [Nifty indicative price during the closing auction (a vendor chart)](https://www.quintalmind.com/nifty-indicative-price)
+  - Article: [Closing auction session tracker (OIdata)](https://www.oidata.in/cas)
+
+<a id="P158"></a>
+
+#### P158 · Commodity options turn into futures at expiry
+
+**Updated** in the fifth pass · Partly on Sahi · High impact · 7 sources · score 7.0 of 8
+
+MCX options settle into futures. An in-the-money option bought for ₹10,000 of premium can devolve into a futures position needing ₹2 lakh or more of margin, and brokers may square it off from 9 pm the day before expiry. Sahi added crude and gold options in Aug 2026.
+
+- **This pass:** Fifth pass: Sahi's FAQ says deliverable commodity contracts are squared off the evening before the tender period. SEBI's new commodity margin floors (6, 8 and 10%, plus a 2 to 3 day risk period) apply from 1 Dec 2026, and Zerodha users report hedges blocked on commodity expiry days.
+- **Traders ask for:** Warn on commodity option positions before expiry with the futures margin they'd need, and offer a one-tap exit.
+- **Sahi today:** **Partly on Sahi.** Sahi squares off deliverable commodity contracts before the tender period and shows cut-off times as expiry nears. Margin changes from 1 Dec aren't explained. ([Sahi source](https://www.sahi.com/faq/expiry-settlement-and-physical-delivery/what-happens-if-i-don-t-square-off-my-commodity-position-before-expiry))
+- **Elsewhere:** FYERS blocks fresh overnight positions from 9 pm the day before expiry and allows devolvement only with full futures margin
+- **When · who:** Expiry day · Option buyer · Expiry day
+- **Evidence:**
+  - FYERS Community: [Commodity options devolve into futures; margin jumps from premium to ₹2 lakh or more](https://fyers.in/community/blogs-gdppin8d/post/expiry-day-trading-in-crude-nat-gas-options-what-s-changing-PzUcGiv0JQ6f5KU)
+  - FYERS notice: [ITM crude options may be squared off from 9 pm the day before expiry (May 2026)](https://fyers.in/notice-board/crude-oil-crude-oil-mini-options-expiry-14th-may-2026-itm-options-to-devolve-into-futures)
+  - TradingQnA (Zerodha): [Gold options devolve into a later month's futures](https://tradingqna.com/t/can-anyone-tell-me-about-expiry-dates-for-gold-and-silver-options/181283)
+  - TradingQnA (Zerodha): [Why crude options and futures expire on different dates](https://tradingqna.com/t/why-crude-oil-options-and-futures-have-different-expiry-dates/172154/2)
+  - Sahi docs: [Sahi FAQ: what happens if I don't square off a commodity position before expiry](https://www.sahi.com/faq/expiry-settlement-and-physical-delivery/what-happens-if-i-don-t-square-off-my-commodity-position-before-expiry)
+  - Article: [SEBI commodity derivative margins from 1 Dec 2026 (TaxGuru)](https://taxguru.in/sebi/sebi-commodity-derivatives-margins-1-december-2026-clearing-corporation-implementation-guide.html)
+  - TradingQnA (Zerodha): [Hedge buys blocked on commodity expiry day](https://tradingqna.com/t/hedges-buy-on-expiry-day-of-commodity/191208)
+  - TradingQnA (Zerodha): [MCX margin nearly doubled, even hedged](https://tradingqna.com/t/mcx-margin-increase/190931)
+
+<a id="P125"></a>
+
+#### P125 · Expiry-day margin jumps without warning
+
+**Top pick** · **Updated** in the fifth pass · Partly on Sahi · High impact · 6 sources · score 7.0 of 8
+
+On expiry day, extra ELM on short options and the loss of calendar-spread benefit raise margin at the start of the day, so positions that were fine yesterday go into shortfall.
+
+- **This pass:** Fifth pass: Sahi's FAQ now explains the extra 2% expiry-day margin. Explained isn't warned: nothing flags it on the position the day before. Since 26 May 2026 the expiring leg of a stock calendar spread also loses its margin benefit on expiry day.
+- **Traders ask for:** Preview each position's expiry-day margin the evening before, and warn at the open.
+- **Sahi today:** **Partly on Sahi.** An FAQ explains the additional 2% margin on expiry day and the rising margin on ITM longs in the final week. No warning on the position is documented. ([Sahi source](https://www.sahi.com/faq/margin-and-leverage/why-is-an-additional-2-margin-required-on-expiry-day))
+- **When · who:** Expiry day · Option seller · Expiry day
+- **Evidence:**
+  - TradingQnA (Zerodha): [Extra ELM on expiry day](https://tradingqna.com/t/extra-elm-on-expiry-day/176975)
+  - TradingQnA (Zerodha): [Margin penalty for expiry days](https://tradingqna.com/t/margin-penalty-for-expiry-days/181759)
+  - TradingQnA (Zerodha): [Looks like the ELM circular is being misinterpreted](https://tradingqna.com/t/looks-like-elm-circular-is-being-mis-interpreted/179927)
+  - FYERS Community: [Notice: calendar spread margin benefit no longer available on expiry day](https://fyers.in/notice-board/calendar-spread-margin-benefit-no-longer-available-on-expiry-day)
+  - Article: [SEBI F&O curbs and STT hike reshape retail trading (Oct 2026)](https://www.multibagg.ai/market-pulse/articles/sebi-fo-curbs-stt-hike-cmuwnaody00042tmr8ed57qn9)
+  - Sahi docs: [Sahi FAQ: why is an additional 2% margin required on expiry day?](https://www.sahi.com/faq/margin-and-leverage/why-is-an-additional-2-margin-required-on-expiry-day)
+  - MadeForTrade (Dhan): [Calendar spread margin change for stock derivatives on expiry day (from 26 May 2026)](https://madefortrade.in/t/important-change-in-calendar-spread-margin-for-single-stock-derivative-on-expiry-day/90091)
 
 <a id="P154"></a>
 
 #### P154 · Close times now differ by contract, and move again on 7 Dec
 
-Check in app · High impact · 4 sources · score 7.5 of 8
+**Updated** in the fifth pass · Partly on Sahi · High impact · 6 sources · score 7.0 of 8
 
 F&O has traded until 3:40 pm since 3 Aug 2026. From 7 Dec it trades until 3:45 pm, except expiring index contracts, which stop at 3:30 pm. Two contracts on the same index can close 15 minutes apart, and broker square-off times move with every change. MCX's night session also shifted to 11:55 pm from 2 Nov.
 
+- **This pass:** Fifth pass: Sahi published the CAS 2.0 times on 3 Dec (F&O till 3:45 pm, expiring index contract till 3:30 pm, intraday square-off 3:36 pm or 3:25 pm). Older FAQs still give 3:15 and 3:20 pm, and the Stock Scalper FAQ 3:10 and 3:25 pm, so the docs disagree from Monday.
 - **Traders ask for:** Show each contract's own close and square-off time on the chart and order panel, with a countdown, and update it when the rules change.
-- **Sahi today:** **Check in app.** Sahi's FAQs give Scalper square-off as after 3:15 pm in one place and 3:20 pm in another. How the app will show the 3:30 and 3:45 pm closes isn't documented. ([Sahi source](https://www.sahi.com/faq/options-scalper/is-there-an-auto-square-off-time-for-options-scalper-positions))
+- **Sahi today:** **Partly on Sahi.** The CAS 2.0 update (3 Dec 2026) has a full table by contract. Older FAQs still list earlier square-off times. ([Sahi source](https://www.sahi.com/products/updates/cas-2-0-new-market-closing-times-for-f-and-o-from-7-december-2026))
 - **Elsewhere:** Zerodha publishes square-off times per segment and updated them for 3 Aug 2026
 - **When · who:** Exit · All F&O · Expiry day
 - **Origin:** From an article, not a forum thread
@@ -2890,30 +3227,15 @@ F&O has traded until 3:40 pm since 3 Aug 2026. From 7 Dec it trades until 3:45 p
   - Article: [Angel One: new closing timings from 7 Dec 2026](https://www.angelone.in/news/market-updates/sebi-revises-equity-market-closing-auction-rules-retains-30-minute-vwap-for-expiry)
   - Article: [Zerodha: F&O open till 3:40 pm and MIS square-off at 3:26 pm since 3 Aug; a reader asked if F&O would halt](https://zerodha.com/z-connect/general/everything-you-need-to-know-about-closing-auction-session-cas)
   - FYERS notice: [MCX non-agri trading ends at 11:55 pm from 2 Nov 2026](https://fyers.in/notice-board/revision-in-trading-timings-for-mcx-from-2nd-november-2026)
-
-<a id="P158"></a>
-
-#### P158 · Commodity options turn into futures at expiry
-
-Check in app · High impact · 4 sources · score 7.5 of 8
-
-MCX options settle into futures. An in-the-money option bought for ₹10,000 of premium can devolve into a futures position needing ₹2 lakh or more of margin, and brokers may square it off from 9 pm the day before expiry. Sahi added crude and gold options in Aug 2026.
-
-- **Traders ask for:** Warn on commodity option positions before expiry with the futures margin they'd need, and offer a one-tap exit.
-- **Sahi today:** **Check in app.** Sahi launched MCX commodities and commodity options in Aug 2026. How it handles devolvement isn't documented. ([Sahi source](https://play.google.com/store/apps/details?id=com.aaritya.sahi_trade_app&hl=en_IN))
-- **Elsewhere:** FYERS blocks fresh overnight positions from 9 pm the day before expiry and allows devolvement only with full futures margin
-- **When · who:** Expiry day · Option buyer · Expiry day
-- **Evidence:**
-  - FYERS Community: [Commodity options devolve into futures; margin jumps from premium to ₹2 lakh or more](https://fyers.in/community/blogs-gdppin8d/post/expiry-day-trading-in-crude-nat-gas-options-what-s-changing-PzUcGiv0JQ6f5KU)
-  - FYERS notice: [ITM crude options may be squared off from 9 pm the day before expiry (May 2026)](https://fyers.in/notice-board/crude-oil-crude-oil-mini-options-expiry-14th-may-2026-itm-options-to-devolve-into-futures)
-  - TradingQnA (Zerodha): [Gold options devolve into a later month's futures](https://tradingqna.com/t/can-anyone-tell-me-about-expiry-dates-for-gold-and-silver-options/181283)
-  - TradingQnA (Zerodha): [Why crude options and futures expire on different dates](https://tradingqna.com/t/why-crude-oil-options-and-futures-have-different-expiry-dates/172154/2)
+  - Sahi docs: [Sahi update: new market closing times for F&O from 7 Dec 2026](https://www.sahi.com/products/updates/cas-2-0-new-market-closing-times-for-f-and-o-from-7-december-2026)
+  - MadeForTrade (Dhan): [CAS is changing from 7 December: new timings and expiry settlement](https://madefortrade.in/t/closing-auction-session-cas-is-changing-from-7-december-new-timings-expiry-settlement/94905)
+  - FYERS Community: [FYERS: CAS notice (SL, iceberg and DQ orders not accepted)](https://fyers.in/notice-board/introduction-of-the-closing-auction-session-cas-as-per-sebi-guidelines)
 
 <a id="P172"></a>
 
 #### P172 · Expiry-day lottery buys have no brake
 
-**New** in the fourth pass · Not on Sahi · High impact · 2 sources · score 7.0 of 8
+Not on Sahi · High impact · 2 sources · score 7.0 of 8
 
 In the last half hour of expiry, traders buy cheap far-out-of-the-money options hoping for a big move, and most expire worthless. Nothing lets a trader rule out the trade they keep regretting.
 
@@ -2924,35 +3246,32 @@ In the last half hour of expiry, traders buy cheap far-out-of-the-money options 
   - TradingQnA (Zerodha): ['Hero or zero' OTM buys in the last 30 minutes of expiry](https://tradingqna.com/t/option-trading-strategy-based-on-bank-nifty-last-30-mins-movement/78256)
   - TradingQnA (Zerodha): [Why traders buy contracts that expire in the next 30 minutes](https://tradingqna.com/t/why-traders-are-buying-contract-which-is-going-to-expire-in-the-next-30-min/142287)
 
-<a id="P126"></a>
+<a id="P108"></a>
 
-#### P126 · Expiry dates aren't obvious where you trade
+#### P108 · Platforms slow down on expiry days
 
-Check in app · Medium impact · 7 sources · score 6.5 of 8
+**Updated** in the fifth pass · Check in app · Medium impact · 3 sources · score 6.5 of 8
 
-Positions and watchlists show contract names without a clear expiry date, and holiday or rule-driven expiry shifts aren't flagged where orders are placed. Review sites say Sahi users want clearer index option expiry dates.
+Web terminals get sluggish at peak hours and on expiry, forcing cache clears.
 
-- **Traders ask for:** Show the exact expiry date and days left on every contract, and flag shifted expiries.
-- **Sahi today:** **Check in app.** A review site summarising Sahi user feedback lists clearer expiry visibility as a request.
-- **When · who:** Entry · All F&O · Expiry day
-- **Origin:** Reported by a Sahi user
+- **This pass:** Fifth pass: Dhan users report mobile charts slow only in market hours, and Kite added a Lite Chart for speed over features.
+- **Traders ask for:** Stable performance when it matters most.
+- **Sahi today:** **Check in app.** Sahi publishes order latency; front-end performance on expiry isn't documented.
+- **When · who:** Expiry day · Scalper · Expiry day
 - **Evidence:**
-  - Review site: [Know Your Brokerage: Sahi review (Jun 2026)](https://knowyourbrokerage.in/sahi/review)
-  - TradingQnA (Zerodha): [Show expiry date for position symbols (May 2026)](https://tradingqna.com/t/show-expiry-date-for-position-symbols/194193)
-  - Upstox Community: [Incorrect expiry shown for options](https://community.upstox.com/t/incorrect-expiry-shown-for-options/15513)
-  - TradingQnA (Zerodha): [Change in trading holiday and expiry date of contracts](https://tradingqna.com/t/change-in-trading-holiday-and-expiry-date-of-contracts-maturing-on-thursday-june-2023/148912)
-  - TradingQnA (Zerodha): [NSE expiry shift to Mondays withheld](https://tradingqna.com/t/nse-shifts-weekly-and-monthly-derivative-expiry-days-to-mondays-from-april-4-2025-withheld/179865)
-  - FYERS Community: [Notice: expiry date preponed for Sensex weekly contracts](https://fyers.in/notice-board/expiry-date-preponed-for-sensex-weekly-fo-contracts)
-  - Upstox Community: [Bank Nifty expiry changing from Thursday to Friday](https://community.upstox.com/t/banknifty-futures-and-options-expiry-changing-from-thursday-to-friday/378)
+  - MadeForTrade (Dhan): [Super Order feedback: slow on expiry days](https://madefortrade.in/t/feedback-on-dhans-super-order-3-in-1-suggested-improvements/45933)
+  - MadeForTrade (Dhan): [Improve mobile chart loading during market hours](https://madefortrade.in/t/feature-request-improve-mobile-chart-loading-performance-during-market-hours/92457)
+  - TradingQnA (Zerodha): [Kite Terminal Mode: Lite Chart loads almost instantly](https://tradingqna.com/t/introducing-terminal-mode-on-kite-beta/191083?page=16)
 
 <a id="P107"></a>
 
 #### P107 · What happens to ITM options at expiry is unclear
 
-Partly on Sahi · Medium impact · 8 sources · score 6.0 of 8
+**Updated** in the fifth pass · Partly on Sahi · Medium impact · 10 sources · score 6.0 of 8
 
 Traders ask whether to square off or let ITM options expire, and are surprised by exercise and settlement.
 
+- **This pass:** Fifth pass: physical settlement charges keep surprising traders: STT on exercise, brokerage on delivery, and delivery margin from four days before expiry.
 - **Traders ask for:** A clear expiry-day heads-up on each open position.
 - **Sahi today:** **Partly on Sahi.** Sahi explains expiry in its blog; scalper positions auto square off intraday. ([Sahi source](https://faq.sahi.com/support/solutions/articles/1060000149409-how-are-orders-and-positions-managed-in-sahi-scalper-))
 - **When · who:** Expiry day · Option buyer · Expiry day
@@ -2965,20 +3284,51 @@ Traders ask whether to square off or let ITM options expire, and are surprised b
   - TradingQnA (Zerodha): [Brokerage for letting options expire worthless](https://tradingqna.com/t/brokerage-for-letting-options-expire-worthless/121932)
   - TradingQnA (Zerodha): [What happens if options aren't squared off on expiry](https://tradingqna.com/t/what-happen-if-we-dont-set-of-our-position-in-options-on-expiry/65577)
   - TradingQnA (Zerodha): [Settlement of index options on expiry](https://tradingqna.com/t/settlement-of-index-options-on-expiry/92313)
+  - TradingQnA (Zerodha): [Charges on physical settlement](https://tradingqna.com/t/what-are-the-charges-associated-with-physical-settlement/92454)
+  - FYERS Community: [FYERS policies on physical settlement of stock derivatives](https://fyers.in/community/t/fyers-policies-on-physical-settlement-of-stock-derivatives/12086)
 
-<a id="P108"></a>
+<a id="P126"></a>
 
-#### P108 · Platforms slow down on expiry days
+#### P126 · Expiry dates aren't obvious where you trade
 
-Check in app · Medium impact · 1 source · score 4.5 of 8
+**Updated** in the fifth pass · Partly on Sahi · Medium impact · 9 sources · score 6.0 of 8
 
-Web terminals get sluggish at peak hours and on expiry, forcing cache clears.
+Positions and watchlists show contract names without a clear expiry date, and holiday or rule-driven expiry shifts aren't flagged where orders are placed. Review sites say Sahi users want clearer index option expiry dates.
 
-- **Traders ask for:** Stable performance when it matters most.
-- **Sahi today:** **Check in app.** Sahi publishes order latency; front-end performance on expiry isn't documented.
-- **When · who:** Expiry day · Scalper · Expiry day
+- **This pass:** Fifth pass: an Expiry Calendar shipped on 6 Nov (F&O tab, indices and commodities). It's a separate screen, so the expiry still isn't shown at the order or position.
+- **Traders ask for:** Show the exact expiry date and days left on every contract, and flag shifted expiries.
+- **Sahi today:** **Partly on Sahi.** Expiry Calendar (6 Nov 2026) under F&O > Indices > Expiry, for options, futures and commodities. Not shown at the order ticket. ([Sahi source](https://www.sahi.com/products/updates/trending-stocks-and-expiry-calendar-on-sahi))
+- **When · who:** Entry · All F&O · Expiry day
+- **Origin:** Reported by a Sahi user
 - **Evidence:**
-  - MadeForTrade (Dhan): [Super Order feedback: slow on expiry days](https://madefortrade.in/t/feedback-on-dhans-super-order-3-in-1-suggested-improvements/45933)
+  - Review site: [Know Your Brokerage: Sahi review (Jun 2026)](https://knowyourbrokerage.in/sahi/review)
+  - TradingQnA (Zerodha): [Show expiry date for position symbols (May 2026)](https://tradingqna.com/t/show-expiry-date-for-position-symbols/194193)
+  - Upstox Community: [Incorrect expiry shown for options](https://community.upstox.com/t/incorrect-expiry-shown-for-options/15513)
+  - TradingQnA (Zerodha): [Change in trading holiday and expiry date of contracts](https://tradingqna.com/t/change-in-trading-holiday-and-expiry-date-of-contracts-maturing-on-thursday-june-2023/148912)
+  - TradingQnA (Zerodha): [NSE expiry shift to Mondays withheld](https://tradingqna.com/t/nse-shifts-weekly-and-monthly-derivative-expiry-days-to-mondays-from-april-4-2025-withheld/179865)
+  - FYERS Community: [Notice: expiry date preponed for Sensex weekly contracts](https://fyers.in/notice-board/expiry-date-preponed-for-sensex-weekly-fo-contracts)
+  - Upstox Community: [Bank Nifty expiry changing from Thursday to Friday](https://community.upstox.com/t/banknifty-futures-and-options-expiry-changing-from-thursday-to-friday/378)
+  - Sahi docs: [Sahi update: Trending Stocks and Expiry Calendar (6 Nov 2026)](https://www.sahi.com/products/updates/trending-stocks-and-expiry-calendar-on-sahi)
+  - FYERS Community: [Sensex weekly expiry preponed for a holiday (Jan 2026)](https://fyers.in/notice-board/expiry-date-preponed-for-sensex-weekly-fo-contracts/)
+  - TradingQnA (Zerodha): [Last 2 CAS-linked expiries, back to normal from 8 Dec](https://tradingqna.com/t/last-2-cas-linked-expiries/199766)
+
+<a id="P179"></a>
+
+#### P179 · Stock options get blocked near expiry, and traders find out at order time
+
+**New** in the fifth pass · Partly on Sahi · Medium impact · 3 sources · score 6.0 of 8
+
+Brokers block fresh positions in current-month stock F&O in expiry week to avoid physical delivery, each from a different day. Sahi blocks them from the Friday before expiry and collects delivery margin from four days out. Traders learn this from a rejection or a negative balance.
+
+- **Traders ask for:** Mark blocked contracts in the chain and on the ticket before the trader picks them, with the date the block starts and the margin that will be collected.
+- **Sahi today:** **Partly on Sahi.** The policy is in the FAQ: no fresh current-month stock F&O from the Friday before expiry, and stepped delivery margin. It isn't shown at the strike. ([Sahi source](https://www.sahi.com/faq/margin-and-leverage/what-is-sahi-s-policy-regarding-the-physical-settlement))
+- **When · who:** Entry · All F&O · Expiry day
+- **Evidence:**
+  - TradingQnA (Zerodha): [Long stock options in expiry week](https://tradingqna.com/t/long-stock-options-in-expiry-week/72954)
+  - TradingQnA (Zerodha): [OTM options in expiry week](https://tradingqna.com/t/otm-options-in-expiry-week/90951)
+  - MadeForTrade (Dhan): [Risk update: physical delivery margin in stock options on expiry](https://madefortrade.in/t/risk-update-for-expiry-day-physical-delivery-margin-in-f-o-stock-options-segment/16383)
+  - Sahi docs: [Sahi FAQ: policy on physical settlement](https://www.sahi.com/faq/margin-and-leverage/what-is-sahi-s-policy-regarding-the-physical-settlement)
+  - Sahi docs: [Sahi FAQ: why is my fund balance negative?](https://www.sahi.com/faq/margin-and-leverage/my-fund-balance-is-showing-negative-what-could-be-the-reason)
 
 ### Practice
 
@@ -2988,10 +3338,11 @@ Web terminals get sluggish at peak hours and on expiry, forcing cache clears.
 
 #### P109 · No paper trading for derivatives on live data
 
-Partly on Sahi · High impact · 3 sources · score 7.0 of 8
+**Updated** in the fifth pass · Partly on Sahi · High impact · 6 sources · score 7.0 of 8
 
 New traders want to practise options with live prices before risking money.
 
+- **This pass:** Fifth pass: FYERS and Dhan users still ask for options paper trading on live data. Sahi's Trade API has no sandbox either.
 - **Traders ask for:** A paper-trading mode on live data.
 - **Sahi today:** **Partly on Sahi.** Practice Mode runs the scalper on delayed Sensex data (June 2025 update). ([Sahi source](https://x.com/Sahi_HQ/status/1937413384997109864))
 - **When · who:** Any time · All F&O · Practice
@@ -2999,15 +3350,19 @@ New traders want to practise options with live prices before risking money.
   - TradingQnA (Zerodha): [Paper trade derivatives before entering the market](https://tradingqna.com/t/can-zerodha-develop-a-platform-that-allows-users-to-paper-trade-derivatives-before-entering-the-market/14286)
   - TradingQnA (Zerodha): [Demo options trading?](https://tradingqna.com/t/demo-options-trading/169428)
   - FYERS Community: [Need a demo account to test strategies](https://fyers.in/community/t/need-demo-account-to-test-strategies/11394)
+  - FYERS Community: [Paper trading / demo trading request](https://fyers.in/community/t/paper-trading-demo-trading-virtual-money/11331)
+  - MadeForTrade (Dhan): [Paper trading is a major miss on Options Trader](https://madefortrade.in/t/paper-trading-feature-is-a-major-miss-under-dhan-option-trader-web-portal/5904)
+  - TradingQnA (Zerodha): [A beginner who doesn't want to paper trade for years (Nov 2026)](https://tradingqna.com/t/how-and-where-to-start-to-be-profit-booking-in-option-trading/199426)
 
 <a id="P110"></a>
 
 #### P110 · No market replay to practise intraday
 
-Not on Sahi · Medium impact · 3 sources · score 7.0 of 8
+**Updated** in the fifth pass · Not on Sahi · Medium impact · 4 sources · score 7.0 of 8
 
 Traders want to replay past sessions, especially expiry days, and practise entries and exits.
 
+- **This pass:** Fifth pass: FYERS' bar replay doesn't work on expired option charts; Upstox users want intraday replay.
 - **Traders ask for:** Intraday bar replay with simulated orders.
 - **Sahi today:** **Not on Sahi.** Not documented.
 - **Elsewhere:** Dhan market replay (Nov 2025); FYERS bar replay
@@ -3016,10 +3371,11 @@ Traders want to replay past sessions, especially expiry days, and practise entri
   - TradingQnA (Zerodha): [Bar replay feature](https://tradingqna.com/t/bar-replay-feature/100757)
   - Upstox Community: [Intraday bar replay on tv.upstox.com](https://community.upstox.com/t/need-intraday-bar-replay-features-on-tv-upstox-com/7625)
   - FYERS Community: [Bar replay request](https://fyers.in/community/feedback-feature-requests-it03436p/post/bar-replay-2UzfN0cMZG4qlmB)
+  - FYERS Community: [Bar replay on expired options is long pending](https://fyers.in/community/t/introducing-the-new-options-platform-on-fyers/12289/11)
 
 ### Reflection & AI
 
-7 problems, 7 not fully solved on Sahi.
+8 problems, 8 not fully solved on Sahi.
 
 <a id="P141"></a>
 
@@ -3038,6 +3394,43 @@ Traders feel slippage on every stop and market order but no screen shows trigger
   - TradingQnA (Zerodha): [Slippage after stop loss is preset](https://tradingqna.com/t/slippage-after-stoploss-is-preset/124161)
   - TradingQnA (Zerodha): [Handling slippages in options](https://tradingqna.com/t/handling-slippages-in-option/88634)
   - MadeForTrade (Dhan): [Slippage in market orders, SL and slow trailing SL](https://madefortrade.in/t/slippage-in-market-orders-sl-and-slow-execution-of-trailing-sl/11469)
+
+<a id="P111"></a>
+
+#### P111 · Journals get asked for, then go unused
+
+**Updated** in the fifth pass · Partly on Sahi · Medium impact · 3 sources · score 6.0 of 8
+
+Zerodha built a trading journal and removed it for extremely low usage; the trader asking for one was logging trades in a Google Sheet.
+
+- **This pass:** Fifth pass: Upstox's Trading Insights (18 Nov) breaks P&L down by holding period, days to expiry and moneyness, with what-if strikes and exits. Third-party journals still can't group multi-leg trades automatically.
+- **Fourth pass:** Fourth pass: the Discipline Score turns order data into a monthly habit review with no journaling, which answers most of this ask. The reason behind each trade is still missing (see P170).
+- **Traders ask for:** Reflection that takes almost no effort.
+- **Sahi today:** **Partly on Sahi.** Sahi's Discipline Score grades seven habits each month from the trader's own orders, with no logging, and Kyro explains it; Kyro's evening review and the P&L Calendar cover more. Nothing captures the trader's reason for a trade. ([Sahi source](https://www.sahi.com/faq/discipline-score/what-is-the-discipline-score))
+- **Elsewhere:** Upstox Trading Insights: P&L by holding period, days to expiry and moneyness, with what-if strikes and exit times
+- **When · who:** After close · All F&O · Reflection & AI
+- **Evidence:**
+  - TradingQnA (Zerodha): [Feature request: trading journal in Kite](https://tradingqna.com/t/feature-request-trading-journal-in-kite-platform/183717)
+  - Article: [Upstox Trading Insights](https://upstox.com/trading-insights)
+  - TradingQnA (Zerodha): [A trade journal for Indian F&O traders that imports from Zerodha?](https://tradingqna.com/t/is-there-a-good-trade-journal-app-for-indian-f-o-traders-that-imports-from-zerodha/193174)
+
+<a id="P183"></a>
+
+#### P183 · Kyro can't see what the trader holds right now
+
+**New** in the fifth pass · Partly on Sahi · Medium impact · 2 sources · score 5.0 of 8
+
+Sahi's FAQ lists what Kyro can't read: open positions, holdings, pending orders, funds, margin and live P&L. A trader who asks the assistant about the trade in front of them gets a refusal, while Kite's MCP connector reads positions and margins.
+
+- **Traders ask for:** Read-only access for Kyro to open positions, orders and margin, so answers fit the trader's live risk.
+- **Sahi today:** **Partly on Sahi.** Kyro reads closed trades, realised P&L, the Discipline Score, signals, alerts and watchlists. It can't read open positions, orders, funds or live P&L. ([Sahi source](https://www.sahi.com/faq/kyro/what-does-kyro-know-about-my-account))
+- **Elsewhere:** Kite MCP reads holdings, positions and margins
+- **When · who:** In trade · All F&O · Reflection & AI
+- **Origin:** From Sahi's own FAQ: a gap in a shipped feature, not a trader post
+- **Evidence:**
+  - Sahi docs: [Sahi FAQ: what does Kyro know about my account?](https://www.sahi.com/faq/kyro/what-does-kyro-know-about-my-account)
+  - TradingQnA (Zerodha): [Introducing Kite MCP: connect your Kite account to AI assistants](https://tradingqna.com/t/introducing-kite-mcp-connect-your-kite-account-to-ai-assistants/181830?page=7)
+  - Article: [FYERS MCP](https://fyers.in/mcp)
 
 <a id="P112"></a>
 
@@ -3069,21 +3462,6 @@ Brokers worry users trust AI output without question; traders want clarity and l
 - **Evidence:**
   - Article: [Inc42: when AI enters stock broking](https://inc42.com/features/when-ai-enters-stock-broking)
 
-<a id="P111"></a>
-
-#### P111 · Journals get asked for, then go unused
-
-**Updated** in the fourth pass · Partly on Sahi · Medium impact · 1 source · score 4.0 of 8
-
-Zerodha built a trading journal and removed it for extremely low usage; the trader asking for one was logging trades in a Google Sheet.
-
-- **This pass:** Fourth pass: the Discipline Score turns order data into a monthly habit review with no journaling, which answers most of this ask. The reason behind each trade is still missing (see P170).
-- **Traders ask for:** Reflection that takes almost no effort.
-- **Sahi today:** **Partly on Sahi.** Sahi's Discipline Score grades seven habits each month from the trader's own orders, with no logging, and Kyro explains it; Kyro's evening review and the P&L Calendar cover more. Nothing captures the trader's reason for a trade. ([Sahi source](https://www.sahi.com/faq/discipline-score/what-is-the-discipline-score))
-- **When · who:** After close · All F&O · Reflection & AI
-- **Evidence:**
-  - TradingQnA (Zerodha): [Feature request: trading journal in Kite](https://tradingqna.com/t/feature-request-trading-journal-in-kite-platform/183717)
-
 <a id="P114"></a>
 
 #### P114 · AI is spread across several surfaces
@@ -3106,7 +3484,7 @@ SAHI AI Analysis, Kyro, Pulse, Day Analysis and the AI indicators each answer di
 
 #### P173 · The Discipline Score can fall in a winning month, with no trade-level reason
 
-**New** in the fourth pass · Partly on Sahi · Medium impact · 0 sources · score 3.0 of 8
+Partly on Sahi · Medium impact · 0 sources · score 3.0 of 8
 
 The score grades process, not profit, so it can drop while P&L rises, and Sahi's FAQ answers that exact question. The month is rescored each morning, but the card shows habits for the month, not the trades that moved them.
 
@@ -3121,7 +3499,7 @@ The score grades process, not profit, so it can drop while P&L rises, and Sahi's
 
 #### P174 · Traders with fewer than 25 trades a month get no Discipline Score
 
-**New** in the fourth pass · Partly on Sahi · Medium impact · 0 sources · score 3.0 of 8
+Partly on Sahi · Medium impact · 0 sources · score 3.0 of 8
 
 The score needs 25 completed trades in a month and enough trades to measure 4 of its 7 habits. Part-time, positional and new traders, who are still forming habits, see 'Not enough trades'.
 
@@ -3135,16 +3513,17 @@ The score needs 25 completed trades in a month and enough trades to measure 4 of
 
 ### Workflow
 
-13 problems, 13 not fully solved on Sahi.
+13 problems, 12 not fully solved on Sahi.
 
 <a id="P121"></a>
 
 #### P121 · Frozen or delayed data looks live
 
-**Top pick** · Not on Sahi · High impact · 8 sources · score 8.0 of 8
+**Top pick** · **Updated** in the fifth pass · Not on Sahi · High impact · 9 sources · score 8.0 of 8
 
 When the feed stalls or the connection drops, charts and prices keep showing the last values with no warning, so traders act on stale numbers. A Sahi user on X said the web chart stopped moving while the app kept updating.
 
+- **This pass:** Fifth pass: Sahi's FAQ for charts that stop updating says to check the internet and reload, with no indicator in the app. A Google Play reviewer reports wrong or stale volume data.
 - **Third pass:** New evidence: two Dhan reports in Oct 2026 of charts lagging or stuck until refreshed.
 - **Traders ask for:** A visible live or stale indicator with the last tick time, and an alert when data or the connection stops.
 - **Sahi today:** **Not on Sahi.** No stale-data or disconnect indicator is documented. A competitor's 2026 comparison lists internet-disconnect alerts as missing on Sahi.
@@ -3160,6 +3539,8 @@ When the feed stalls or the connection drops, charts and prices keep showing the
   - Article: [OptionX vs Zerodha, Dhan, 915, Groww, Sahi (competitor comparison, 2026)](https://optionx.trade/blogs/optionx-vs-zerodha-dhan-915-groww-sahi-head-to-head-2026)
   - MadeForTrade (Dhan): [TradingView chart delayed even after logging in with Dhan (13 Oct 2026)](https://madefortrade.in/t/delay-in-tradingview-chart-even-after-logging-in-with-dhan/94758)
   - MadeForTrade (Dhan): [Dhan app chart keeps loading until a manual refresh (19 Oct 2026)](https://madefortrade.in/t/issues-with-dhan-charts-and-tradingview-integration/94903)
+  - Sahi docs: [Sahi FAQ: my chart or prices are not updating](https://www.sahi.com/faq/stock-scalper/my-chart-or-prices-are-not-updating)
+  - Sahi user: [Sahi Play review: volume data wrong or not updated](https://play.google.com/store/apps/details?id=com.aaritya.sahi_trade_app)
 
 <a id="P117"></a>
 
@@ -3176,24 +3557,6 @@ Favourite timeframes vanish on refresh, and the terminal can freeze or reload wi
   - FYERS Community: [Scalper terminal: settings reset, freezes and reloads](https://fyers.in/community/t/critical-bug-report-feature-requests-for-the-fyers-scalper-terminal/11474)
   - X (via Grok): [Dhan user: multi-chart glitches on app and web caused a loss](https://x.com/rajbecks23/status/2105234373754982867)
   - X (via Grok): [Dhan user: canvas colour resets after pop-out](https://x.com/BitsBytes2Algoz/status/2103240121109918046)
-
-<a id="P140"></a>
-
-#### P140 · No API or webhook to automate a setup
-
-Not on Sahi · Medium impact · 4 sources · score 7.0 of 8
-
-Traders who signal on TradingView or code simple rules want orders placed from a webhook or API, with the right strike chosen.
-
-- **Traders ask for:** Webhook orders from alerts, with strike selection, inside the broker's risk limits.
-- **Sahi today:** **Not on Sahi.** Review sites list no API trading as a Sahi limitation.
-- **Elsewhere:** Dhan webhooks; FYERS TradingView signals
-- **When · who:** Any time · Intraday · Workflow
-- **Evidence:**
-  - MadeForTrade (Dhan): [Introducing webhook alerts: orders from charts](https://madefortrade.in/t/introducing-webhook-alerts-direct-order-placements-on-charts-from-dhan/530)
-  - TradingQnA (Zerodha): [Zerodha free webhook with TradingView](https://tradingqna.com/t/zerodha-free-webhook-with-tradingview/176200)
-  - FYERS Community: [Turn TradingView signals into trades](https://fyers.in/community/t/turn-tradingview-signals-into-trades/24459)
-  - Article: [Chittorgarh: Sahi broker review (cons)](https://www.chittorgarh.com/stockbroker/Sahi/184/)
 
 <a id="P144"></a>
 
@@ -3214,6 +3577,28 @@ Traders get logged out during market hours and lose time to two-factor prompts r
   - TradingQnA (Zerodha): [Kite two-factor login](https://tradingqna.com/t/kite-two-factor-login/136767)
   - MadeForTrade (Dhan): [Switch account OTP issue](https://madefortrade.in/t/switch-account-otp-issue/59636)
 
+<a id="P140"></a>
+
+#### P140 · No API or webhook to automate a setup
+
+**Updated** in the fifth pass · Partly on Sahi · Medium impact · 5 sources · score 6.0 of 8
+
+Traders who signal on TradingView or code simple rules want orders placed from a webhook or API, with the right strike chosen.
+
+- **This pass:** Fifth pass: Sahi's Trade API is live: free for any account holder, static IP for orders, daily key approval, up to 10 orders a second. No sandbox, webhooks or TradingView connector, and orders above the freeze limit aren't split.
+- **Traders ask for:** Webhook orders from alerts, with strike selection, inside the broker's risk limits.
+- **Sahi today:** **Partly on Sahi.** Trade API: free, open to any account holder, static IP for order calls (SEBI retail algo rules from 1 Apr 2026), daily 2FA approval of the key. No sandbox, no webhooks, no TradingView or Excel connectors; freeze-limit orders aren't auto-split. ([Sahi source](https://www.sahi.com/faq/trade-api/what-is-the-sahi-trade-api-and-who-can-use-it))
+- **Elsewhere:** Dhan webhooks; FYERS TradingView signals
+- **When · who:** Any time · Intraday · Workflow
+- **Evidence:**
+  - MadeForTrade (Dhan): [Introducing webhook alerts: orders from charts](https://madefortrade.in/t/introducing-webhook-alerts-direct-order-placements-on-charts-from-dhan/530)
+  - TradingQnA (Zerodha): [Zerodha free webhook with TradingView](https://tradingqna.com/t/zerodha-free-webhook-with-tradingview/176200)
+  - FYERS Community: [Turn TradingView signals into trades](https://fyers.in/community/t/turn-tradingview-signals-into-trades/24459)
+  - Article: [Chittorgarh: Sahi broker review (cons)](https://www.chittorgarh.com/stockbroker/Sahi/184/)
+  - Sahi docs: [Sahi FAQ: what is the Sahi Trade API](https://www.sahi.com/faq/trade-api/what-is-the-sahi-trade-api-and-who-can-use-it)
+  - Sahi docs: [Sahi FAQ: is there a sandbox or paper trading? (Not yet)](https://www.sahi.com/faq/trade-api/is-there-a-sandbox-or-paper-trading)
+  - TradingQnA (Zerodha): [Static IP rules: no way to test an IP change without a live order](https://tradingqna.com/t/preparing-to-comply-with-sebis-retail-algo-rules-static-ip-ratelimits-order-types/192636)
+
 <a id="P137"></a>
 
 #### P137 · No chart screenshot or share
@@ -3230,6 +3615,27 @@ Traders want to save or share a chart image with time and position visible. Sahi
   - X (via Grok): [Sahi user: please add an option to save a chart snapshot](https://x.com/TradeMatricx/status/2108210053077680179)
   - X (via Grok): [Sahi user: chart snapshot request, again](https://x.com/TradeMatricx/status/2108497291686613305)
   - X (via Grok): [Sahi user: screenshot, time display and position on web charts](https://x.com/Veeresh9622/status/2107880377507606759)
+
+<a id="P161"></a>
+
+#### P161 · Landscape mode snaps back to portrait
+
+**Updated** in the fifth pass · Check in app · Low impact · 6 sources · score 5.5 of 8
+
+A Sahi App Store reviewer says the app keeps switching from landscape back to portrait. Dhan users ask for charts that rotate on their own with side panels they can hide, and a scalper wants to buy and sell in landscape without leaving the chart.
+
+- **This pass:** Fifth pass: an iPad user reports Sahi's chart snapping to portrait in landscape. Dhan and Zerodha users ask for tablet layouts and split view.
+- **Traders ask for:** A stable landscape chart with trade buttons and hideable panels.
+- **Sahi today:** **Check in app.** Reported by a Sahi user on the App Store. ([Sahi source](https://apps.apple.com/in/app/sahi/id6474591146?see-all=reviews&platform=iphone))
+- **When · who:** Any time · Scalper · Workflow
+- **Origin:** Reported by a Sahi user
+- **Evidence:**
+  - App Store: Sahi review: [App Store: landscape keeps switching to portrait](https://apps.apple.com/in/app/sahi/id6474591146?see-all=reviews&platform=iphone)
+  - MadeForTrade (Dhan): [Charts that rotate to landscape with hideable panels](https://madefortrade.in/t/tradingview-mobile-landscape-view/17656)
+  - MadeForTrade (Dhan): [Scalper wants buy and sell in landscape without leaving the chart](https://madefortrade.in/t/charts-on-dhan-mobile-app/1180)
+  - Sahi user: [Sahi iPad review: the chart shifts to portrait in landscape](https://apps.apple.com/in/app/sahi/id6474591146?see-all=reviews&platform=ipad)
+  - MadeForTrade (Dhan): [Optimised app for iPad needed](https://madefortrade.in/t/product-shipped-optimised-app-for-ipad-needed/6152)
+  - TradingQnA (Zerodha): [Split view of spot and option charts with orders on mobile](https://tradingqna.com/t/regarding-addition-of-split-view-option-or-two-screen-option-in-zerodha-mobile-application/192202)
 
 <a id="P143"></a>
 
@@ -3264,23 +3670,6 @@ Option contracts vanish from watchlists at expiry and have to be re-added each w
   - FYERS Community: [Auto-updating Nifty F&O list in watchlists](https://fyers.in/community/t/increase-watchlist-limits-add-auto-updating-nifty-f-o-list/11287)
   - TradingQnA (Zerodha): [Quick toggle to add the option chain to a watchlist](https://tradingqna.com/t/quick-toggle-to-add-option-chain-to-watchlist/146906)
   - TradingQnA (Zerodha): [Adding weekly Bank Nifty options to the market watch](https://tradingqna.com/t/how-to-add-weekly-banknity-options-in-kite-marketwatch/6318)
-
-<a id="P161"></a>
-
-#### P161 · Landscape mode snaps back to portrait
-
-Check in app · Low impact · 3 sources · score 5.5 of 8
-
-A Sahi App Store reviewer says the app keeps switching from landscape back to portrait. Dhan users ask for charts that rotate on their own with side panels they can hide, and a scalper wants to buy and sell in landscape without leaving the chart.
-
-- **Traders ask for:** A stable landscape chart with trade buttons and hideable panels.
-- **Sahi today:** **Check in app.** Reported by a Sahi user on the App Store. ([Sahi source](https://apps.apple.com/in/app/sahi/id6474591146?see-all=reviews&platform=iphone))
-- **When · who:** Any time · Scalper · Workflow
-- **Origin:** Reported by a Sahi user
-- **Evidence:**
-  - App Store: Sahi review: [App Store: landscape keeps switching to portrait](https://apps.apple.com/in/app/sahi/id6474591146?see-all=reviews&platform=iphone)
-  - MadeForTrade (Dhan): [Charts that rotate to landscape with hideable panels](https://madefortrade.in/t/tradingview-mobile-landscape-view/17656)
-  - MadeForTrade (Dhan): [Scalper wants buy and sell in landscape without leaving the chart](https://madefortrade.in/t/charts-on-dhan-mobile-app/1180)
 
 <a id="P116"></a>
 
@@ -3344,34 +3733,57 @@ Empty areas on mobile chart screens could show trading information.
 
 #### P119 · Market depth isn't reachable from the orders page
 
-Partly on Sahi · Low impact · 1 source · score 3.0 of 8
+**Updated** in the fifth pass · Solved on Sahi · Low impact · 1 source · score 2.0 of 8
 
 A reviewer wants depth and total buy/sell quantity next to orders.
 
+- **This pass:** Fifth pass: solved. A market depth icon now sits on the order panel in the full-screen chart and Scalper (13 Nov); tapping a price fills the limit.
 - **Traders ask for:** Depth one tap away from orders.
-- **Sahi today:** **Partly on Sahi.** Sahi has market depth in the right rail. (Sahi web screenshot)
+- **Sahi today:** **Solved on Sahi.** Market depth from the order panel in the full-screen chart, Scalper and the order form (13 Nov 2026). Tapping a price fills the limit price. ([Sahi source](https://www.sahi.com/products/updates/alerts-on-indicators-discipline-score-instant-withdrawal-and-market-depth-on-sahi))
 - **When · who:** Entry · Intraday · Workflow
 - **Evidence:**
   - Google Play: Dhan review: [Dhan review: depth not reachable from orders](https://play.google.com/store/apps/details?id=com.dhan.live&hl=en_US)
+  - Sahi docs: [Sahi update: market depth on the order panel (13 Nov 2026)](https://www.sahi.com/products/updates/alerts-on-indicators-discipline-score-instant-withdrawal-and-market-depth-on-sahi)
 
 ### Context & news
 
-1 problems, 1 not fully solved on Sahi.
+2 problems, 2 not fully solved on Sahi.
 
 <a id="P120"></a>
 
 #### P120 · Events and news sit outside the trading view
 
-Partly on Sahi · Medium impact · 2 sources · score 5.0 of 8
+**Updated** in the fifth pass · Partly on Sahi · Medium impact · 4 sources · score 6.0 of 8
 
 Traders ask for an upcoming events dashboard, news for their watchlist and event impact tracking.
 
+- **This pass:** Fifth pass: Kite Terminal and FYERS now have economic calendars; Dhan users ask for one. RBI and Budget days keep catching straddle buyers in IV crush.
 - **Traders ask for:** Event calendar and watchlist news inside the trading screen.
 - **Sahi today:** **Partly on Sahi.** Sahi has news, Buzzing Stocks and GIFT NIFTY; no event calendar on charts is documented. ([Sahi source](https://www.sahi.com/llms.txt))
+- **Elsewhere:** Kite Terminal economic calendar widget; FYERS economic calendar
 - **When · who:** Pre-market · All F&O · Context & news
 - **Evidence:**
   - FYERS Community: [Upcoming events and news dashboard; news for my watchlist (request list)](https://fyers.in/community/c/feedback-feature-requests/23?page=1)
   - FYERS Community: [On-chart corporate events](https://fyers.in/community/t/feature-request-add-combined-up-down-with-volume-rvol-and-on-chart-corporate-events/24445)
+  - Article: [FYERS economic calendar](https://insights.fyers.in/economic-calendar/)
+  - MadeForTrade (Dhan): [Economic calendar request](https://madefortrade.in/t/economic-calendar/6360)
+
+<a id="P186"></a>
+
+#### P186 · Trades come from tips no one can check
+
+**New** in the fifth pass · Partly on Sahi · Medium impact · 4 sources · score 6.0 of 8
+
+Many F&O trades start as a call on Telegram, YouTube or TV. SEBI found 65% of one unregistered finfluencer's students lost money within six months, and fake P&L screenshots are common. Nothing in the app tells a registered analyst's idea from a stranger's.
+
+- **Traders ask for:** Make the source of an idea visible: registered research labelled with its record, and an optional tag on the trader's own trades so tip-driven results can be reviewed.
+- **Sahi today:** **Partly on Sahi.** Sahi Research publishes free trade ideas from a SEBI-registered analyst. Tagging the source of a trader's own trades isn't documented. ([Sahi source](https://www.sahi.com/products/updates))
+- **When · who:** Entry · Option buyer · Context & news
+- **Evidence:**
+  - TradingQnA (Zerodha): [SEBI skins a notorious finfluencer](https://tradingqna.com/t/sebi-skins-a-notorious-finfluencer/189350)
+  - TradingQnA (Zerodha): [Fake P&L of live trading: finfluencer scam](https://tradingqna.com/t/fake-pnl-of-live-trading-finfluencers-scam/152081?page=5)
+  - TradingQnA (Zerodha): [BankNifty trading Telegram paid channel](https://tradingqna.com/t/banknifty-trading-telegram-paid-channel/164743)
+  - TradingQnA (Zerodha): [Your favourite TV tipster may be trading against you](https://tradingqna.com/t/your-favourite-tv-tipster-may-be-trading-against-you/183530)
 
 ## How to read a row
 
@@ -3385,9 +3797,9 @@ Traders ask for an upcoming events dashboard, news for their watchlist and event
 
 Out of 8. Impact (High 3, Medium 2, Low 1) plus the gap on Sahi (Not on Sahi 2, Check in app 1.5, Partly 1, Solved 0) plus evidence (1 per independent source, up to 3). It's a sorting aid, not a verdict.
 
-**Top picks** are the 19 I'd shortlist: high impact, clearly open on Sahi, and specific to how Sahi's traders work. P155 joined in the third pass; P065, P165 and P171 joined in the fourth.
+**Top picks** are the 20 I'd shortlist: high impact, clearly open on Sahi, and specific to how Sahi's traders work. P155 joined in the third pass; P065, P165 and P171 joined in the fourth; P175 and P178 joined in the fifth, and P001 left it once Sahi solved it.
 
-**New** marks problems added in the fourth pass (22 Nov 2026), which looked at trader discipline. **Updated** marks earlier rows that gained evidence or a new Sahi status in this pass; each row's *This pass* note says what changed. The live page's CSV export says which pass added each row.
+**New** marks problems added in the fifth pass (5 Dec 2026). **Updated** marks earlier rows that gained evidence or a new Sahi status in this pass; each row's *This pass* note says what changed. The live page's CSV export says which pass added each row.
 
 ## Method and limits
 
@@ -3395,9 +3807,10 @@ Out of 8. Impact (High 3, Medium 2, Low 1) plus the gap on Sahi (Not on Sahi 2, 
 - Second pass: Sahi's App Store and Google Play reviews, a review site, competitor changelogs (Dhan, FYERS, Upstox, Groww 915, Zerodha), regulatory news, more forum threads, and a Grok scan of X.
 - Third pass (7 Nov 2026): Sahi's blog and App Store release notes since 12 Oct, SEBI and NSE circulars from Oct and Nov 2026, competitor changelogs (Zerodha, FYERS, Dhan, Upstox), Sahi's App Store reviews, and forum threads from Oct and Nov 2026. No new scan of X.
 - Fourth pass (22 Nov 2026), on discipline: TradingQnA, MadeForTrade and FYERS Community threads on loss limits, kill switches, trade caps, size locks, cooldowns and self-exclusion; Sahi's Discipline Score and P&L Protect FAQs; and research on loss-chasing and holding losers. sahi.com couldn't be opened directly in this pass, so Sahi facts come from search excerpts of its FAQ and blog, and Kyro's signal names from a screenshot shared on X.
+- Fifth pass (5 Dec 2026): Sahi's product updates from 6 Nov to 3 Dec and 688 FAQ answers read directly from sahi.com; about 60 searches across TradingQnA, MadeForTrade, FYERS Community and Upstox Community on alerts, expiry and the closing auction, margins, outages, the ban period, corporate actions, tax, practice, tablets and AI; Sahi's App Store and Google Play reviews; and competitor releases from November. Forum pages couldn't be opened directly, so forum evidence comes from search excerpts and thread titles.
 - Rows marked Docs come from Sahi's own FAQ. They're gaps in a shipped feature, not trader complaints.
 - Sources marked "X (via Grok)" come from that scan. X blocks direct fetching, so those posts weren't opened to verify.
 - Reddit wasn't reachable through the search tool. Google Play shows three Sahi reviews per page.
-- Sahi status reflects Sahi's public docs and app release notes on 7 Nov 2026, and on 22 Nov 2026 for rows added or updated in the fourth pass. It isn't a live test.
+- Sahi status reflects Sahi's public docs and app release notes on 7 Nov 2026, on 22 Nov 2026 for rows added or updated in the fourth pass, and on 5 Dec 2026 for rows added or updated in the fifth. It isn't a live test.
 - Rows marked Observed come from a Sahi web screenshot. They're hypotheses to test, not complaints. P084's margin note comes from a Sahi mobile app screenshot.
 - Thread titles are paraphrased; open the links for the traders' own words.
