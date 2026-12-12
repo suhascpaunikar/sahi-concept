@@ -1,6 +1,6 @@
 # Sahi concepts
 
-Feature concepts for Sahi, each with a PRD and a clickable prototype: **Mirror** (mobile), **Payoff** (desktop Scalper, and now the mobile Option Scalper) and the **Quick Action Wheel** (mobile Option Scalper).
+Feature concepts for Sahi, each with a PRD and a clickable prototype: **Mirror** (mobile), **Payoff** (desktop Scalper, and now the mobile Option Scalper) and the **Quick Action Wheel** (mobile Option Scalper) and **Replay** (post-close trade review in Kyro chat).
 
 ## What's here
 
@@ -22,6 +22,7 @@ Feature concepts for Sahi, each with a PRD and a clickable prototype: **Mirror**
 | `docs/sahi-payoff-mobile-ux-research.md` | UX research note v1.1 on mobile Payoff: prototype measurements, other apps, a review of the concept, Payoff position by position, and 21 suggestions with before/after mock-ups (images in `docs/img/payoff-mobile-ux/`) |
 | `prototype/payoff-mobile/index.html` | Clickable phone prototype of the mobile Payoff PRD, built on the placement study's Option Scalper rebuild, with all six wheel placements. One self-contained file, no build step |
 | `prototype/payoff-mobile/src/` and `build.py` | Sources for the mobile Payoff prototype; `python3 prototype/payoff-mobile/build.py` rebuilds `index.html` with the desktop engine and data from `prototype/payoff/src/` |
+| `docs/sahi-replay-mobile-prd.md` | Replay (Mobile) PRD v1.0: after the close, Kyro replays up to 5 Option Scalper trades on the exact charts the trader saw, asks why (type, voice or draw), then reveals the result and summarises the trader's own reasons and habits. Reference screenshots in `docs/img/replay/` |
 
 ## Sahi Mirror: mobile concept
 
