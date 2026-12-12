@@ -16,6 +16,7 @@ Last reviewed: 12 Dec 2026 · Default branch: `claude/zealous-planck-09pa7l`
 | T-04 | Mirror (mobile) PRD v2.0 open items | PRD | Blocked | `docs/sahi-mirror-mobile-prd.md` §13: 24 items | Owners named in §13: sign-off, N7 targets, order-origin logging, event calendar source, Android notification category, tab position, compliance wording |
 | T-05 | Payoff (desktop) PRD v1.7 open items | PRD | Blocked | `docs/sahi-payoff-desktop-prd.md` §13: 45 items | Highest impact: compliance wording, pricing model (BR-08), IV range method (BR-09), square-off time 3:20 vs 3:15 (BR-04), staleness threshold, Windows desktop app |
 | T-06 | Payoff (mobile) PRD v1.0 open items | PRD | Blocked | `docs/sahi-payoff-mobile-prd.md` §13: 53 items | Highest impact: direct entry if the wheel ships later, reference phones, min OS versions, compliance wording |
+| T-08 | New concept (name to come) | Concept | In progress | New chat "Sahi Concept: new concept" (12 Dec) | That chat logs the name and scope here once Suhas describes it |
 | T-07 | Merged branches left on the remote | Housekeeping | Backlog | `claude/intelligent-davinci-nw3k07` (0 unmerged commits) | Delete once T-01 to T-03 are settled |
 
 ## Done
