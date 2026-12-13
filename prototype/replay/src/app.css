@@ -182,7 +182,9 @@ svg.i{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;st
 .tcard .th{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 2px 8px}
 .tcard .th b{font-size:13.5px;font-weight:500;letter-spacing:-.2px}
 .tcard .th span{font-size:12px;color:var(--tx2);text-align:right}
-.tchart{background:#000;border-radius:20px;padding:4px}
+.tchart{background:#000;border-radius:20px;overflow:hidden;height:470px}
+.pfr{width:100%;height:100%;border:0;display:block;background:#000}
+.fsc .pfr{flex:1;min-height:0;height:auto}
 .pc{position:relative;background:#171717;border-radius:16px;overflow:hidden;-webkit-user-select:none;user-select:none}
 .tchart .pc[data-w="n"]{height:216px}.tchart .pc[data-w="o"]{height:246px}
 .pc canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
