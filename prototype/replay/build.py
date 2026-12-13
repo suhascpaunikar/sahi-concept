@@ -11,6 +11,7 @@ SRC = os.path.join(D, 'src')
 DATA = os.path.join(D, '..', 'payoff', 'data')
 FONTS = os.path.join(D, '..', 'payoff-mobile', 'src', 'fonts')
 DAY = '2026-10-13'
+PREV_DAY = '2026-10-12'
 
 
 def rd(*p):
@@ -26,13 +27,16 @@ def prev_close(fname):
 
 
 def series(fname):
+    # the replayed day, plus the trading day before it at negative minutes, so the chart can be scrolled back
     out = []
     for r in csv.DictReader(open(os.path.join(DATA, fname), encoding='utf-8')):
-        if not r['datetime'].startswith(DAY):
+        d = r['datetime'][:10]
+        if d not in (PREV_DAY, DAY):
             continue
         hh, mm = int(r['datetime'][11:13]), int(r['datetime'][14:16])
-        m = (hh - 9) * 60 + mm - 15  # minutes since 9:15
-        if 0 <= m < 375:
+        raw = (hh - 9) * 60 + mm - 15  # minutes since 9:15 that day; rows after 15:29 are post-close
+        m = raw - (375 if d == PREV_DAY else 0)  # minutes since 9:15 on DAY
+        if 0 <= raw < 375:
             out.append([m, float(r['open']), float(r['high']), float(r['low']), float(r['close']), int(float(r['volume']))])
     return out
 
