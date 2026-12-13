@@ -165,8 +165,8 @@ class PaneChart {
   resetView(paneR) {
     // opens on the moment of the order: about 40 bars of history, then the hidden future
     const n = this.bars.length;
-    if (this.state === 'hidden') { const back = this.isN ? 38 : 44; this.ro = Math.round(back * .42); this.s = paneR / (back + this.ro); }
-    else { const from = Math.max(0, this.ei - 16); this.ro = 3; this.s = paneR / (n - from + 3); }
+    if (this.state === 'hidden') { const back = this.isN ? 52 : 56; this.ro = 5.94; this.s = paneR / (back + this.ro); }
+    else { const from = Math.max(0, this.ei - 24); this.ro = 5.94; this.s = paneR / (n - from + 5.94); }
     this.s = clamp(this.s, 2.2, 24);
   }
   draw() {
@@ -179,7 +179,7 @@ class PaneChart {
     const axisW = Math.round((ctx.measureText(last.c.toFixed(2)).width + 8.9) * 4) / 4;
     const paneR = W - axisW, pT = 52, pB = H - 24, PH = pB - pT;
     if (this.s == null) this.resetView(paneR);
-    const s = this.s; this.ro = clamp(this.ro, -(n - 4), state === 'hidden' ? Math.max(4, paneR / s * .6) : 14); const ro = this.ro;
+    const s = this.s; this.ro = clamp(this.ro, -(n - 4), state === 'hidden' ? Math.max(8, paneR / s * .5) : 20); const ro = this.ro;
     const xOf = (i) => paneR - (ro + (n - 1 - i)) * s;
     const i0 = Math.max(0, Math.floor(n - 1 - (paneR / s - ro)) - 1), i1 = Math.min(n - 1, Math.ceil(n - 1 + ro + 1));
     const tOfI = (fi) => { if (fi <= 0) return bars[0].t + fi * tf; if (fi >= n - 1) return last.t + (fi - n + 1) * tf; const i = Math.floor(fi); return bars[i].t + (fi - i) * (bars[i + 1].t - bars[i].t); };
@@ -200,15 +200,6 @@ class PaneChart {
     ctx.strokeStyle = 'rgba(255,255,255,.17)'; ctx.lineWidth = 1; ctx.setLineDash([2.2, 1.9]);
     for (let i = Math.max(1, i0); i <= i1; i++) if (bars[i].t >= 0 && bars[i - 1].t < 0) { const x = snap(xOf(i)) + half; ctx.beginPath(); ctx.moveTo(x, pT); ctx.lineTo(x, pB); ctx.stroke(); }
     ctx.setLineDash([]);
-    if (state === 'hidden') {
-      const hx = xOf(n - 1) + s * .5 + 1;
-      if (hx < paneR) {
-        ctx.fillStyle = 'rgba(255,255,255,.025)'; ctx.fillRect(hx, pT, paneR - hx, PH);
-        ctx.save(); ctx.beginPath(); ctx.rect(hx, pT, paneR - hx, PH); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.07)';
-        for (let x = hx - PH; x < paneR; x += 8) { ctx.beginPath(); ctx.moveTo(x, pB); ctx.lineTo(x + PH, pT); ctx.stroke(); } ctx.restore();
-        if (!isN && paneR - hx > 80) { ctx.fillStyle = '#bdbdbd'; ctx.font = '400 11.5px SahiSans, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const cx = (hx + paneR) / 2; ['Rest of the trade', 'shows after', 'you answer'].forEach((tx, j) => ctx.fillText(tx, cx, (pT + pB) / 2 - 14 + j * 14)); }
-      }
-    }
     // the trader's saved drawings
     ctx.lineWidth = 2; ctx.strokeStyle = BLUE;
     if (isN) {
@@ -235,7 +226,7 @@ class PaneChart {
         else T.slPath.forEach((q, j) => { const xa = j ? t2x(q[0]) : 0, xb = t2x(j + 1 < T.slPath.length ? T.slPath[j + 1][0] : T.exit), y = p2y(q[1]); if (j) ctx.lineTo(xa, y); else ctx.moveTo(xa, y); ctx.lineTo(xb, y); });
         ctx.stroke(); ctx.setLineDash([]);
         const t0 = `SL ${T.sl0}`; ctx.font = '600 10.5px SahiSans, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; const lw = ctx.measureText(t0).width, lx = 8, ly = p2y(T.sl0) - 11;
-        ctx.fillStyle = 'rgba(23,23,23,.9)'; ctx.fillRect(lx - 4, ly - 8.5, lw + 8, 17); ctx.fillStyle = SLC; ctx.fillText(t0, lx, ly);
+        if (ly > pT + 36 && ly < pB - 8) { ctx.fillStyle = 'rgba(23,23,23,.9)'; ctx.fillRect(lx - 4, ly - 8.5, lw + 8, 17); ctx.fillStyle = SLC; ctx.fillText(t0, lx, ly); }
         if (state !== 'hidden') T.slPath.slice(1).forEach((q, j) => { const x = t2x(q[0]), y = p2y(q[1]); ctx.fillStyle = SLC; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '600 9.5px SahiSans, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(j + 1), x, y + .5); });
       }
       execTag(ctx, t2x(T.entry), p2y(T.ep), 'B', T.ep, BLUE, true, paneR);
@@ -280,9 +271,9 @@ class PaneChart {
     const lv = $('[data-ema]', this.el); if (lv) lv.textContent = this.e[cr ? cr.i : n - 1].toFixed(2);
     const wm = $('.wm', this.el); if (wm) wm.style.top = (pB - 16 - 17.5) + 'px';
   }
-  zoomAt(x, ns, base) {
+  zoomAt(x, ns, base, noDraw) {
     const g = this.g; if (!g) return; const s0 = base ? base.s : this.s, ro0 = base ? base.ro : this.ro; ns = clamp(ns, 2.2, 24);
-    const fi = g.n - 1 - ((g.paneR - x) / s0 - ro0); this.s = ns; this.ro = (g.paneR - x) / ns - (g.n - 1 - fi); this.draw();
+    const fi = g.n - 1 - ((g.paneR - x) / s0 - ro0); this.s = ns; this.ro = (g.paneR - x) / ns - (g.n - 1 - fi); if (!noDraw) this.draw();
   }
   setCross(p, hover) { const g = this.g; if (!g) return; const fi = Math.round(g.n - 1 - ((g.paneR - clamp(p.x, 0, g.paneR)) / g.s - this.ro)); this.cross = { i: clamp(fi, 0, g.n - 1), y: clamp(p.y, g.pT + 1, g.pB - 1), hover: !!hover }; this.draw(); }
   bind() {
@@ -291,8 +282,11 @@ class PaneChart {
     const pen = () => this.opts.pen && this.opts.pen();
     cv.addEventListener('pointerdown', (e) => {
       const p = local(e); pts.set(e.pointerId, p);
-      if (pen()) { this.penStart(p, e); return; }
-      if (pts.size === 2) { clearTimeout(lpT); const [a, b] = [...pts.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: this.s, ro: this.ro, cx: (a.x + b.x) / 2 }; mode = 'pinch'; return; }
+      if (pts.size === 2) {
+        clearTimeout(lpT); if (this.penCur) { const l = this.opts.strokes(); l.splice(l.indexOf(this.penCur), 1); this.penCur = null; }
+        const [a, b] = [...pts.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: this.s, ro: this.ro, cx: (a.x + b.x) / 2 }; mode = 'pinch'; this.cross = null; return;
+      }
+      if (pen() && e.pointerType !== 'mouse' || pen() && e.button === 0) { this.penStart(p, e); return; }
       start = { x: p.x, y: p.y, ro: this.ro, t: performance.now() }; mode = 'press';
       if (e.pointerType === 'mouse') { try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } }
       else lpT = setTimeout(() => { if (mode === 'press') { mode = 'cross'; haptic(); this.setCross(p); } }, 300);
@@ -300,9 +294,9 @@ class PaneChart {
     cv.addEventListener('pointermove', (e) => {
       const p = local(e); if (pts.has(e.pointerId)) pts.set(e.pointerId, p);
       if (this.penCur) { this.penMove(p); return; }
-      if (mode === 'pinch' && pts.size === 2) { const [a, b] = [...pts.values()]; this.zoomAt(pinch0.cx, pinch0.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d, pinch0); return; }
+      if (mode === 'pinch' && pts.size === 2) { const [a, b] = [...pts.values()], mid = (a.x + b.x) / 2; this.zoomAt(pinch0.cx, pinch0.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d, pinch0, true); this.ro -= (mid - pinch0.cx) / this.s; this.draw(); return; }
       if (mode === 'press') { if (Math.abs(p.x - start.x) > 6) { clearTimeout(lpT); mode = 'pan'; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } } else if (Math.abs(p.y - start.y) > 8) { clearTimeout(lpT); mode = null; } }
-      if (mode === 'pan') { this.ro = start.ro + (p.x - start.x) / this.s; if (this.cross && this.cross.hover) this.cross = null; this.draw(); return; }
+      if (mode === 'pan') { this.ro = start.ro - (p.x - start.x) / this.s; if (this.cross && this.cross.hover) this.cross = null; this.draw(); return; }
       if (mode === 'cross') { this.setCross(p); return; }
       if (!mode && e.pointerType === 'mouse' && !e.buttons) this.setCross(p, true);
     });
@@ -500,7 +494,7 @@ const T_ = (id) => TRADES.find((t) => t.id === id);
 function cardHTML(T, state, withDraw) {
   return `<div class="tcard" data-card="${T.id}" data-state="${state}"><div class="th"><b>Trade ${T.id} of ${TRADES.length}</b><span>Buy ${T.lots} lots · ${OPT[T.k].short} · ${tm(T.entry)}</span></div>
     <div class="tchart">${chartHTML(T, 'n', state)}<div class="divider" aria-hidden="true"><i></i></div>${chartHTML(T, 'o', state)}</div>
-    <div class="tfoot"><span>Your charts at ${tm(T.entry, T.sec)}${S.drafts[T.id] && S.drafts[T.id].length && state === 'hidden' ? ' · <span class="tag">Draft drawing</span>' : ''}</span><span class="tfa">${withDraw ? `<button data-draw="${T.id}">${ic('pencil', 14, 1.9)}Draw</button>` : ''}<button class="ic" data-open="${T.id}" aria-label="Open full screen">${ic('expand', 16)}</button></span></div></div>`;
+    <div class="tfoot"><span>Your charts at ${tm(T.entry, T.sec)}${state === 'hidden' ? (S.drafts[T.id] && S.drafts[T.id].length ? ' · <span class="tag">Draft drawing</span>' : ' · rest hidden till you answer') : ''}</span><span class="tfa">${withDraw ? `<button data-draw="${T.id}">${ic('pencil', 14, 1.9)}Draw</button>` : ''}<button class="ic" data-open="${T.id}" aria-label="Open full screen">${ic('expand', 16)}</button></span></div></div>`;
 }
 function cardLabel(T, state, w) {
   if (w === 'n') return `Nifty 50, ${T.nifty.tf}-minute chart with EMA ${T.nifty.ema}${T.nifty.h.length ? ', your lines at ' + T.nifty.h.map((x) => x.p).join(' and ') : ''}${T.nifty.t.length ? ', your trendline' : ''}, up to ${tm(state === 'hidden' ? T.entry : T.exit)}.`;
@@ -677,7 +671,7 @@ function openFull(tid, state, pencil) {
   const qOpen = !!chat && !chat._ro && S.cur === tid - 1 && ((state === 'hidden' && S.step === 'entry') || (state === 'revealed' && (S.step === 'sl' || S.step === 'exit')));
   const strokes = (qOpen && state === 'hidden' ? (S.drafts[tid] || []) : strokesFor(tid)).slice();
   let pen = !!(pencil && qOpen), col = '#e42a99';
-  const hint = () => pen ? 'Draw with one finger on what you saw' : 'Drag to scroll back · pinch to zoom · hold for the crosshair';
+  const hint = () => pen ? 'One finger draws · two fingers move and zoom' : 'Drag to scroll back · pinch to zoom · hold for the crosshair';
   const el = h(`<section class="fs" aria-label="Full-screen chart"><div class="navh"><button id="fsx" aria-label="Close">${ic('x', 20, 2)}</button><b>Trade ${tid} · ${tm(T.entry)}</b>${qOpen ? '<div class="act"><button id="fsu">Undo</button><button id="fsc">Clear</button></div>' : ''}</div>
     <div class="fsc">${chartHTML(T, 'n', state)}<div class="divider" aria-hidden="true"><i></i></div>${chartHTML(T, 'o', state)}
     <div class="fsnote" id="fsnote">${hint()}</div>
@@ -708,7 +702,7 @@ function openFull(tid, state, pencil) {
   };
 }
 function snapshot(cvs) { const w = 360; const hs = cvs.map((c) => Math.round(c.height / c.width * w)); const t = document.createElement('canvas'); t.width = w; t.height = hs[0] + hs[1] + 6; const x = t.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, w, t.height); x.drawImage(cvs[0], 0, 0, w, hs[0]); x.drawImage(cvs[1], 0, hs[0] + 6, w, hs[1]); return t.toDataURL('image/jpeg', 0.72); }
-function renderDraftTags() { if (!chat) return; $$('.tcard[data-state="hidden"]', chat).forEach((c) => { const id = +c.dataset.card; $('.tfoot > span', c).innerHTML = `Your charts at ${tm(T_(id).entry, T_(id).sec)}${S.drafts[id] && S.drafts[id].length ? ' · <span class="tag">Draft drawing</span>' : ''}`; }); }
+function renderDraftTags() { if (!chat) return; $$('.tcard[data-state="hidden"]', chat).forEach((c) => { const id = +c.dataset.card; $('.tfoot > span', c).innerHTML = `Your charts at ${tm(T_(id).entry, T_(id).sec)}${S.drafts[id] && S.drafts[id].length ? ' · <span class="tag">Draft drawing</span>' : ' · rest hidden till you answer'}`; }); }
 
 /* ---------- 10. sheets ---------- */
 function sheet(html, onclose) {
