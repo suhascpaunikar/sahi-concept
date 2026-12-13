@@ -1,6 +1,6 @@
 # Sahi concepts
 
-Feature concepts for Sahi, each with a PRD and a clickable prototype: **Mirror** (mobile), **Payoff** (desktop Scalper, and now the mobile Option Scalper) and the **Quick Action Wheel** (mobile Option Scalper).
+Feature concepts for Sahi, each with a PRD and a clickable prototype: **Mirror** (mobile), **Payoff** (desktop Scalper, and now the mobile Option Scalper) and the **Quick Action Wheel** (mobile Option Scalper) and **Replay** (post-close trade review in Kyro chat).
 
 ## What's here
 
@@ -22,6 +22,9 @@ Feature concepts for Sahi, each with a PRD and a clickable prototype: **Mirror**
 | `docs/sahi-payoff-mobile-ux-research.md` | UX research note v1.1 on mobile Payoff: prototype measurements, other apps, a review of the concept, Payoff position by position, and 21 suggestions with before/after mock-ups (images in `docs/img/payoff-mobile-ux/`) |
 | `prototype/payoff-mobile/index.html` | Clickable phone prototype of the mobile Payoff PRD, built on the placement study's Option Scalper rebuild, with all six wheel placements. One self-contained file, no build step |
 | `prototype/payoff-mobile/src/` and `build.py` | Sources for the mobile Payoff prototype; `python3 prototype/payoff-mobile/build.py` rebuilds `index.html` with the desktop engine and data from `prototype/payoff/src/` |
+| `docs/sahi-replay-mobile-prd.md` | Replay (Mobile) PRD v1.1: after the close, Kyro replays up to 5 Option Scalper trades on the exact charts the trader saw, asks why (type, voice or draw), then reveals the result and summarises the trader's own reasons and habits. Reference screenshots in `docs/img/replay/` |
+| `prototype/replay/index.html` | Clickable phone prototype of the Replay PRD: Kyro chat after the close, 5 Option Scalper trades on real Kite prices for Tue 13 Oct 2026, answers by typing, voice or drawing, Kyro's read, daily summary and Your patterns. One self-contained file, no build step to open it |
+| `prototype/replay/src/` and `build.py` | Sources for the Replay prototype; `python3 prototype/replay/build.py` rebuilds `index.html` from the Kite CSVs in `prototype/payoff/data/`, the SAHI Sans fonts and the built payoff prototype (`prototype/payoff-mobile/index.html`), which every Replay chart embeds through `src/payoff-embed.js`. Rebuild payoff first if it changes |
 
 ## Sahi Mirror: mobile concept
 
@@ -242,3 +245,25 @@ Open `prototype/quick-wheel-placements/index.html`. The Sahi screens are rebuilt
 - **Timed tasks** run eight tasks in random order and record time, wrong actions, cancels and fallbacks per placement, exportable as JSON.
 - **On a real Android phone,** a slide that starts within a finger's width of the right edge can trigger Back. That is the conflict the PRD's PL-07 describes, so hold a little in from the edge.
 
+
+## Sahi Replay: mobile concept
+
+Replay is a post-close trade review inside Kyro chat. After 3:30 pm, Kyro replays up to 5 of the day's Option Scalper trades on the exact charts the trader saw at entry (their timeframe, indicators and drawings), asks why they took each one with the result hidden, then reveals how it went and says what went right and wrong. The trader answers by typing, speaking (Hindi, English or Hinglish) or drawing on the chart. Over days, **Your patterns** shows which of the trader's own reasons and habits make or lose money, and it can be opened any time, including market hours, for past days. Kyro already tells traders *what* happened; Replay gives it the *why*.
+
+### Run the Replay prototype
+
+Open `prototype/replay/index.html` in a browser. On a desktop you get a phone frame with a demo rail on the left; on a phone the app fills the screen and the rail sits behind the **Demo** tab.
+
+- Tap **Replay today's trades** in Kyro's empty state, then **Start**.
+- Answer each "why" by typing, by the mic (tap to record, or hold and release to send), or by **Draw**, which opens the full-screen chart with a pencil. Turn the pencil off there to drag, pinch and use the crosshair; the expand button opens it without drawing. Voice really records if the browser allows it; the transcript is a sample Hinglish answer for that trade.
+- After each answer Kyro shows **Kyro heard** (tap **Edit** to correct it), reveals the trade with entry, every SL move and exit marked, and gives **What went right / What went wrong**. Then it asks about SL moves and the exit.
+- After trade 5, the summary shows your reasons, what went right and wrong today, your habits, and one line from your history. **See your patterns** opens S5.
+- Kyro's ⋮ menu opens Replay history, Your patterns and Replay settings (with Delete all).
+
+The demo rail changes the phone clock (before the open, market hours, after the close, Replay closed next morning, market hours next day), sends the Replay ready push (blocked during market hours), answers the open question for you, jumps to the summary, simulates the mic, and shows analytics events as they fire.
+
+The Kyro screens match the Kyro app: sizes, colours and states are measured from Kyro screenshots on the same 412 × 915 frame as the payoff prototype, including the working state (status line, divider, shimmer bars, stop button and dimmed header icons), answers with headings, bullets, tables, note, action chips and the feedback row, and the scroll-to-latest button. Every chart in Replay is the payoff prototype itself, not a copy: `build.py` embeds the built `prototype/payoff-mobile/index.html` in each trade card and in the full-screen view, and a small adapter (`src/payoff-embed.js`) sets it up for that trade. So the look, the data back to Tue 29 Sep and every gesture are payoff's own: drag right for earlier candles and earlier days, pinch to zoom, hold for the crosshair, and use the timeframe pill and chart menu. The adapter sets the clock to the order's minute, the contract (CE or PE), each chart's timeframe, EMA and the trader's saved lines, and turns off payoff's top pills, Payoff button, tips and live ticking. It draws the entry and exit lines, the SL line with numbered moves, and the B and S tags through payoff's own drawing hook, and runs the pencil. A swipe up or down on a card scrolls the chat; once a trade is revealed, the chart opens zoomed out enough to show the whole trade. Before the trader answers, nothing after the entry minute exists to scroll to. Nifty 50 and the NIFTY 19 Oct 22500 CE and PE run on real 1-minute Kite data for Tue 13 Oct 2026. The five trades, their SL moves, the answers, the voice transcripts and the nine earlier days in Your patterns are sample data. Fills use the real prices: an SL exit happens at the first minute whose low reaches the SL.
+
+### Replay surfaces covered
+
+KY-S1 Kyro empty state with the Replay and Your patterns starters · S1 Replay chat · C1 Intro · C2 Entry question · C3 Reveal with Kyro's read · C4 SL question · C5 Exit question · C6 Daily summary · C7 Nothing to replay · S2 Full-screen chart with pencil · S3 Replay history · S4 Replay settings · S5 Your patterns · B1 Voice recorder · B2 Edit what Kyro heard · B3 Summary feedback · B4 Microphone permission · M1 Delete all · N1 Replay ready push · N2 Offline banner · N3 Toasts.
