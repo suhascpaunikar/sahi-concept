@@ -17,6 +17,14 @@ def rd(*p):
     return open(os.path.join(*p), encoding='utf-8').read()
 
 
+def prev_close(fname):
+    last = None
+    for r in csv.DictReader(open(os.path.join(DATA, fname), encoding='utf-8')):
+        if r['datetime'][:10] < DAY:
+            last = float(r['close'])
+    return last
+
+
 def series(fname):
     out = []
     for r in csv.DictReader(open(os.path.join(DATA, fname), encoding='utf-8')):
@@ -35,6 +43,7 @@ data = {
     'NIFTY': series('nifty50_1min.csv'),
     'CE': series('nifty_26O1922500CE_1min.csv'),
     'PE': series('nifty_26O1922500PE_1min.csv'),
+    'prev': {'NIFTY': prev_close('nifty50_1min.csv'), 'CE': prev_close('nifty_26O1922500CE_1min.csv'), 'PE': prev_close('nifty_26O1922500PE_1min.csv')},
 }
 faces = []
 for w, f in [(400, 'sahisans-Regular'), (500, 'sahisans-Medium'), (600, 'sahisans-SemiBold'), (700, 'sahisans-Bold')]:

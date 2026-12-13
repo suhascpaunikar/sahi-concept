@@ -1,52 +1,61 @@
 'use strict';
 /* Sahi Replay prototype. Real Kite 1-minute data for Tue 13 Oct 2026 is in MKT (injected by build.py).
-   Trades, answers, voice transcripts and past days are sample data. Sections:
-   1 utils · 2 market data · 3 trades · 4 chart · 5 state · 6 screens · 7 Kyro empty · 8 Replay chat
-   9 full-screen chart · 10 sheets · 11 summary, patterns, history, settings · 12 demo rail · 13 boot */
+   Trades, answers, voice transcripts and past days are sample data.
+   Visual language: Kyro's chat (measured from the Kyro screenshots) and the chart style of the payoff
+   prototype (prototype/payoff-mobile/src/30_chart.js). Reference frame 412 x 915.
+   Sections: 1 utils · 2 market data · 3 trades · 4 chart · 5 state · 6 screens · 7 Kyro empty
+   8 Replay chat · 9 full-screen chart · 10 sheets · 11 summary, patterns, history, settings · 12 demo rail · 13 boot */
 
 /* ---------- 1. utils ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, RM ? Math.min(ms, 120) : ms));
 const inr = (v, sign = true) => { const a = Math.round(Math.abs(v)).toLocaleString('en-IN'); return (sign ? (v < 0 ? '−' : '+') : (v < 0 ? '−' : '')) + '₹' + a; };
 const px = (v) => '₹' + v.toFixed(2).replace(/\.00$/, '');
 const tm = (m, sec) => { const t = 9 * 60 + 15 + Math.floor(m); let hh = Math.floor(t / 60), mm = t % 60; const ap = hh >= 12 ? 'pm' : 'am'; if (hh > 12) hh -= 12; return hh + ':' + String(mm).padStart(2, '0') + (sec ? ':' + sec : '') + ' ' + ap; };
+const hm24 = (m) => { const t = 9 * 60 + 15 + Math.round(m); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
 const M = (hhmm) => { const [a, b] = hhmm.split(':').map(Number); return a * 60 + b - 555; };
 const dur = (mins) => mins < 60 ? Math.round(mins) + ' min' : Math.floor(mins / 60) + ' h ' + Math.round(mins % 60) + ' min';
-const ICON = {
-  dots: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg>',
-  hand: '<svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-.5V6.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.6a6 6 0 0 1-4.9-2.6L3.2 15a1.6 1.6 0 0 1 2.5-2L9 16"/></svg>',
-  newchat: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 4.5 16.8L21 21l-1.2-4.4A9 9 0 0 0 12 3z"/><path d="M12 8v8M8 12h8"/></svg>',
-  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
-  arrow: '<svg viewBox="0 0 24 24"><path d="M7 7h8a4 4 0 0 1 0 8H5m0 0l3-3m-3 3l3 3"/></svg>',
-  list: '<svg viewBox="0 0 24 24"><path d="M5 5v9a3 3 0 0 0 3 3h3m-3 0l3-3m-3 3l3 3M14 7h6M14 12h6M14 17h6"/></svg>',
-  bars: '<svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>',
-  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
-  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
-  send: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
-  pencil: '<svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>',
-  expand: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
-  undo: '<svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -6)"/></svg>',
-  up: '<svg viewBox="0 0 24 24"><path d="M7 10h3V4h4v6h3l-5 0zM5 21h14l-1-8H9l-2-3H6z"/></svg>',
-  thumbup: '<svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>',
-  thumbdn: '<svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>',
-  play: '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>',
-  hand2: '<svg viewBox="0 0 24 24"><path d="M5 12h4l2-4 3 8 2-4h3"/></svg>',
+// Lucide paths (ISC), as the payoff prototype uses
+const PATH = {
+  dots: '<circle cx="12" cy="5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="19" r="1.1" fill="currentColor"/>',
+  pointer: '<path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+  msgplus: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  back: '<path d="m15 18-6-6 6-6"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+  up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  expand: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
+  tup: '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
+  tdn: '<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>',
+  chevR: '<path d="m9 18 6-6-6-6"/>',
+  chevsDown: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
+  ext: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  play: '<path d="M6 4l14 8-14 8z" fill="currentColor" stroke="none"/>',
+  reply: '<path d="M16 5H8.5a4.5 4.5 0 0 0 0 9H20"/><path d="m17 11 3 3-3 3"/>',
+  list: '<path d="M4.5 3v10.5a3 3 0 0 0 3 3h4"/><path d="m9.5 13.5 3 3-3 3"/><path d="M15.5 7.5h5.5M15.5 12.5h5.5M15.5 17.5h5.5"/>',
+  bars: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  chev: '<path d="M3.3 4.5 6 1.1l2.7 3.4"/><path d="M3.3 7.5 6 10.9l2.7-3.4"/>',
+  tfmenu: '<path d="M.6 .6h11.4"/><path d="M.6 4.1h11.4"/><path d="M.6 7.6h5.8"/><path d="m8 6.5 2.1 2 2.1-2"/>',
 };
-const LOGO = '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g fill="#e8338a"><path d="M16 2l1.6 9.2L16 14l-1.6-2.8z"/><path d="M16 30l-1.6-9.2L16 18l1.6 2.8z"/><path d="M2 16l9.2-1.6L14 16l-2.8 1.6z"/><path d="M30 16l-9.2 1.6L18 16l2.8-1.6z"/><circle cx="7.5" cy="8" r="1.6"/><circle cx="24.5" cy="24" r="1.6"/><circle cx="25" cy="7.5" r="1"/><circle cx="7" cy="24.5" r="1"/></g></svg>';
-const AV = LOGO.replace('class="logo"', 'class="av"');
+const ic = (name, size, sw = 1.75, vb = 24) => `<svg class="i" width="${size}" height="${size}" viewBox="0 0 ${vb} ${vb}" stroke-width="${sw}" aria-hidden="true">${PATH[name]}</svg>`;
+const LOGO = '<svg class="logo" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="#e42a99" stroke-linecap="round" stroke-width="2.6"><path d="M10 1.6v5M10 13.4v5M1.6 10h5M13.4 10h5"/><path d="M7.4 8.6 8.6 7.4M11.4 7.4l1.2 1.2M12.6 11.4l-1.2 1.2M8.6 12.6 7.4 11.4" stroke-width="2"/></svg>';
 let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 function say(msg) { $('#sr').textContent = msg; }
-function log(ev, extra) { const line = ev + (extra ? ' ' + JSON.stringify(extra) : ''); const el = $('#evlog'); if (el) { el.textContent = line + '\n' + el.textContent; } }
+function log(ev, extra) { const line = ev + (extra ? ' ' + JSON.stringify(extra) : ''); const el = $('#evlog'); if (el) el.textContent = line + '\n' + el.textContent; }
 function haptic() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* not supported */ } }
+const nowLabel = () => { const c = C(); const t = 9 * 60 + 15 + c.min; let hh = Math.floor(t / 60), mm = t % 60; const ap = hh >= 12 ? 'PM' : 'AM'; if (hh > 12) hh -= 12; return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ' ' + ap; };
 
 /* ---------- 2. market data ---------- */
 const SER = { N: MKT.NIFTY, CE: MKT.CE, PE: MKT.PE };
+const PREV = { N: MKT.prev.NIFTY, CE: MKT.prev.CE, PE: MKT.prev.PE };
 const byMin = {};
 for (const k in SER) { byMin[k] = {}; for (const r of SER[k]) byMin[k][r[0]] = r; }
 const at = (k, m) => { for (let i = m; i >= 0; i--) if (byMin[k][i]) return byMin[k][i]; return SER[k][0]; };
@@ -60,24 +69,24 @@ function agg(k, tf, upto) {
   }
   return out;
 }
-function ema(cs, n) { const k = 2 / (n + 1); let e = null; return cs.map((c) => (e = e === null ? c.c : c.c * k + e * (1 - k))); }
+function emaArr(cs, n) { const k = 2 / (n + 1); let e = null; return cs.map((c) => (e = e === null ? c.c : c.c * k + e * (1 - k))); }
 
 /* ---------- 3. trades (sample orders on real prices) ---------- */
 const LOT = 65;
-const OPT = { CE: 'NIFTY 19 OCT 22500 CE', PE: 'NIFTY 19 OCT 22500 PE' };
+const OPT = { CE: { sym: '19 Oct 22500', ty: 'Call', short: '22500 CE' }, PE: { sym: '19 Oct 22500', ty: 'Put', short: '22500 PE' } };
 const TRADES = [
   { id: 1, k: 'CE', lots: 2, entry: M('09:27'), sec: '14', sl0: 165, moves: [], exitAt: M('09:49'),
-    nifty: { tf: 1, ema: 20, h: [{ p: 22450, label: 'Opening range high' }], t: [] }, opt: { tf: 1, ema: 9 } },
+    nifty: { tf: 1, ema: 20, h: [{ p: 22450 }], t: [] }, opt: { tf: 1, ema: 9 } },
   { id: 2, k: 'CE', lots: 2, entry: M('10:20'), sec: '41', sl0: 212, moves: [[M('10:27'), 205], [M('10:32'), 198], [M('10:37'), 182]], exitAt: M('11:12'),
-    nifty: { tf: 3, ema: 20, h: [{ p: 22540, label: 'Support' }], t: [] }, opt: { tf: 1, ema: 9 } },
+    nifty: { tf: 3, ema: 20, h: [{ p: 22540 }], t: [] }, opt: { tf: 1, ema: 9 } },
   { id: 3, k: 'PE', lots: 4, entry: null, sec: '05', sl0: 127, moves: [], exitAt: M('11:45'),
     nifty: { tf: 3, ema: 20, h: [], t: [{ t1: M('10:03'), p1: 22578, t2: M('10:57'), p2: 22516 }] }, opt: { tf: 1, ema: 9 } },
   { id: 4, k: 'CE', lots: 2, entry: M('13:27'), sec: '52', sl0: null, moves: [], exitAt: M('14:07'),
-    nifty: { tf: 5, ema: 20, h: [{ p: 22560, label: 'Range top' }], t: [] }, opt: { tf: 1, ema: 20 } },
+    nifty: { tf: 5, ema: 20, h: [{ p: 22560 }], t: [] }, opt: { tf: 1, ema: 20 } },
   { id: 5, k: 'CE', lots: 3, entry: M('14:27'), sec: '09', sl0: 222, moves: [[M('14:36'), 255], [M('14:46'), 280]], exitAt: M('14:56'),
-    nifty: { tf: 5, ema: 20, h: [{ p: 22560, label: 'Range top' }, { p: 22480, label: 'Range low' }], t: [] }, opt: { tf: 1, ema: 9 } },
+    nifty: { tf: 5, ema: 20, h: [{ p: 22560 }, { p: 22480 }], t: [] }, opt: { tf: 1, ema: 9 } },
 ];
-// fills: entry at the entry minute's close; SL exits at the SL price in the first minute whose low reaches it.
+// fills: entry at the entry minute's close; SL exits at the SL price in the first minute whose low reaches it
 function settle(T, prev) {
   if (T.entry === null) T.entry = prev.exit + 3; // trade 3: three minutes after trade 2's exit
   T.ep = at(T.k, T.entry)[4];
@@ -92,10 +101,9 @@ function settle(T, prev) {
   T.pnl = T.gross - T.charges; T.held = T.exit - T.entry;
   T.movesAway = T.moves.filter((mv, i) => mv[1] < (i ? T.moves[i - 1][1] : T.sl0)).length;
   T.movesUp = T.moves.length - T.movesAway;
-  T.slBroken = T.sl0 === null || T.movesAway > 0;
 }
 TRADES.forEach((T, i) => settle(T, TRADES[i - 1]));
-// simulated speech-to-text: what each trader "said" in this sample
+// simulated speech-to-text: what the trader "said" in this sample
 const VOICE = {
   1: { entry: 'Nifty ne opening range ka high tod diya tha, 22,450 ke upar close aaya aur call mein volume badh raha tha', exit: 'Target 225 ke paas rakha tha, wahan profit book kar liya' },
   2: { entry: 'Nifty 22,540 support pe aa gaya tha, laga bounce aayega, EMA ke paas bhi tha', sl: 'Loss mein tha toh socha thoda space de deta hoon, wapas aa jayega', exit: 'SL hit ho gaya, bahut der ho chuki thi' },
@@ -104,153 +112,159 @@ const VOICE = {
   5: { entry: 'Teen ghante ki range 22,560 pe toot rahi thi, breakout pe entry li', sl: 'Profit mein tha toh SL trail karta gaya', exit: 'Bahut chal chuka tha, 3 baje se pehle profit lock kiya' },
 };
 const TAGS = [
-  ['trend', /trend|breakout|break|\btod|toot|range|opening (range|high)|high (toota|tod|break)/i, 'Breakout'],
-  ['support', /support|bounce|level|22,?5[0-9]0/i, 'Support bounce'],
-  ['niftyfall', /nifty.*(gir|fall|down|neeche)|(gir|fall).*nifty/i, 'Nifty falling'],
-  ['volume', /volume|vol\b/i, 'Volume'],
-  ['ema', /ema|pullback|moving average/i, 'EMA pullback'],
-  ['gut', /gut|feel|laga|felt|andaza/i, 'Gut feeling'],
-  ['recover', /loss cover|recover|cover karna|wapas laana/i, 'Recover a loss'],
-  ['news', /news|result|rbi/i, 'News'],
+  ['trend', /trend|breakout|break|\btod|toot|range|opening (range|high)|high (toota|tod|break)/i],
+  ['support', /support|bounce|level|22,?5[0-9]0/i],
+  ['niftyfall', /nifty.*(gir|fall|down|neeche)|(gir|fall).*nifty/i],
+  ['volume', /volume|vol\b/i],
+  ['ema', /ema|pullback|moving average/i],
+  ['gut', /gut|feel|laga|felt|andaza/i],
+  ['recover', /loss cover|recover|cover karna|wapas laana/i],
+  ['news', /news|result|rbi/i],
 ];
+// tags in the order the trader said them
 function tagsOf(text) { return TAGS.map((t) => { const m = (text || '').match(t[1]); return m ? [t[0], m.index] : null; }).filter(Boolean).sort((a, b) => a[1] - b[1]).map((x) => x[0]); }
 function clauses(text) {
   return (text || '').split(/,|\.|;| aur | and | but | kyunki | because | toh /i).map((s) => s.trim()).filter((s) => s.length > 3)
     .slice(0, 3).map((s) => s.split(/\s+/).slice(0, 6).join(' '));
 }
 
-/* ---------- 4. chart ---------- */
-const COL = { up: '#22b07d', dn: '#f0524f', grid: '#232328', ax: '#7b7b84', ema: '#f3b13c', ema2: '#7aa7ff', draw: '#9ad1ff', sl: '#f3b13c', entry: '#3d8bff', exit: '#e8338a' };
-function paneCfg(T, which, state) {
+/* ---------- 4. chart: the payoff prototype's chart style ---------- */
+const UP = '#089981', DN = '#f23645', BLUE = '#2962ff', SLC = '#f2545f';
+const FONT_AX = '400 12px SahiSans, Arial, sans-serif', FONT_TAG = '400 13px SahiSans, Arial, sans-serif', FONT_HL = '400 12.5px SahiSans, Arial, sans-serif';
+function paneData(T, which, state) {
   const isN = which === 'n';
-  const k = isN ? 'N' : T.k; const tf = isN ? T.nifty.tf : T.opt.tf;
+  const k = isN ? 'N' : T.k, tf = isN ? T.nifty.tf : T.opt.tf, emaN = isN ? T.nifty.ema : T.opt.ema;
   const endMin = state === 'hidden' ? T.entry : Math.min(374, T.exit + 3 * tf);
-  const cs = agg(k, tf, endMin);
-  const ei = cs.findIndex((c) => c.t === Math.floor(T.entry / tf) * tf);
-  const back = isN ? 40 : 45;
-  const i0 = Math.max(0, ei - back);
-  const i1 = cs.length - 1;
-  const slots = state === 'hidden' ? (i1 - i0 + 1) + Math.max(10, Math.round((ei - i0 + 1) * 0.6)) : (i1 - i0 + 1) + 2;
-  return { k, tf, cs, i0, i1, slots, ei, isN, state, T, ema: isN ? T.nifty.ema : T.opt.ema };
+  const bars = agg(k, tf, endMin), e = emaArr(bars, emaN);
+  const ei = bars.findIndex((c) => c.t === Math.floor(T.entry / tf) * tf);
+  const i0 = Math.max(0, ei - (isN ? 36 : 40)), i1 = bars.length - 1;
+  const slots = state === 'hidden' ? (i1 - i0 + 1) + Math.max(10, Math.round((ei - i0 + 1) * 0.55)) : (i1 - i0 + 1) + 3;
+  const last = bars[i1];
+  return { isN, k, tf, emaN, bars, e, ei, i0, i1, slots, last, T, state };
 }
-function drawPane(ctx, box, cfg, strokes) {
-  const { cs, i0, i1, slots, tf, isN, state, T } = cfg;
-  const L = box.x, R = box.x + box.w - 44, Tp = box.y + 18, B = box.y + box.h - (isN ? 14 : 16);
-  const volH = isN ? 0 : (B - Tp) * 0.16;
-  const pB = B - volH;
-  const vis = cs.slice(i0, i1 + 1);
-  let lo = Math.min(...vis.map((c) => c.l)), hi = Math.max(...vis.map((c) => c.h));
+function paneHTML(T, which, state) {
+  const d = paneData(T, which, state); const o = d.isN ? { sym: 'NIFTY50', ty: 'Spot' } : OPT[T.k];
+  const prev = PREV[d.k], chg = d.last.c - prev, pct = chg / prev * 100;
+  return `<div class="hd"><div class="sym"><span class="nm">${o.sym}</span><span class="ty">${o.ty}</span>${ic('chev', 12, 1.5, 12)}</div>
+    <div class="pxl"><span class="ltp">${d.last.c.toFixed(2)}</span><span class="chg ${chg < 0 ? 'dn' : 'up'}">${chg < 0 ? '-' : '+'}${Math.abs(chg).toFixed(2)} (${Math.abs(pct).toFixed(2)}%)</span></div>
+    <div class="tfb"><span>${d.tf}m</span><i class="sep"></i><svg class="i" width="12.8" height="9.2" viewBox="0 0 12.8 9.2" stroke-width="1.15">${PATH.tfmenu}</svg></div></div>
+    <div class="legend"><div class="lg"><i style="background:${BLUE}"></i>EMA ${d.emaN}<b style="color:${BLUE}">${d.e[d.i1].toFixed(2)}</b></div></div>`;
+}
+function niceStep(range, target) { const raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+function drawPane(canvas, T, which, state, strokes) {
+  const r = canvas.getBoundingClientRect(); const W = Math.max(200, r.width), H = Math.max(140, r.height);
+  const dpr = Math.min(3, devicePixelRatio || 1); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const d = paneData(T, which, state); const { bars, i0, i1, slots, tf, isN } = d;
+  const snap = (v) => Math.round(v * dpr) / dpr, half = .5 / dpr;
+  ctx.font = FONT_AX;
+  const axisW = Math.round((ctx.measureText(d.last.c.toFixed(2)).width + 8.9) * 4) / 4;
+  const paneR = W - axisW, pT = 52, pB = H - 24, PH = pB - pT, s = paneR / slots;
+  const xOf = (i) => (i - i0 + 0.5) * s;
+  const t2x = (t) => xOf((t - bars[0].t) / tf);
+  const x2t = (x) => bars[0].t + (x / s - 0.5 + i0) * tf;
+  let hi = -Infinity, lo = Infinity, ih = -1, il = -1;
+  for (let i = i0; i <= i1; i++) { if (bars[i].h > hi) { hi = bars[i].h; ih = i; } if (bars[i].l < lo) { lo = bars[i].l; il = i; } }
   const extra = [];
-  if (isN) { T.nifty.h.forEach((x) => extra.push(x.p)); }
-  else { if (state !== 'hidden') { T.slPath.forEach((s) => extra.push(s[1])); extra.push(T.xp); } else if (T.sl0) extra.push(T.sl0); }
-  extra.forEach((p) => { if (p > lo - (hi - lo) * 0.6 && p < hi + (hi - lo) * 0.6) { lo = Math.min(lo, p); hi = Math.max(hi, p); } });
-  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
-  const w = (R - L) / slots;
-  const t2x = (t) => L + ((t - cs[i0].t) / tf + 0.5) * w;
-  const x2t = (x) => cs[i0].t + ((x - L) / w - 0.5) * tf;
-  const p2y = (p) => Tp + (hi - p) / (hi - lo) * (pB - Tp);
-  const y2p = (y) => hi - (y - Tp) / (pB - Tp) * (hi - lo);
-  ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
-  // grid and price axis
-  ctx.font = '500 9.5px SahiSans, sans-serif'; ctx.textBaseline = 'middle';
-  const step = niceStep((hi - lo) / 4);
-  for (let p = Math.ceil(lo / step) * step; p < hi; p += step) {
-    const y = p2y(p); ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
-    ctx.fillStyle = COL.ax; ctx.textAlign = 'left'; ctx.fillText(isN ? p.toLocaleString('en-IN') : p.toFixed(step < 1 ? 1 : 0), R + 5, y);
-  }
-  // time labels
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  const every = Math.max(1, Math.ceil(slots / 4));
-  for (let i = i0; i <= i1; i += every) { const c = cs[i]; if (!c) continue; ctx.fillStyle = COL.ax; ctx.fillText(tm(c.t).replace(/ (am|pm)/, ''), t2x(c.t), box.y + box.h - 3); }
-  // hatch after entry (hidden state)
+  if (isN) T.nifty.h.forEach((x) => extra.push(x.p));
+  else if (state !== 'hidden') { T.slPath.forEach((q) => extra.push(q[1])); extra.push(T.xp); }
+  else if (T.sl0) extra.push(T.sl0);
+  let top = hi, bot = lo; extra.forEach((p) => { if (p > bot - (top - bot) * 0.7 && p < top + (top - bot) * 0.7) { top = Math.max(top, p); bot = Math.min(bot, p); } });
+  const mt = .103, mb = .105;
+  const p2y = (p) => pT + mt * PH + (top - p) / (top - bot) * (1 - mt - mb) * PH;
+  const y2p = (y) => top - (y - pT - mt * PH) / ((1 - mt - mb) * PH) * (top - bot);
+  // plot
+  ctx.save(); ctx.beginPath(); ctx.rect(0, pT, paneR, pB - pT); ctx.clip();
   if (state === 'hidden') {
-    const hx = t2x(cs[i1].t) + w * 0.5 + 1;
-    ctx.save(); ctx.beginPath(); ctx.rect(hx, box.y, R - hx, box.h); ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,.025)'; ctx.fillRect(hx, box.y, R - hx, box.h);
-    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1;
-    for (let x = hx - box.h; x < R; x += 7) { ctx.beginPath(); ctx.moveTo(x, box.y + box.h); ctx.lineTo(x + box.h, box.y); ctx.stroke(); }
-    ctx.restore();
-    if (!isN) {
-      ctx.fillStyle = '#b9b9c0'; ctx.font = '500 10.5px SahiSans, sans-serif'; ctx.textAlign = 'center';
-      const cx = (hx + R) / 2; const lines = ['Rest of the trade', 'shows after', 'you answer'];
-      lines.forEach((s, j) => ctx.fillText(s, cx, (Tp + pB) / 2 - 12 + j * 13));
-    }
+    const hx = xOf(i1) + s * .5 + 1;
+    ctx.fillStyle = 'rgba(255,255,255,.025)'; ctx.fillRect(hx, pT, paneR - hx, pB - pT);
+    ctx.save(); ctx.beginPath(); ctx.rect(hx, pT, paneR - hx, pB - pT); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
+    for (let x = hx - PH; x < paneR; x += 8) { ctx.beginPath(); ctx.moveTo(x, pB); ctx.lineTo(x + PH, pT); ctx.stroke(); } ctx.restore();
+    if (!isN) { ctx.fillStyle = '#bdbdbd'; ctx.font = '400 11.5px SahiSans, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const cx = (hx + paneR) / 2; ['Rest of the trade', 'shows after', 'you answer'].forEach((tx, j) => ctx.fillText(tx, cx, (pT + pB) / 2 - 14 + j * 14)); }
   }
-  // volume
-  if (!isN) {
-    const vmax = Math.max(...vis.map((c) => c.v)) || 1;
-    vis.forEach((c) => { const x = t2x(c.t); const vh = c.v / vmax * (volH - 3); ctx.fillStyle = c.c >= c.o ? 'rgba(34,176,125,.35)' : 'rgba(240,82,79,.35)'; ctx.fillRect(x - w * 0.35, B - vh, Math.max(1, w * 0.7), vh); });
-  }
-  // trader's own chart drawings (saved chart state)
+  // the trader's saved drawings
+  ctx.lineWidth = 2; ctx.strokeStyle = BLUE;
   if (isN) {
-    T.nifty.h.forEach((d) => { const y = p2y(d.p); if (y < Tp - 2 || y > pB + 2) return; ctx.strokeStyle = COL.draw; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); ctx.fillStyle = COL.draw; ctx.font = '500 9.5px SahiSans, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(d.label + ' ' + d.p.toLocaleString('en-IN'), L + 4, y - 4); });
-    T.nifty.t.forEach((d) => { ctx.strokeStyle = COL.draw; ctx.lineWidth = 1.2; ctx.beginPath(); const s = (d.p2 - d.p1) / (d.t2 - d.t1); const tA = cs[i0].t, tB = cs[i1].t + tf * 3; ctx.moveTo(t2x(Math.max(tA, d.t1)), p2y(d.p1 + s * (Math.max(tA, d.t1) - d.t1))); ctx.lineTo(t2x(tB), p2y(d.p1 + s * (tB - d.t1))); ctx.stroke(); });
+    T.nifty.h.forEach((dw) => { const y = snap(p2y(dw.p)) + half; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(paneR, y); ctx.stroke(); });
+    T.nifty.t.forEach((dw) => { const ax = t2x(dw.t1), ay = p2y(dw.p1), sl = (dw.p2 - dw.p1) / (dw.t2 - dw.t1), tb = bars[i1].t + tf * 4; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(t2x(tb), p2y(dw.p1 + sl * (tb - dw.t1))); ctx.stroke(); for (const [x, y] of [[ax, ay], [t2x(dw.t2), p2y(dw.p2)]]) { ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fillStyle = '#171717'; ctx.fill(); ctx.lineWidth = 1.6; ctx.stroke(); } });
+  }
+  // candles
+  const bw = Math.max(1 / dpr, Math.round(s * .67 * dpr) / dpr), ww = Math.max(1, Math.floor(dpr)) / dpr;
+  for (let i = i0; i <= i1; i++) {
+    const b = bars[i], x = snap(xOf(i)), up = b.c >= b.o; ctx.fillStyle = up ? UP : DN;
+    ctx.fillRect(x - ww / 2, snap(p2y(b.h)), ww, Math.max(1 / dpr, snap(p2y(b.l)) - snap(p2y(b.h))));
+    const bt = snap(p2y(Math.max(b.o, b.c))), bb = Math.max(bt + 1 / dpr, snap(p2y(Math.min(b.o, b.c)))); ctx.fillRect(x - bw / 2, bt, bw, bb - bt);
   }
   // EMA
-  const e = ema(cs, cfg.ema);
-  ctx.strokeStyle = COL.ema; ctx.lineWidth = 1.3; ctx.beginPath();
-  for (let i = i0; i <= i1; i++) { const x = t2x(cs[i].t), y = p2y(e[i]); i === i0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-  ctx.stroke();
-  // candles
-  vis.forEach((c) => {
-    const x = t2x(c.t); const up = c.c >= c.o; ctx.strokeStyle = ctx.fillStyle = up ? COL.up : COL.dn;
-    ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, p2y(c.h)); ctx.lineTo(Math.round(x) + .5, p2y(c.l)); ctx.stroke();
-    const y1 = p2y(Math.max(c.o, c.c)), y2 = p2y(Math.min(c.o, c.c)); ctx.fillRect(x - Math.max(.5, w * 0.34), y1, Math.max(1, w * 0.68), Math.max(1, y2 - y1));
-  });
-  // entry / exit
-  const vline = (t, col) => { const x = t2x(Math.floor(t / tf) * tf); ctx.strokeStyle = col; ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, Tp - 6); ctx.lineTo(x, B); ctx.stroke(); ctx.setLineDash([]); };
-  if (isN) { vline(T.entry, COL.entry); if (state !== 'hidden') vline(T.exit, COL.exit); }
-  else {
-    if (state !== 'hidden' && T.slPath.length) {
-      ctx.strokeStyle = COL.sl; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.3; ctx.beginPath();
-      T.slPath.forEach((s, j) => { const xa = t2x(s[0]); const xb = t2x(j + 1 < T.slPath.length ? T.slPath[j + 1][0] : T.exit); const y = p2y(s[1]); if (j) ctx.lineTo(xa, y); else ctx.moveTo(xa, y); ctx.lineTo(xb, y); });
+  ctx.beginPath(); for (let i = i0; i <= i1; i++) { const x = xOf(i), y = p2y(d.e[i]); i === i0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  ctx.strokeStyle = BLUE; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
+  // entry and exit times
+  const vline = (t, col) => { const x = snap(t2x(Math.floor(t / tf) * tf)) + half; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x, pT); ctx.lineTo(x, pB); ctx.stroke(); ctx.setLineDash([]); };
+  vline(T.entry, 'rgba(41,98,255,.75)'); if (state !== 'hidden') vline(T.exit, 'rgba(200,200,200,.45)');
+  if (!isN) {
+    // stop loss: dashed line that steps at each move, numbered dots at the moves
+    if (T.slPath.length && (state !== 'hidden' || T.sl0)) {
+      const path = state === 'hidden' ? [T.slPath[0]] : T.slPath, tEnd = state === 'hidden' ? null : T.exit;
+      ctx.strokeStyle = SLC; ctx.lineWidth = 1.6; ctx.setLineDash([6, 4]); ctx.beginPath();
+      if (state === 'hidden') { const y = p2y(T.sl0); ctx.moveTo(0, y); ctx.lineTo(xOf(i1) + s * .5, y); }
+      else path.forEach((q, j) => { const xa = j ? t2x(q[0]) : 0, xb = t2x(j + 1 < path.length ? path[j + 1][0] : tEnd), y = p2y(q[1]); if (j) ctx.lineTo(xa, y); else ctx.moveTo(xa, y); ctx.lineTo(xb, y); });
       ctx.stroke(); ctx.setLineDash([]);
-      T.slPath.slice(1).forEach((s, j) => { const x = t2x(s[0]), y = p2y(s[1]); ctx.fillStyle = COL.sl; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 7); ctx.fill(); ctx.fillStyle = '#000'; ctx.font = '700 9px SahiSans, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(j + 1), x, y + .5); ctx.textBaseline = 'alphabetic'; });
-      ctx.fillStyle = COL.sl; ctx.font = '600 9.5px SahiSans, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('SL ' + T.slPath[0][1], t2x(T.entry) + 4, p2y(T.slPath[0][1]) + 11);
+      const t0 = `SL ${T.sl0}`; ctx.font = '600 10.5px SahiSans, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; const lw = ctx.measureText(t0).width, lx = 8, ly = p2y(T.sl0) - 11;
+      ctx.fillStyle = 'rgba(23,23,23,.9)'; ctx.fillRect(lx - 4, ly - 8.5, lw + 8, 17); ctx.fillStyle = SLC; ctx.fillText(t0, lx, ly);
+      if (state !== 'hidden') path.slice(1).forEach((q, j) => { const x = t2x(q[0]), y = p2y(q[1]); ctx.fillStyle = SLC; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '600 9.5px SahiSans, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(j + 1), x, y + .5); });
     }
-    marker(ctx, t2x(T.entry), p2y(T.ep), 'buy', 'Buy ' + T.ep.toFixed(1));
-    if (state !== 'hidden') marker(ctx, t2x(T.exit), p2y(T.xp), 'sell', (T.exitType === 'sl' ? 'SL ' : 'Exit ') + T.xp.toFixed(1));
+    execTag(ctx, t2x(T.entry), p2y(T.ep), 'B', T.ep, BLUE, true);
+    if (state !== 'hidden') execTag(ctx, t2x(T.exit), p2y(T.xp), 'S', T.xp, T.pnl >= 0 ? UP : DN, false);
   }
-  // live strokes from the pencil
-  (strokes || []).filter((s) => s.pane === (isN ? 'n' : 'o')).forEach((s) => {
-    ctx.strokeStyle = s.col; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
-    s.pts.forEach((p, j) => { const x = t2x(p[0]), y = p2y(p[1]); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
-  });
-  // pane title
-  ctx.fillStyle = '#d6d6db'; ctx.font = '600 10.5px SahiSans, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  const title = (isN ? 'NIFTY 50' : OPT[T.k]) + ' · ' + tf + 'm';
-  ctx.fillText(title, L + 4, box.y + 12);
-  const tw = ctx.measureText(title).width; ctx.fillStyle = COL.ema; ctx.font = '500 9.5px SahiSans, sans-serif';
-  ctx.fillText('EMA ' + cfg.ema + (isN ? '' : ' · Vol'), L + 10 + tw, box.y + 12);
+  // pencil strokes
+  (strokes || []).filter((q) => q.pane === (isN ? 'n' : 'o')).forEach((q) => { ctx.strokeStyle = q.col; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); q.pts.forEach((p, j) => { const x = t2x(p[0]), y = p2y(p[1]); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); });
+  // high and low markers
+  ctx.font = FONT_HL; ctx.textBaseline = 'middle';
+  for (const [i, p] of [[ih, hi], [il, lo]]) {
+    const x = xOf(i), y = snap(p2y(p)) + half, txt = p.toFixed(2), tw = ctx.measureText(txt).width;
+    const right = x + 21.9 + 3.7 + tw < paneR - 2, ex = right ? x + 21.9 : x - 21.9;
+    ctx.strokeStyle = '#353535'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, y); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, y, 1.65, 0, Math.PI * 2); ctx.fill();
+    ctx.textAlign = right ? 'left' : 'right'; ctx.fillText(txt, right ? ex + 3.7 : ex - 3.7, y + .3);
+  }
+  // last price line
+  const tagCol = d.last.c >= d.last.o ? UP : DN, tag = d.last.c, ty = snap(p2y(tag)) + half;
+  ctx.strokeStyle = tagCol; ctx.lineWidth = 1; ctx.setLineDash([4.1, 6.2]); ctx.beginPath(); ctx.moveTo(xOf(i1) + s * .5 + 2, ty); ctx.lineTo(paneR, ty); ctx.stroke(); ctx.setLineDash([]);
   ctx.restore();
-  return { box: { L, R, Tp, B: pB, x: box.x, y: box.y, w: box.w, h: box.h }, t2x, x2t, p2y, y2p, isN };
+  // axes
+  ctx.fillStyle = '#2b2b2b'; ctx.fillRect(snap(paneR), pT, 1 / dpr * Math.max(1, Math.round(dpr / 2)), pB + 24 - pT);
+  ctx.fillStyle = '#252525'; ctx.fillRect(0, snap(pB), W, 1 / dpr * Math.max(1, Math.round(dpr / 2)));
+  ctx.font = FONT_AX; ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const pxPer = (1 - mt - mb) * PH / (top - bot), step = niceStep(40 / pxPer, 1), pStep = step * pxPer < 40 ? step * 2 : step;
+  const dec = pStep >= 1 ? 0 : Math.min(2, Math.ceil(-Math.log10(pStep)));
+  for (let v = Math.ceil(y2p(pB) / pStep) * pStep; v <= y2p(pT); v += pStep) { const y = p2y(v); if (y < pT + 6 || y > pB - 6) continue; ctx.fillText(v.toFixed(dec), paneR + 5.1, y + .4); }
+  ctx.save(); ctx.beginPath(); ctx.rect(0, pT - 10, W, pB - pT + 20); ctx.clip();
+  ctx.fillStyle = tagCol; const tx = paneR - 3.5, tyy = p2y(tag);
+  ctx.beginPath(); ctx.moveTo(tx + 8, tyy - 8); ctx.lineTo(W + 12, tyy - 8); ctx.lineTo(W + 12, tyy + 8); ctx.lineTo(tx + 8, tyy + 8); ctx.arc(tx + 8, tyy, 8, Math.PI / 2, Math.PI * 1.5); ctx.fill();
+  ctx.font = FONT_TAG; ctx.fillStyle = '#fff'; ctx.fillText(tag.toFixed(2), paneR + 2.8, tyy + .5);
+  ctx.restore();
+  // time axis
+  ctx.save(); ctx.beginPath(); ctx.rect(0, pB, paneR, 24); ctx.clip(); ctx.font = FONT_AX; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  const iv = [1, 2, 5, 10, 15, 30, 60, 120].find((m) => m >= tf && (m / tf) * s >= 70) || 120; let lastX = -1e9;
+  for (let i = i0; i < i0 + slots; i++) { const t = bars[0].t + i * tf; if (t % iv) continue; const x = xOf(i), lb = hm24(t), w = ctx.measureText(lb).width; if (x - w / 2 < Math.max(2, lastX + 10) || x + w / 2 > paneR) continue; ctx.fillText(lb, x, pB + 10.6); lastX = x + w / 2; }
+  ctx.restore();
+  return { isN, pT, pB, paneR, t2x, x2t, p2y, y2p, top: 0, h: H };
 }
-function marker(ctx, x, y, type, label) {
-  const col = type === 'buy' ? COL.entry : COL.exit; ctx.fillStyle = col; ctx.beginPath();
-  if (type === 'buy') { ctx.moveTo(x, y + 3); ctx.lineTo(x - 5, y + 11); ctx.lineTo(x + 5, y + 11); }
-  else { ctx.moveTo(x, y - 3); ctx.lineTo(x - 5, y - 11); ctx.lineTo(x + 5, y - 11); }
-  ctx.fill(); ctx.font = '600 9.5px SahiSans, sans-serif'; ctx.textAlign = 'center';
-  const ty = type === 'buy' ? y + 22 : y - 15; const tw = ctx.measureText(label).width + 8;
-  ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - tw / 2, ty - 10, tw, 13, 3) : ctx.rect(x - tw / 2, ty - 10, tw, 13); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.fillText(label, x, ty);
+// executions: a Kite-style tag with B or S and the fill price
+function execTag(ctx, x, y, letter, price, col, below) {
+  ctx.save(); ctx.font = '600 10.5px SahiSans, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const t = `${letter} ${price.toFixed(2)}`, w = ctx.measureText(t).width + 12, hh = 18, yy = below ? y + 14 : y - 14 - hh;
+  const xx = clamp(x - w / 2, 2, ctx.canvas.width / (devicePixelRatio || 1) - w - 50);
+  ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, below ? yy : yy + hh); ctx.stroke();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(xx, yy, w, hh, 4) : ctx.rect(xx, yy, w, hh); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(t, xx + 6, yy + hh / 2 + .5); ctx.restore();
 }
-function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const n = raw / p; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p; }
-function drawTrade(canvas, T, state, strokes) {
-  const r = canvas.getBoundingClientRect(); const dpr = Math.min(3, devicePixelRatio || 1);
-  const W = Math.max(200, r.width), H = Math.max(160, r.height);
-  canvas.width = W * dpr; canvas.height = H * dpr; const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#121214'; ctx.fillRect(0, 0, W, H);
-  const nh = Math.round(H * 0.4);
-  const a = drawPane(ctx, { x: 0, y: 0, w: W, h: nh }, paneCfg(T, 'n', state), strokes);
-  ctx.fillStyle = '#26262b'; ctx.fillRect(0, nh, W, 1);
-  const b = drawPane(ctx, { x: 0, y: nh + 1, w: W, h: H - nh - 1 }, paneCfg(T, 'o', state), strokes);
-  return [a, b];
-}
-function thumb(canvas, T) {
-  const dpr = Math.min(3, devicePixelRatio || 1); const W = 40, H = 40; canvas.width = W * dpr; canvas.height = H * dpr;
-  const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#101012'; ctx.fillRect(0, 0, W, H);
-  const line = (k, tf, y0, y1, col) => { const cs = agg(k, tf, T.entry).slice(-30); const lo = Math.min(...cs.map((c) => c.l)), hi = Math.max(...cs.map((c) => c.h)); ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath(); cs.forEach((c, i) => { const x = 3 + i / (cs.length - 1) * (W - 6); const y = y1 - (c.c - lo) / (hi - lo || 1) * (y1 - y0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); };
-  line('N', 1, 4, 17, '#9ad1ff'); ctx.fillStyle = '#ffffff22'; ctx.fillRect(0, 20, W, 1); line(T.k, 1, 24, 37, '#22b07d');
+function drawThumb(canvas, T, size = 24) {
+  const dpr = Math.min(3, devicePixelRatio || 1); canvas.width = size * dpr; canvas.height = size * dpr;
+  const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#262626'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, size, size, 5) : ctx.rect(0, 0, size, size); ctx.fill();
+  const line = (k, tf, y0, y1, col) => { const cs = agg(k, tf, T.entry).slice(-18); const lo = Math.min(...cs.map((c) => c.l)), hi = Math.max(...cs.map((c) => c.h)); const bw = (size - 4) / cs.length; cs.forEach((c, i) => { const x = 2 + i * bw + bw / 2, yy = (p) => y1 - (p - lo) / (hi - lo || 1) * (y1 - y0); ctx.fillStyle = c.c >= c.o ? UP : DN; ctx.fillRect(x - .4, yy(c.h), .8, Math.max(.8, yy(c.l) - yy(c.h))); ctx.fillRect(x - bw * .3, yy(Math.max(c.o, c.c)), bw * .6, Math.max(.8, yy(Math.min(c.o, c.c)) - yy(Math.max(c.o, c.c)))); }); };
+  line('N', 1, 3, 10.5, ''); ctx.fillStyle = '#3a3a3a'; ctx.fillRect(2, 12, size - 4, .6); line(T.k, 1, 13.5, 21, '');
 }
 
 /* ---------- 5. state ---------- */
@@ -262,17 +276,17 @@ const CLOCKS = {
   pre14: { day: 14, label: 'Wed 14 Oct · 9:05 am', sub: 'Replay closed: read-only', min: -10 },
   mkt14: { day: 14, label: 'Wed 14 Oct · 11:20 am', sub: 'Market open: patterns any time', min: 125 },
 };
-const KEY = 'sahi-replay-v1';
+const KEY = 'sahi-replay-v2';
 const fresh = () => ({ clock: 'after13', msgs: [], cur: 0, step: 'none', ans: {}, done: false, settings: { replay: true, push: true }, micAsked: false, micDenied: false, simMic: false, opened: false, deleted: false, fb: {}, drafts: {} });
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) { /* storage blocked: run in memory */ }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
 const C = () => CLOCKS[S.clock];
 const marketOpen = () => C().min >= 0 && C().min < 375;
-const replayWindow = () => C().day === 13 && C().min >= 375; // today's Replay is live
+const replayWindow = () => C().day === 13 && C().min >= 375;
 const replayReady = () => replayWindow() && C().min >= 390;
-const replayClosed = () => C().day === 14; // 9:00 am next day passed
-const audio = {}; // trade-question -> object URL (not persisted)
+const replayClosed = () => C().day === 14;
+const audio = {};
 
 /* ---------- 6. screens ---------- */
 const stack = [];
@@ -289,18 +303,17 @@ function back() {
   setTimeout(() => top.el.remove(), RM ? 0 : 320); prev.el._onback && prev.el._onback();
 }
 function home() { chat = null; while (stack.length > 1) { const t = stack.pop(); t.el.remove(); } stack[0].el.classList.remove('under'); stack[0].el._onback && stack[0].el._onback(); }
-function navBar(title) { return `<div class="nav"><button class="ib" data-back aria-label="Back">${ICON.back}</button><b>${esc(title)}</b></div>`; }
-document.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) back(); });
+const kHead = (closeAttr = 'data-close') => `<div class="khead">${LOGO}<div class="kt">Kyro</div><div class="kic"><button class="dimable" data-menu aria-label="More" aria-haspopup="menu">${ic('dots', 22, 1.75)}</button><button aria-label="Discipline">${ic('pointer', 19.5, 1.65)}</button><button class="dimable" aria-label="New chat">${ic('msgplus', 19.5, 1.65)}</button><button ${closeAttr} aria-label="Close">${ic('x', 19.5, 1.9)}</button></div></div>`;
+const navH = (title) => `<div class="navh"><button data-back aria-label="Back">${ic('back', 22)}</button><b>${esc(title)}</b></div>`;
+document.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) back(); const m = e.target.closest('[data-menu]'); if (m) { e.stopPropagation(); openMenu(); } });
 
 /* ---------- 7. Kyro empty state (KY-S1) ---------- */
 function kyro() {
-  const el = h(`<section aria-label="Kyro"><div class="khead">${LOGO}<div class="ttl"><b>Kyro</b></div>
-    <button class="ib" id="kmenu" aria-label="More" aria-haspopup="menu">${ICON.dots}</button><button class="ib" aria-label="Discipline">${ICON.hand}</button><button class="ib" aria-label="New chat">${ICON.newchat}</button><button class="ib" aria-label="Close Kyro">${ICON.x}</button></div>
-    <div class="kempty"><div class="dots"></div><div class="starters" id="starters"></div></div>
-    <div class="composer"><div class="cbox"><button class="cbtn" aria-label="Attach">${ICON.plus}</button><textarea rows="1" placeholder="काइरो से पूछें" aria-label="Ask Kyro"></textarea></div><div class="disc">AI generated information should be double-checked. <u>T&amp;Cs Apply</u>.</div></div></section>`);
-  el._onback = () => renderStarters(el);
-  el._onshow = () => renderStarters(el);
-  $('#kmenu', el).onclick = (e) => { e.stopPropagation(); openMenu(); };
+  const el = h(`<section aria-label="Kyro">${kHead('data-noop')}
+    <div class="kempty"><div class="dots"></div><div class="starters" id="starters"></div>
+    <div class="cmp"><div class="cbox"><button class="plus" aria-label="Attach">${ic('plus', 25, 1.45)}</button><textarea rows="1" placeholder="काइरो से पूछें" aria-label="Ask Kyro"></textarea></div><div class="disc">AI generated information should be double-checked. <u>T&amp;Cs Apply</u>.</div></div></div></section>`);
+  el._onback = () => renderStarters(el); el._onshow = () => renderStarters(el);
+  $('[data-noop]', el).onclick = () => toast('Closes Kyro in the app');
   $('textarea', el).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); toast("Kyro's general chat isn't part of this prototype"); } });
   return el;
 }
@@ -310,18 +323,17 @@ function renderStarters(el) {
   if (S.settings.replay && replayWindow()) {
     const prep = !replayReady();
     const sub = prep ? 'Getting your charts ready' : S.done ? 'Done · see summary' : done ? `${done} of ${TRADES.length} done · continue` : `${TRADES.length} trades · about 4 min`;
-    const b = h(`<button class="starter replay" ${prep ? 'aria-disabled="true"' : ''}><span class="si"><canvas class="thumbs ${prep ? 'shimmer' : ''}" width="40" height="40" aria-hidden="true"></canvas>${!S.opened && !prep ? '<i class="badge"></i>' : ''}</span><span class="st">Replay today's trades<small>${sub}</small></span></button>`);
-    if (!prep) thumb($('canvas', b), TRADES[0]);
-    b.onclick = () => openReplay('starter');
-    box.appendChild(b);
+    const b = h(`<button class="st" ${prep ? 'aria-disabled="true"' : ''}><span class="si"><canvas class="thumb" aria-hidden="true"></canvas>${!S.opened && !prep ? '<i class="badge"></i>' : ''}</span><span class="stx">Replay today's trades<small>${sub}</small></span></button>`);
+    drawThumb($('canvas', b), TRADES[0]);
+    b.onclick = () => openReplay('starter'); box.appendChild(b);
   }
   if (S.settings.replay && !S.deleted) {
     const best = bestReason(patternTrades('week'));
-    const b = h(`<button class="starter"><span class="si">${ICON.bars}</span><span class="st">Your patterns${best ? `<small>${esc(best)}</small>` : ''}</span></button>`);
+    const b = h(`<button class="st"><span class="si">${ic('bars', 15, 2.3)}</span><span class="stx">Your patterns${best ? `<small>${esc(best)}</small>` : ''}</span></button>`);
     b.onclick = () => openPatterns('starter'); box.appendChild(b);
   }
-  [['Review my scalping trades', ICON.arrow], ['Manage my discipline Signals', ICON.arrow], ['Quiz me on scalping discipline', ICON.arrow], ['More Suggestions', ICON.list]].forEach(([t, i]) => {
-    const b = h(`<button class="starter"><span class="si">${i}</span><span class="st">${t}</span></button>`); b.onclick = () => toast('Existing Kyro starter: not part of this prototype'); box.appendChild(b);
+  [['Review my scalping trades', 'reply'], ['Manage my discipline Signals', 'reply'], ['Quiz me on scalping discipline', 'reply'], ['More Suggestions', 'list']].forEach(([t, i]) => {
+    const b = h(`<button class="st"><span class="si">${ic(i, 15, 2.3)}</span><span class="stx">${t}</span></button>`); b.onclick = () => toast('Existing Kyro starter: not part of this prototype'); box.appendChild(b);
   });
 }
 function openMenu() {
@@ -332,115 +344,135 @@ function openMenu() {
 function closeMenu() { $('#menu').classList.remove('on'); }
 
 /* ---------- 8. Replay chat (S1, C1 to C7) ---------- */
-let chat = null; // current S1 element
+let chat = null;
 const isDone = (id) => { const a = S.ans[id]; return a && a.exitDone; };
 function openReplay(source, readOnly) {
   log('replay_opened', { source, readOnly: !!readOnly });
   S.opened = true; save();
   const ro = readOnly || replayClosed();
-  const el = h(`<section aria-label="Replay"><div class="khead">${LOGO}<div class="ttl"><b>Kyro</b><small>Replay · Tue, 13 Oct</small></div><button class="ib" aria-label="More" id="cmenu">${ICON.dots}</button><button class="ib" data-close aria-label="Close Replay">${ICON.x}</button></div>
-    <div class="prog" id="prog"></div><div class="thread" id="thread" aria-live="polite"></div><div class="qr" id="qr"></div><div id="cfoot"></div></section>`);
+  const el = h(`<section aria-label="Replay">${kHead()}<div class="prog" id="prog"></div><div class="thread" id="thread" aria-live="polite"></div>
+    <button class="down" id="down" aria-label="Scroll to the latest">${ic('chevsDown', 15, 2)}</button><div class="qr" id="qr"></div><div id="cfoot"></div></section>`);
   chat = el; el._ro = ro;
   $('[data-close]', el).onclick = () => { back(); chat = null; };
-  $('#cmenu', el).onclick = (e) => { e.stopPropagation(); openMenu(); };
-  show(el, 'push');
-  renderThread();
+  const th = $('#thread', el), dn = $('#down', el);
+  let userT = 0; ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach((ev) => th.addEventListener(ev, () => { userT = performance.now(); }, { passive: true }));
+  th.addEventListener('scroll', () => { const far = th.scrollHeight - th.scrollTop - th.clientHeight > 120; dn.classList.toggle('on', far && performance.now() - userT < 1500 && !el.classList.contains('gen')); if (!far) dn.classList.remove('on'); });
+  dn.onclick = () => th.scrollTo({ top: th.scrollHeight, behavior: RM ? 'auto' : 'smooth' });
+  show(el, 'push'); renderThread();
   if (marketOpen() && C().day === 13) { $('#cfoot', el).innerHTML = ''; addTemp(`<p>Replay opens after 3:30 pm.</p>`); setQR([['See past days', () => openHistory()]]); return; }
-  if (ro) {
-    if (!S.msgs.length) { addTemp(`<p>Tuesday's Replay closed at 9:00 am. You didn't replay that day, so there are no answers to show.</p>`); setQR([['See past days', () => openHistory()]]); }
-    renderFoot(); return;
-  }
+  if (ro) { if (!S.msgs.length) { addTemp(`<p>Tuesday's Replay closed at 9:00 am. You didn't replay that day, so there are no answers to show.</p>`); setQR([['See past days', () => openHistory()]]); } renderFoot(); return; }
   renderFoot();
-  if (!S.msgs.length) intro();
-  else resumeQR();
+  if (!S.msgs.length) intro(); else resumeQR();
 }
+function placeDown() { const dn = chat && $('#down', chat), f = chat && $('#cfoot', chat), q = chat && $('#qr', chat); if (!dn) return; dn.style.bottom = (f.offsetHeight + q.offsetHeight + 16) + 'px'; }
 function renderFoot() {
   const f = $('#cfoot', chat); if (!f) return;
-  if (chat._ro) { f.innerHTML = '<div class="readonly-bar">Replay closed for this day. Answers are saved.</div>'; return; }
+  if (chat._ro) { f.innerHTML = '<div class="readonly-bar">Replay closed for this day. Answers are saved.</div>'; placeDown(); return; }
   f.innerHTML = `${!navigator.onLine ? '<div class="banner">You\'re offline. Typing and drawing still work and will send when you\'re back. Voice needs a connection.</div>' : ''}
-  <div class="composer"><div id="hintoff"></div><div class="cbox"><button class="cbtn" aria-label="Attach">${ICON.plus}</button><textarea id="ta" rows="1" placeholder="Type, speak or draw your answer" aria-label="Your answer"></textarea><button class="cbtn mic" id="mic" aria-label="Record a voice answer">${ICON.mic}</button></div><div class="disc">AI generated information should be double-checked. <u>T&amp;Cs Apply</u>.</div></div>`;
-  const ta = $('#ta', f), mic = $('#mic', f);
-  const sync = () => { ta.style.height = 'auto'; ta.style.height = Math.min(110, ta.scrollHeight) + 'px'; const has = ta.value.trim().length > 0; mic.classList.toggle('send', has); mic.innerHTML = has ? ICON.send : ICON.mic; mic.setAttribute('aria-label', has ? 'Send' : 'Record a voice answer'); };
+  <div class="cmp"><div id="hintoff"></div><div class="cbox"><button class="plus" aria-label="Attach">${ic('plus', 25, 1.45)}</button><textarea id="ta" rows="1" placeholder="Reply to Kyro" aria-label="Your answer"></textarea><button class="rc" id="rc" aria-label="Record a voice answer">${ic('mic', 19)}</button></div><div class="disc">AI generated information should be double-checked. <u>T&amp;Cs Apply</u>.</div></div>`;
+  const ta = $('#ta', f), rc = $('#rc', f);
+  const sync = () => { ta.style.height = 'auto'; ta.style.height = Math.min(122, ta.scrollHeight) + 'px'; setRC(); placeDown(); };
   ta.addEventListener('input', sync);
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); sendText(); } });
-  const sendText = () => { const v = ta.value.trim(); if (!v) return; ta.value = ''; sync(); typed(v); };
-  // tap: open the recorder; hold: walkie-talkie (release sends)
+  const sendText = () => { const v = ta.value.trim(); if (!v) return; ta.value = ''; sync(); answer({ text: v }); };
   let holdT = null, holding = false;
-  mic.addEventListener('pointerdown', (e) => { if (mic.classList.contains('send')) return; holdT = setTimeout(() => { holding = true; haptic(); voiceFlow(true); }, 320); });
-  mic.addEventListener('pointerup', () => { clearTimeout(holdT); if (holding) { holding = false; mic._held = Date.now(); recorder && recorder.finish(); } });
-  mic.addEventListener('pointerleave', () => { clearTimeout(holdT); });
-  mic.addEventListener('click', (e) => { if (mic.classList.contains('send')) { sendText(); return; } if (!holding && !recorder && Date.now() - (mic._held || 0) > 600) voiceFlow(false); });
-  updatePrompt();
+  rc.addEventListener('pointerdown', () => { if (rc.dataset.mode !== 'mic') return; holdT = setTimeout(() => { holding = true; haptic(); voiceFlow(true); }, 320); });
+  rc.addEventListener('pointerup', () => { clearTimeout(holdT); if (holding) { holding = false; rc._held = Date.now(); recorder && recorder.finish(); } });
+  rc.addEventListener('pointerleave', () => clearTimeout(holdT));
+  rc.addEventListener('click', () => { const m = rc.dataset.mode; if (m === 'send') sendText(); else if (m === 'stop') toast('Kyro stops writing'); else if (!holding && !recorder && Date.now() - (rc._held || 0) > 600) voiceFlow(false); });
+  updatePrompt(); placeDown();
+}
+// the right control: mic when empty, send when typed, stop while Kyro writes
+function setRC() {
+  const rc = chat && $('#rc', chat), ta = chat && $('#ta', chat); if (!rc) return;
+  const mode = chat.classList.contains('gen') ? 'stop' : ta.value.trim() ? 'send' : 'mic'; if (rc.dataset.mode === mode) return; rc.dataset.mode = mode;
+  rc.className = 'rc' + (mode === 'mic' ? '' : ' fill');
+  rc.innerHTML = mode === 'stop' ? '<i class="sq"></i>' : mode === 'send' ? ic('up', 17, 2.1) : ic('mic', 19);
+  rc.setAttribute('aria-label', mode === 'stop' ? 'Stop' : mode === 'send' ? 'Send' : 'Record a voice answer');
 }
 function updatePrompt() {
   const ta = chat && $('#ta', chat); if (!ta) return;
-  const open = ['entry', 'sl', 'exit'].includes(S.step);
-  ta.placeholder = open ? 'Type, speak or draw your answer' : 'Ask Kyro about today';
-  const mic = $('#mic', chat); if (mic) mic.disabled = !navigator.onLine;
+  ta.placeholder = ['entry', 'sl', 'exit'].includes(S.step) ? 'Type, speak or draw your answer' : 'Reply to Kyro';
   const ho = $('#hintoff', chat); if (ho) ho.innerHTML = S.micDenied ? '<div class="hint-off">Mic is off. You can type or draw instead.</div>' : !navigator.onLine ? '<div class="hint-off">Voice needs a connection</div>' : '';
+  setRC();
 }
 function renderProg() {
   const p = $('#prog', chat); if (!p) return;
-  const n = TRADES.length; const label = S.step === 'summary' || S.done ? 'Summary' : S.step === 'intro' || S.step === 'none' ? `${n} trades` : `Trade ${S.cur + 1} of ${n}`;
-  p.innerHTML = `<div class="pd">${TRADES.map((T, i) => `<button aria-label="Trade ${i + 1}" data-goto="${T.id}"><i class="${isDone(T.id) ? 'on' : ''} ${i === S.cur && !S.done && S.step !== 'intro' && S.step !== 'none' ? 'cur' : ''}"></i></button>`).join('')}</div><span>${label}</span>`;
+  const n = TRADES.length; const label = S.done || S.step === 'summary' ? 'Summary' : S.step === 'intro' || S.step === 'none' ? `${n} trades` : `Trade ${S.cur + 1} of ${n}`;
+  p.innerHTML = `<div class="pd">${TRADES.map((T, i) => `<button aria-label="Trade ${i + 1}" data-goto="${T.id}"><i class="${isDone(T.id) ? 'on' : ''} ${i === S.cur && !S.done && !['intro', 'none', 'summary'].includes(S.step) ? 'cur' : ''}"></i></button>`).join('')}</div><span>Replay · Tue, 13 Oct · ${label}</span>`;
   $$('[data-goto]', p).forEach((b) => b.onclick = () => { const c = $(`[data-card="${b.dataset.goto}"]`, chat); c && scrollTo_(c, 'start'); });
 }
-function renderThread() { const th = $('#thread', chat); th.innerHTML = ''; S.msgs.forEach((m) => th.appendChild(renderMsg(m))); renderProg(); requestAnimationFrame(() => { redrawCards(); th.scrollTop = th.scrollHeight; }); }
-function push(m) { S.msgs.push(m); save(); if (!chat) return; const th = $('#thread', chat); const el = renderMsg(m); th.appendChild(el); renderProg(); requestAnimationFrame(() => { $$('canvas[data-tid]', el).forEach(drawCardCanvas); scrollTo_(el, m.type === 'card' ? 'start' : 'end'); }); }
-function addK(html, id) { push({ type: 'k', html, id }); }
-function retireDraw() { if (!chat) return; $$('[data-draw]', chat).forEach((b) => { const id = b.dataset.draw; const n = h(`<button data-open="${id}" aria-label="Open full screen">${ICON.expand}</button>`); n.onclick = () => openFull(+id, 'hidden'); b.replaceWith(n); }); }
-function scrollTo_(el, block) { const th = el && el.closest('.thread'); if (!th) return; const top = el.offsetTop - th.offsetTop; const y = block === 'start' ? top - 8 : top + el.offsetHeight - th.clientHeight + 12; th.scrollTo({ top: Math.max(0, y), behavior: RM ? 'auto' : 'smooth' }); }
+function renderThread() { const th = $('#thread', chat); th.innerHTML = ''; S.msgs.forEach((m, i) => th.appendChild(renderMsg(m, S.msgs[i - 1]))); renderProg(); requestAnimationFrame(() => { redrawCards(); th.scrollTop = th.scrollHeight; }); }
+function push(m) { const prev = S.msgs[S.msgs.length - 1]; S.msgs.push(m); save(); if (!chat) return; const th = $('#thread', chat); const el = renderMsg(m, prev); th.appendChild(el); renderProg(); requestAnimationFrame(() => { $$('canvas[data-tid]', el).forEach(drawCardCanvas); scrollTo_(el, m.type === 'card' ? 'start' : 'end'); }); return el; }
+function scrollTo_(el, block) { const th = el && el.closest('.thread'); if (!th) return; const top = el.offsetTop - th.offsetTop; const y = block === 'start' ? top - 8 : top + el.offsetHeight - th.clientHeight + 24; th.scrollTo({ top: Math.max(0, y), behavior: RM ? 'auto' : 'smooth' }); }
+function retireDraw() { if (!chat) return; $$('[data-draw]', chat).forEach((b) => { const id = +b.dataset.draw; const n = h(`<button class="ic" data-open="${id}" aria-label="Open full screen">${ic('expand', 16)}</button>`); n.onclick = () => openFull(id, 'hidden'); b.replaceWith(n); }); }
 function addTemp(html) { const th = chat && $('#thread', chat); if (th) th.appendChild(renderMsg({ type: 'k', html })); }
-function T_(id) { return TRADES.find((t) => t.id === id); }
+function addK(html, opts = {}) { return push({ type: 'k', html, ...opts }); }
+const T_ = (id) => TRADES.find((t) => t.id === id);
 function cardHTML(T, state, withDraw) {
-  return `<div class="tcard" data-card="${T.id}"><div class="th"><b>Trade ${T.id} of ${TRADES.length}</b><span>· ${OPT[T.k]} · Buy ${T.lots} lots · ${tm(T.entry)}</span></div>
-    <canvas data-tid="${T.id}" data-state="${state}" role="img" aria-label="${esc(cardLabel(T, state))}"></canvas>
-    <div class="tf"><span>Your charts at ${tm(T.entry, T.sec)}${S.drafts[T.id] && state === 'hidden' ? ' · <span class="tag">Draft drawing</span>' : ''}</span>${withDraw ? `<button data-draw="${T.id}">${ICON.pencil}Draw</button>` : `<button data-open="${T.id}" aria-label="Open full screen">${ICON.expand}</button>`}</div></div>`;
+  const nH = 196, oH = 226;
+  return `<div class="tcard" data-card="${T.id}"><div class="th"><b>Trade ${T.id} of ${TRADES.length}</b><span>Buy ${T.lots} lots · ${OPT[T.k].short} · ${tm(T.entry)}</span></div>
+    <div class="pane" style="height:${nH}px">${paneHTML(T, 'n', state)}<canvas data-tid="${T.id}" data-w="n" data-state="${state}" role="img" aria-label="${esc(cardLabel(T, state, 'n'))}"></canvas></div>
+    <div class="pane" style="height:${oH}px">${paneHTML(T, 'o', state)}<canvas data-tid="${T.id}" data-w="o" data-state="${state}" role="img" aria-label="${esc(cardLabel(T, state, 'o'))}"></canvas></div>
+    <div class="tfoot"><span>Your charts at ${tm(T.entry, T.sec)}${S.drafts[T.id] && S.drafts[T.id].length && state === 'hidden' ? ' · <span class="tag">Draft drawing</span>' : ''}</span>${withDraw ? `<button data-draw="${T.id}">${ic('pencil', 14, 1.9)}Draw</button>` : `<button class="ic" data-open="${T.id}" aria-label="Open full screen">${ic('expand', 16)}</button>`}</div></div>`;
 }
-function cardLabel(T, state) {
-  const n = `Two charts at ${tm(T.entry, T.sec)}. Nifty ${T.nifty.tf}-minute with EMA ${T.nifty.ema}${T.nifty.h.length ? ', lines at ' + T.nifty.h.map((x) => x.p).join(' and ') : ''}${T.nifty.t.length ? ', one trendline' : ''}. ${OPT[T.k]} 1-minute. Entry at ${T.ep.toFixed(1)}.`;
-  return state === 'hidden' ? n + ' Rest hidden until you answer.' : n + ` Exit at ${T.xp.toFixed(1)} at ${tm(T.exit)}${T.moves.length ? ', SL moved ' + T.moves.length + ' times' : ''}.`;
+function cardLabel(T, state, w) {
+  if (w === 'n') return `Nifty 50, ${T.nifty.tf}-minute chart with EMA ${T.nifty.ema}${T.nifty.h.length ? ', your lines at ' + T.nifty.h.map((x) => x.p).join(' and ') : ''}${T.nifty.t.length ? ', your trendline' : ''}, up to ${tm(state === 'hidden' ? T.entry : T.exit)}.`;
+  return `${OPT[T.k].sym} ${OPT[T.k].ty}, 1-minute chart. Bought at ${T.ep.toFixed(2)} at ${tm(T.entry)}.` + (state === 'hidden' ? ' Rest of the trade hidden until you answer.' : ` Sold at ${T.xp.toFixed(2)} at ${tm(T.exit)}${T.moves.length ? ', SL moved ' + T.moves.length + ' times' : ''}.`);
 }
-function drawCardCanvas(cv) { const T = T_(+cv.dataset.tid); drawTrade(cv, T, cv.dataset.state, cv.dataset.state === 'hidden' ? (S.drafts[T.id] || (S.ans[T.id] && S.ans[T.id].entry && S.ans[T.id].entry.strokes) || []) : ((S.ans[T.id] && S.ans[T.id].entry && S.ans[T.id].entry.strokes) || [])); }
+function strokesFor(id) { return (S.drafts[id] && S.drafts[id].length ? S.drafts[id] : null) || (S.ans[id] && S.ans[id].entry && S.ans[id].entry.strokes) || []; }
+function drawCardCanvas(cv) { const T = T_(+cv.dataset.tid); drawPane(cv, T, cv.dataset.w, cv.dataset.state, strokesFor(T.id)); }
 function redrawCards() { if (chat) $$('canvas[data-tid]', chat).forEach(drawCardCanvas); }
-addEventListener('resize', () => { redrawCards(); fsRedraw && fsRedraw(); });
-function renderMsg(m) {
-  if (m.type === 'k') return h(`<div class="k">${AV}<div class="kb">${m.html}<div class="ai">AI generated</div></div></div>`);
-  if (m.type === 'card') {
-    const T = T_(m.tid); const open = m.state === 'hidden' && S.cur === T.id - 1 && S.step === 'entry' && !chat._ro;
-    const el = h(`<div class="k">${AV}<div class="kb">${cardHTML(T, m.state, open)}${m.html || ''}<div class="ai">AI generated</div></div></div>`);
-    $('canvas', el).onclick = () => openFull(T.id, m.state);
-    const d = $('[data-draw]', el); if (d) d.onclick = () => openFull(T.id, m.state, true);
+addEventListener('resize', () => { fit(); redrawCards(); fsRedraw && fsRedraw(); });
+const fbRow = (key, time) => `<div class="fbrow" data-key="${key}"><button data-v="up" aria-label="Useful">${ic('tup', 16)}</button><button data-v="down" aria-label="Not useful">${ic('tdn', 16)}</button><time>${time || nowLabel()}</time></div>`;
+function renderMsg(m, prev) {
+  const gapTop = prev && prev.type === 'u' && m.type !== 'u' && m.type !== 'heard' ? '<div class="gap-u"></div>' : prev && prev.type !== 'u' && prev.type !== 'heard' && m.type === 'u' ? '<div class="tgap"></div>' : prev && (m.type === 'k' || m.type === 'card' || m.type === 'sum') && prev.type !== 'u' && prev.type !== 'heard' ? '<div class="tgap"></div>' : '';
+  let el;
+  if (m.type === 'k') el = h(`<div class="kturn">${gapTop}<div class="md">${m.html}</div></div>`);
+  else if (m.type === 'card') {
+    const T = T_(m.tid); const open = m.state === 'hidden' && S.cur === T.id - 1 && S.step === 'entry' && chat && !chat._ro;
+    el = h(`<div class="kturn">${gapTop}<div class="md">${m.pre || ''}</div>${cardHTML(T, m.state, open)}<div class="md">${m.html || ''}</div>${m.fb ? fbRow(m.fb, m.time) : ''}</div>`);
+    $$('.pane', el).forEach((p) => p.onclick = () => openFull(T.id, m.state));
+    const d = $('[data-draw]', el); if (d) d.onclick = (e) => { e.stopPropagation(); openFull(T.id, m.state, true); };
     const o = $('[data-open]', el); if (o) o.onclick = () => openFull(T.id, m.state);
-    $$('.fb button', el).forEach(wireFb);
-    return el;
-  }
-  if (m.type === 'u') {
-    if (m.skip) return h(`<div class="u skip">${esc(m.text)}</div>`);
-    const el = h(`<div class="u">${m.img ? `<img class="uimg" src="${m.img}" alt="Your drawing on the chart">` : ''}${m.voice ? `<div class="voice"><button aria-label="Play voice answer">${ICON.play}</button><span class="wave">${Array.from({ length: 18 }, (_, i) => `<i style="height:${4 + Math.abs(Math.sin(i * 1.7 + m.voice)) * 14}px"></i>`).join('')}</span><small>0:${String(m.voice).padStart(2, '0')}</small></div>` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div>`);
-    const pb = $('.voice button', el); if (pb) pb.onclick = () => { const u = audio[m.key]; if (u) { new Audio(u).play(); } else toast('Sample voice note: no audio recorded in this demo'); };
-    return el;
-  }
-  if (m.type === 'heard') {
+  } else if (m.type === 'u') {
+    if (m.skip) el = h(`<div>${gapTop}<div class="u skip">${esc(m.text)}</div></div>`);
+    else {
+      el = h(`<div>${gapTop}<div class="u">${m.img ? `<img class="uimg" src="${m.img}" alt="Your drawing on the chart">` : ''}${m.voice ? `<div class="voice"><button aria-label="Play voice answer">${ic('play', 12)}</button><span class="wave">${Array.from({ length: 18 }, (_, i) => `<i style="height:${4 + Math.abs(Math.sin(i * 1.7 + m.voice)) * 14}px"></i>`).join('')}</span><small>0:${String(m.voice).padStart(2, '0')}</small></div>` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`);
+      const pb = $('.voice button', el); if (pb) pb.onclick = () => { const u = audio[m.key]; if (u) new Audio(u).play(); else toast('Sample voice note: no audio recorded in this demo'); };
+    }
+  } else if (m.type === 'heard') {
     const a = S.ans[m.tid] && S.ans[m.tid][m.q]; const r = (a && a.heard) || [];
-    const el = h(`<div class="heard">Kyro heard: <b>${r.length ? r.map(esc).join(', ') : 'nothing clear'}</b>${chat && !chat._ro ? '<button>Edit</button>' : ''}</div>`);
+    el = h(`<div class="heard">Kyro heard: <b>${r.length ? r.map(esc).join(', ') : 'nothing clear'}</b>${chat && !chat._ro ? '<button>Edit</button>' : ''}</div>`);
     const b = $('button', el); if (b) b.onclick = () => editHeard(m.tid, m.q, el);
-    return el;
-  }
-  if (m.type === 'sum') { const el = h(`<div class="k">${AV}<div class="kb sum">${summaryHTML()}<div class="ai">AI generated · about your past trades, not advice</div></div></div>`); $$('.fb button', el).forEach(wireFb); $$('[data-scroll]', el).forEach((b) => b.onclick = () => { const c = $(`[data-card="${b.dataset.scroll}"]`, chat); c && scrollTo_(c, 'start'); }); return el; }
-  return h('<div></div>');
+  } else if (m.type === 'sum') {
+    el = h(`<div class="kturn">${gapTop}<div class="md">${summaryHTML()}</div>${fbRow('summary', m.time)}</div>`);
+    $$('[data-scroll]', el).forEach((b) => b.onclick = () => { const c = $(`[data-card="${b.dataset.scroll}"]`, chat); c && scrollTo_(c, 'start'); });
+    $$('[data-act]', el).forEach((b) => b.onclick = () => b.dataset.act === 'patterns' ? openPatterns('summary') : openHistory());
+  } else el = h('<div></div>');
+  $$('.fbrow button', el).forEach(wireFb);
+  return el;
 }
 function wireFb(b) {
-  const key = b.closest('.fb').dataset.key; const v = b.dataset.v; b.setAttribute('aria-pressed', S.fb[key] === v ? 'true' : 'false');
+  const key = b.closest('.fbrow').dataset.key; const v = b.dataset.v; b.setAttribute('aria-pressed', S.fb[key] === v ? 'true' : 'false');
   b.onclick = () => { S.fb[key] = v; save(); $$('button', b.parentNode).forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === v ? 'true' : 'false')); log('feedback', { key, v }); if (v === 'down') feedbackSheet(key); else toast('Thanks'); };
 }
-const fbRow = (key) => `<div class="fb" data-key="${key}"><button data-v="up" aria-label="Useful">${ICON.thumbup}</button><button data-v="down" aria-label="Not useful">${ICON.thumbdn}</button></div>`;
-function setQR(items) { const q = chat && $('#qr', chat); if (!q) return; q.innerHTML = ''; items.forEach(([t, f, pri]) => { const b = h(`<button class="${pri ? 'pri' : ''}">${esc(t)}</button>`); b.onclick = () => { q.innerHTML = ''; f(); }; q.appendChild(b); }); }
-async function thinking() { if (!chat) return; const th = $('#thread', chat); const el = h(`<div class="k">${AV}<div class="kb"><div class="thinking"><i></i><i></i><i></i></div></div></div>`); th.appendChild(el); scrollTo_(el, 'end'); await wait(700 + Math.random() * 400); el.remove(); }
+function setQR(items) { const q = chat && $('#qr', chat); if (!q) return; q.innerHTML = ''; items.forEach(([t, f, pri]) => { const b = h(`<button class="chip ${pri ? 'pri' : ''}">${esc(t)}</button>`); b.onclick = () => { q.innerHTML = ''; placeDown(); f(); }; q.appendChild(b); }); placeDown(); }
+// Kyro working: status line with a spinner, divider, shimmer bars (as Kyro shows "Searching instruments...")
+async function working(label, ms = 1100) {
+  if (!chat) return; const th = $('#thread', chat);
+  const prev = S.msgs[S.msgs.length - 1];
+  const el = h(`<div class="kturn">${prev && (prev.type === 'u' || prev.type === 'heard') ? '<div class="gap-u"></div>' : '<div class="tgap"></div>'}<div class="kst"><span class="spin dot"></span><span>${label[0]}</span></div><div class="kdiv"></div><div class="shim"><i></i><i></i><i></i></div></div>`);
+  th.appendChild(el); chat.classList.add('gen'); setRC(); scrollTo_(el, 'end');
+  await wait(ms * 0.5);
+  if (label[1]) { $('.kst', el).innerHTML = `<span class="spin ring"></span><span>${label[1]}</span>`; }
+  await wait(ms * 0.5);
+  el.remove(); if (chat) { chat.classList.remove('gen'); setRC(); }
+}
 
 async function intro() {
-  S.step = 'intro'; save(); await thinking();
-  addK(`<p>You took ${TRADES.length} Scalper trades today. Let's replay them on the charts you saw just before each order.</p><p>Tell me why you took each one: type, speak, or draw on the chart. I'll show you how it went after you answer.</p>`, 'C1');
+  S.step = 'intro'; save(); await working(['Finding your Scalper trades...', 'Loading your charts...']);
+  addK(`<p><strong>You took ${TRADES.length} Option Scalper trades today.</strong> Let's replay them on the charts you saw just before each order.</p><p>Tell me why you took each one: type it, say it, or draw on the chart. I'll show you how it went after you answer.</p>`);
   log('replay_intro_shown');
   setQR([['Start', () => askEntry(0), true], ['Not today', () => { log('replay_not_today'); back(); chat = null; }]]);
 }
@@ -454,29 +486,26 @@ function resumeQR() {
 const ENTRY_Q = ['Why did you take this trade?', 'What made you enter here?', 'What did you see before this one?', 'Why this entry?', 'What were you looking at when you took this one?'];
 async function askEntry(i) {
   S.cur = i; S.step = 'entry'; const T = TRADES[i]; S.ans[T.id] = S.ans[T.id] || {}; save();
-  await thinking();
-  const hint = i === 0 ? '<p class="firsthint">Circle what you saw, say it, or type it. Anything helps.</p>' : '';
-  push({ type: 'card', tid: T.id, state: 'hidden', html: `<p style="margin-top:8px"><b>${ENTRY_Q[i % ENTRY_Q.length]}</b></p>${hint}` });
+  await working(['Loading your charts...', `Rebuilding your charts at ${tm(T.entry)}...`]);
+  const hint = i === 0 ? '<p class="muted">Circle what you saw, say it, or type it. Anything helps.</p>' : '';
+  push({ type: 'card', tid: T.id, state: 'hidden', pre: `<p>Here are your charts exactly as they were when you bought, at <strong>${tm(T.entry, T.sec)}</strong>.</p>`, html: `<p class="q">${ENTRY_Q[i % ENTRY_Q.length]}</p>${hint}` });
   log('entry_question_shown', { trade: T.id });
   setQR(skipItems()); updatePrompt();
 }
 function skipItems() { return S.step === 'entry' ? [['Skip this question', () => skipQ()], ['Skip this trade', () => skipTrade()]] : [['Skip', () => skipQ()]]; }
-function curQ() { return S.step; }
-// one answer = text and/or voice and/or drawing
 async function answer({ text, voice, img, strokes, key }) {
-  const T = TRADES[S.cur]; const q = curQ(); if (!['entry', 'sl', 'exit'].includes(q)) { freeChat(text || ''); return; }
-  $('#qr', chat).innerHTML = ''; S.deleted = false;
-  const heard = [...clauses(text), ...describeStrokes(T, strokes || [])].slice(0, 5);
+  const q = S.step; if (!['entry', 'sl', 'exit'].includes(q)) { freeChat(text || ''); return; }
+  const T = TRADES[S.cur]; $('#qr', chat).innerHTML = ''; S.deleted = false;
+  const heard = [...clauses(text), ...describeStrokes(strokes || [])].slice(0, 5);
   S.ans[T.id][q] = { text: text || '', voice: voice || 0, strokes: strokes || [], heard, tags: tagsOf(text), img: img || '' };
   if (q === 'entry') { delete S.drafts[T.id]; retireDraw(); }
   push({ type: 'u', text: text || '', voice: voice || 0, img: img || '', key });
   log(q + '_answered', { trade: T.id, modes: [text && 'text', voice && 'voice', img && 'draw'].filter(Boolean) });
-  if (!heard.length && !S.ans[T.id][q].unclearAsked && (text || '').length < 8) { S.ans[T.id][q].unclearAsked = true; await thinking(); addK('<p>Got it. Anything you remember seeing on the chart?</p>'); setQR(skipItems()); return; }
+  if (!heard.length && !S.ans[T.id][q].unclearAsked && (text || '').length < 8) { S.ans[T.id][q].unclearAsked = true; await working(['Reading your answer...']); addK('<p>Got it. Anything you remember seeing on the chart?</p>'); setQR(skipItems()); return; }
   push({ type: 'heard', tid: T.id, q });
   await next(q);
 }
-function typed(v) { answer({ text: v }); }
-async function skipQ() { const T = TRADES[S.cur]; const q = curQ(); if (q === 'entry') retireDraw(); S.ans[T.id][q] = { skipped: true, heard: [], tags: [] }; push({ type: 'u', skip: true, text: 'Skipped' }); log(q + '_skipped', { trade: T.id }); await next(q); }
+async function skipQ() { const T = TRADES[S.cur]; const q = S.step; if (q === 'entry') retireDraw(); S.ans[T.id][q] = { skipped: true, heard: [], tags: [] }; push({ type: 'u', skip: true, text: 'Skipped' }); log(q + '_skipped', { trade: T.id }); await next(q); }
 async function skipTrade() { const T = TRADES[S.cur]; retireDraw(); S.ans[T.id].entry = { skipped: true, heard: [], tags: [] }; S.ans[T.id].skipTrade = true; push({ type: 'u', skip: true, text: 'Skipped this trade' }); log('trade_skipped', { trade: T.id }); await reveal(T); S.ans[T.id].exitDone = true; save(); await nextTrade(); }
 async function next(q) {
   const T = TRADES[S.cur];
@@ -486,77 +515,72 @@ async function next(q) {
 }
 async function nextTrade() { if (S.cur + 1 < TRADES.length) await askEntry(S.cur + 1); else await summary(); }
 async function reveal(T) {
-  S.step = 'reveal'; save(); await thinking(); haptic();
-  const res = `<p class="result" style="margin-top:8px"><span class="${T.pnl >= 0 ? 'pos' : 'neg'}">${T.pnl >= 0 ? 'Profit' : 'Loss'} of ${inr(T.pnl, false).replace('−', '')}</span> after charges · held ${dur(T.held)}${T.moves.length ? ` · SL moved ${T.moves.length} time${T.moves.length > 1 ? 's' : ''}` : ''}${T.sl0 === null ? ' · no SL at entry' : ''}</p>`;
-  push({ type: 'card', tid: T.id, state: 'revealed', html: res + readHTML(T) });
+  S.step = 'reveal'; save(); await working(['Checking your orders...', 'Comparing with what you said...'], 1300); haptic();
+  const pre = `<p><strong>${T.pnl >= 0 ? 'Profit' : 'Loss'} of <span class="${T.pnl >= 0 ? 'pos' : 'neg'}">${inr(T.pnl, false).replace('−', '')}</span> after charges.</strong> You held for ${dur(T.held)}${T.moves.length ? ` and your SL moved ${T.moves.length} time${T.moves.length > 1 ? 's' : ''}` : ''}${T.sl0 === null ? ', with no SL at entry' : ''}.</p>`;
+  push({ type: 'card', tid: T.id, state: 'revealed', pre, html: readHTML(T), fb: 'read' + T.id, time: nowLabel() });
   say(`Result shown: ${T.pnl >= 0 ? 'profit' : 'loss'} of ${Math.round(Math.abs(T.pnl))} rupees`);
   log('reveal_shown', { trade: T.id, pnl: Math.round(T.pnl), sl_moves: T.moves.length });
 }
-// Kyro's read: what went right and wrong in how the trade was taken (C3)
+// Kyro's read (C3): what went right and wrong in how the trade was taken
 function kyroRead(T) {
   const a = (S.ans[T.id] && S.ans[T.id].entry) || {}; const tags = a.tags || []; const R = [], W = [];
   const lossPast = T.sl0 !== null ? Math.max(0, (T.sl0 - T.xp) * T.qty) : 0;
   if (T.id === 1) {
-    R.push(tags.includes('trend') || tags.includes('volume') ? 'Your entry matched what you said: Nifty closed above the opening-range high you had marked at 22,450, and you bought on that candle.' : 'You entered right as Nifty closed above the 22,450 line you had drawn.');
-    R.push(`You had an SL at ₹${T.sl0} and never moved it.`);
-    R.push(`You exited at ${px(T.xp)} after ${dur(T.held)}, while the move was still going.`);
+    R.push(tags.includes('trend') || tags.includes('volume') ? '<strong>Entry matched your reason:</strong> Nifty closed above the opening-range high you had marked at 22,450, and you bought on that candle.' : '<strong>Entry:</strong> you bought as Nifty closed above the 22,450 line you had drawn.');
+    R.push(`<strong>SL:</strong> you had it at ₹${T.sl0} and never moved it.`);
   } else if (T.id === 2) {
-    R.push(`You had an SL at entry, ₹${T.sl0}.`);
+    R.push(`<strong>SL:</strong> you had one at entry, ₹${T.sl0}.`);
     const brk = agg('N', 3, T.exit).find((c) => c.t > T.entry && c.c < 22540);
-    if (brk) W.push(`Nifty closed below the 22,540 support you had drawn at ${tm(brk.t + 3)}, ${dur(brk.t + 3 - T.entry)} after entry, and you stayed in for ${dur(T.exit - brk.t - 3)} more.`);
-    W.push(`Your SL moved ${T.movesAway} times while the trade was in loss, ₹${T.sl0} → ${T.moves.map((m) => '₹' + m[1]).join(' → ')}, so the loss ran ${inr(lossPast, false)} past your first stop.`);
+    if (brk) W.push(`<strong>Your level broke:</strong> Nifty closed below the 22,540 support you had drawn at ${tm(brk.t + 3)}, ${dur(brk.t + 3 - T.entry)} after entry, and you stayed in for ${dur(T.exit - brk.t - 3)} more.`);
+    W.push(`<strong>SL moved ${T.movesAway} times while in loss:</strong> ₹${T.sl0} → ${T.moves.map((m) => '₹' + m[1]).join(' → ')}, so the loss ran ${inr(lossPast, false)} past your first stop.`);
   } else if (T.id === 3) {
-    R.push(`You had an SL at ₹${T.sl0} and let it close the trade.`);
+    R.push(`<strong>SL:</strong> you had it at ₹${T.sl0} and let it close the trade.`);
     const p = TRADES[1];
-    W.push(`This was ${T.lots / p.lots}× the lots of trade 2, entered ${T.entry - p.exit} min after its loss.`);
-    if (tags.includes('recover') || tags.includes('gut')) W.push(`You said you took it to ${tags.includes('recover') ? 'cover the last loss' : 'follow a gut feeling'}, not from a setup on the chart.`);
+    W.push(`<strong>Size after a loss:</strong> this was ${T.lots / p.lots}× the lots of trade 2, bought ${T.entry - p.exit} min after its loss.`);
+    if (tags.includes('recover') || tags.includes('gut')) W.push(`<strong>Reason:</strong> you said you took it to ${tags.includes('recover') ? 'cover the last loss' : 'follow a gut feeling'}, not from a setup on the chart.`);
   } else if (T.id === 4) {
-    R.push(tags.includes('ema') ? 'Your entry matched what you said: price pulled back to the EMA 20 and you bought the higher low.' : 'You bought after a pullback near the EMA 20.');
-    W.push(`No SL at entry: for ${dur(T.held)} nothing limited the loss. It went ${inr((T.ep - 197.25) * T.qty, false)} against you at 1:32 pm.`);
+    R.push(tags.includes('ema') ? '<strong>Entry matched your reason:</strong> price pulled back to the EMA 20 and you bought the higher low.' : '<strong>Entry:</strong> you bought after a pullback near the EMA 20.');
+    W.push(`<strong>No SL at entry:</strong> for ${dur(T.held)} nothing limited the loss. It went ${inr((T.ep - 197.25) * T.qty, false)} against you at 1:32 pm.`);
   } else {
-    R.push(tags.includes('trend') ? 'Your entry matched what you said: the 22,560 range top broke and you bought the breakout.' : 'You entered as Nifty broke the 22,560 range top you had drawn.');
-    R.push(`You had an SL at ₹${T.sl0} and trailed it ${T.movesUp} times, only ever closer to price (₹${T.sl0} → ${T.moves.map((m) => '₹' + m[1]).join(' → ')}).`);
+    R.push(tags.includes('trend') ? '<strong>Entry matched your reason:</strong> the 22,560 range top broke and you bought the breakout.' : '<strong>Entry:</strong> you bought as Nifty broke the 22,560 range top you had drawn.');
+    R.push(`<strong>SL:</strong> you had it at ₹${T.sl0} and trailed it ${T.movesUp} times, only ever closer to price (₹${T.sl0} → ${T.moves.map((m) => '₹' + m[1]).join(' → ')}).`);
   }
-  if (a.skipped && T.id !== 2) R.splice(0, 1, `You had ${T.sl0 === null ? 'no SL' : 'an SL at ₹' + T.sl0} at entry.`);
+  if (a.skipped && T.id !== 2) R.splice(0, 1, `<strong>SL:</strong> you had ${T.sl0 === null ? 'no SL' : 'one at ₹' + T.sl0} at entry.`);
   return { R: R.slice(0, 2), W: W.slice(0, 2) };
 }
 function readHTML(T) {
   const { R, W } = kyroRead(T);
-  return `<div class="read"><div class="rh">What went right</div>${R.map((s) => `<div class="rr ok"><i>✓</i><span>${s}</span></div>`).join('')}
-    <div class="rh">What went wrong</div>${W.length ? W.map((s) => `<div class="rr no"><i>!</i><span>${s}</span></div>`).join('') : '<div class="rr ok"><i>✓</i><span>Nothing went wrong in how this one was taken.</span></div>'}${fbRow('read' + T.id)}</div>`;
+  return `<hr><h2>What went right</h2><ul>${R.map((s) => `<li>${s}</li>`).join('')}</ul><hr><h2>What went wrong</h2><ul>${W.length ? W.map((s) => `<li>${s}</li>`).join('') : '<li>Nothing in how this one was taken.</li>'}</ul>`;
 }
 async function askSL(T) {
-  S.step = 'sl'; save(); await thinking();
+  S.step = 'sl'; save(); await working(['Reading your SL moves...'], 800);
   const chain = [T.sl0, ...T.moves.map((m) => m[1])].map((v) => '₹' + v).join(' → ');
   const q = T.moves.length === 1 ? `You moved your SL once, from ₹${T.sl0} to ₹${T.moves[0][1]} at ${tm(T.moves[0][0])}. What made you move it?` : `Your SL moved ${T.moves.length} times: ${chain}. What was going on each time?`;
-  const note = T.movesAway ? ` ${T.movesAway} of these moved it further from your entry.` : '';
-  addK(`<p><b>${q}</b>${note}</p><p class="firsthint">The numbered dots on the chart above are each move.</p>`, 'C4');
+  addK(`<p class="q">${q}</p><p class="muted">${T.movesAway ? `${T.movesAway} of these moved it further from your entry. ` : ''}The numbered dots on the chart above are each move.</p>`);
   log('sl_question_shown', { trade: T.id, moves: T.moves.length, moved_away: T.movesAway });
   setQR(skipItems()); updatePrompt();
 }
 const EXIT_Q = ['What made you close here?', 'What told you it was time to get out?', (T) => `You exited at ${px(T.xp)} at ${tm(T.exit)}. What happened there?`, 'Was this exit your plan, or did something change?'];
 let exitN = 0;
 async function askExit(T) {
-  S.step = 'exit'; save(); await thinking();
+  S.step = 'exit'; save(); await working(['Looking at your exit...'], 700);
   let q = T.exitType === 'sl' ? `Your SL closed this one at ${px(T.xp)}. What did you make of that?` : EXIT_Q[exitN++ % EXIT_Q.length];
   if (typeof q === 'function') q = q(T);
-  addK(`<p><b>${q}</b></p>`, 'C5'); log('exit_question_shown', { trade: T.id });
+  addK(`<p class="q">${q}</p>`); log('exit_question_shown', { trade: T.id });
   setQR(skipItems()); updatePrompt();
 }
-function describeStrokes(T, strokes) {
-  return strokes.map((s) => {
-    const ts = s.pts.map((p) => p[0]), ps = s.pts.map((p) => p[1]);
-    const t1 = Math.min(...ts), t2 = Math.max(...ts), p1 = Math.min(...ps), p2 = Math.max(...ps);
-    const name = s.pane === 'n' ? 'Nifty' : 'the option';
-    const flat = s.h / Math.max(1, s.w) < 0.18;
-    if (flat) return `line near ${s.pane === 'n' ? Math.round((p1 + p2) / 2).toLocaleString('en-IN') : ((p1 + p2) / 2).toFixed(0)} on ${name}`;
+function describeStrokes(strokes) {
+  return strokes.map((q) => {
+    const ts = q.pts.map((p) => p[0]), ps = q.pts.map((p) => p[1]);
+    const t1 = Math.min(...ts), t2 = Math.max(...ts), p1 = Math.min(...ps), p2 = Math.max(...ps), name = q.pane === 'n' ? 'Nifty' : 'the option';
+    if (q.h / Math.max(1, q.w) < 0.18) return `line near ${q.pane === 'n' ? Math.round((p1 + p2) / 2).toLocaleString('en-IN') : ((p1 + p2) / 2).toFixed(0)} on ${name}`;
     return `circled ${tm(t1).replace(/ (am|pm)/, '')} to ${tm(t2)} on ${name}`;
   });
 }
 async function freeChat(text) {
-  push({ type: 'u', text }); await thinking();
-  if (/should|kya karu|what to do|suggest|advice|kya karna|next time/i.test(text)) addK("<p>I can show you what happened in your trades, but I can't suggest what to do next. Want to see how your 'breakout' entries have worked for you before?</p>");
-  else { const s = stats(); addK(`<p>Today: ${s.n} trades, ${s.wins} in profit, net ${inr(s.net)}. Your biggest win was trade ${s.best.id} (${inr(s.best.pnl)}) and your biggest loss was trade ${s.worst.id} (${inr(s.worst.pnl)}).</p>`); }
+  push({ type: 'u', text }); await working(['Reading your trades...']);
+  if (/should|kya karu|what to do|suggest|advice|kya karna|next time/i.test(text)) addK("<p>I can show you what happened in your trades, but I can't suggest what to do next. Want to see how your breakout entries have worked for you before?</p>");
+  else { const s = stats(); addK(`<p><strong>Today: ${s.n} trades, ${s.wins} in profit, net ${inr(s.net)}.</strong> Your biggest win was trade ${s.best.id} (${inr(s.best.pnl)}) and your biggest loss was trade ${s.worst.id} (${inr(s.worst.pnl)}).</p>`); }
   summaryQR();
 }
 
@@ -564,46 +588,49 @@ async function freeChat(text) {
 let fsRedraw = null;
 function openFull(tid, state, pencil) {
   const T = T_(tid);
-  const qOpen = !chat._ro && S.cur === tid - 1 && ((state === 'hidden' && S.step === 'entry') || (state === 'revealed' && (S.step === 'sl' || S.step === 'exit')));
-  let strokes = qOpen && state === 'hidden' ? (S.drafts[tid] || []).slice() : ((S.ans[tid] && S.ans[tid].entry && S.ans[tid].entry.strokes) || []).slice();
-  let pen = !!(pencil && qOpen), col = '#e8338a';
-  const el = h(`<section class="fs" aria-label="Full-screen chart"><div class="nav"><button class="ib" id="fsx" aria-label="Close">${ICON.x}</button><b style="margin-right:0">Trade ${tid} · ${tm(T.entry)}</b><div class="act">${qOpen ? '<button id="fsu">Undo</button><button id="fsc">Clear</button>' : '<span style="width:44px"></span>'}</div></div>
-    <div class="fscv"><canvas id="fscv" aria-label="${esc(cardLabel(T, state))}" role="img"></canvas><div class="fsnote" id="fsnote">${qOpen ? 'Draw with one finger on what you saw' : 'View only'}</div>
-    ${qOpen ? `<div class="tools" role="toolbar" aria-label="Drawing tools"><button id="tpen" aria-pressed="${pen}" aria-label="Pencil">${ICON.pencil}</button>${['#e8338a', '#f3b13c', '#ffffff'].map((c) => `<button class="swb" data-c="${c}" aria-pressed="${c === col}" aria-label="Colour"><i class="sw" style="background:${c}"></i></button>`).join('')}</div>` : ''}</div>
-    ${qOpen ? `<div class="fsbar"><div class="cbox"><textarea id="fsta" rows="1" placeholder="Add a few words (optional)" aria-label="Add a few words"></textarea><button class="cbtn mic" id="fsmic" aria-label="Record voice">${ICON.mic}</button><button class="cbtn send" id="fssend" aria-label="Send">${ICON.send}</button></div></div>` : ''}</section>`);
+  const qOpen = !!chat && !chat._ro && S.cur === tid - 1 && ((state === 'hidden' && S.step === 'entry') || (state === 'revealed' && (S.step === 'sl' || S.step === 'exit')));
+  let strokes = (qOpen && state === 'hidden' ? (S.drafts[tid] || []) : strokesFor(tid)).slice();
+  let pen = !!(pencil && qOpen), col = '#e42a99';
+  const el = h(`<section class="fs" aria-label="Full-screen chart"><div class="navh"><button id="fsx" aria-label="Close">${ic('x', 20, 2)}</button><b>Trade ${tid} · ${tm(T.entry)}</b>${qOpen ? '<div class="act"><button id="fsu">Undo</button><button id="fsc">Clear</button></div>' : ''}</div>
+    <div class="panes"><div class="pane" style="flex:4">${paneHTML(T, 'n', state)}<canvas data-w="n"></canvas></div><div class="pane" style="flex:5">${paneHTML(T, 'o', state)}<canvas data-w="o"></canvas></div>
+    <div class="fsnote" id="fsnote">${qOpen ? (pen ? 'Draw with one finger on what you saw' : 'Tap the pencil to draw') : 'View only'}</div>
+    ${qOpen ? `<div class="tools" role="toolbar" aria-label="Drawing tools"><button id="tpen" aria-pressed="${pen}" aria-label="Pencil">${ic('pencil', 18, 1.9)}</button>${['#e42a99', '#f3b13c', '#ffffff'].map((c) => `<button class="swb" data-c="${c}" aria-pressed="${c === col}" aria-label="Colour"><i class="sw" style="background:${c}"></i></button>`).join('')}</div>` : ''}</div>
+    ${qOpen ? `<div class="cmp"><div class="cbox"><button class="plus" aria-label="Attach">${ic('plus', 25, 1.45)}</button><textarea id="fsta" rows="1" placeholder="Add a few words (optional)" aria-label="Add a few words"></textarea><button class="rc" id="fsmic" aria-label="Record voice">${ic('mic', 19)}</button><button class="rc fill" id="fssend" aria-label="Send" style="margin-left:0">${ic('up', 17, 2.1)}</button></div></div>` : '<div style="height:16px"></div>'}</section>`);
   show(el, 'modal');
-  const cv = $('#fscv', el); let maps = null;
-  const redraw = () => { maps = drawTrade(cv, T, state, strokes); const u = $('#fsu', el), c = $('#fsc', el); if (u) u.disabled = !strokes.length; if (c) c.disabled = !strokes.length; const sb = $('#fssend', el); if (sb) sb.disabled = !strokes.length && !$('#fsta', el).value.trim() && !fsVoice; };
-  fsRedraw = redraw; let fsVoice = 0, fsKey = null;
-  requestAnimationFrame(redraw);
-  const close = () => { if (qOpen && state === 'hidden') { S.drafts[tid] = strokes; save(); } fsRedraw = null; back(); redrawCards(); renderDraftTags(); };
+  const cvs = $$('canvas', el); let maps = [], fsVoice = 0, fsKey = null;
+  const redraw = () => { maps = cvs.map((cv) => ({ cv, m: drawPane(cv, T, cv.dataset.w, state, strokes) })); const u = $('#fsu', el), c = $('#fsc', el); if (u) u.disabled = !strokes.length; if (c) c.disabled = !strokes.length; const sb = $('#fssend', el); if (sb) sb.disabled = !strokes.length && !$('#fsta', el).value.trim() && !fsVoice; };
+  fsRedraw = redraw; requestAnimationFrame(() => requestAnimationFrame(redraw));
+  const close = () => { if (qOpen && state === 'hidden') { S.drafts[tid] = strokes; save(); } fsRedraw = null; back(); setTimeout(() => { redrawCards(); renderDraftTags(); }, 50); };
   $('#fsx', el).onclick = close;
   if (!qOpen) return;
-  const tpen = $('#tpen', el); tpen.onclick = () => { pen = !pen; tpen.setAttribute('aria-pressed', pen); $('#fsnote', el).textContent = pen ? 'Draw with one finger on what you saw' : 'Pencil off'; };
+  const note = $('#fsnote', el), tpen = $('#tpen', el);
+  tpen.onclick = () => { pen = !pen; tpen.setAttribute('aria-pressed', pen); note.textContent = pen ? 'Draw with one finger on what you saw' : 'Pencil off'; };
   $$('.swb', el).forEach((b) => b.onclick = () => { col = b.dataset.c; pen = true; tpen.setAttribute('aria-pressed', 'true'); $$('.swb', el).forEach((x) => x.setAttribute('aria-pressed', x === b)); });
   $('#fsu', el).onclick = () => { strokes.pop(); redraw(); };
   $('#fsc', el).onclick = () => { strokes = []; redraw(); };
   $('#fsta', el).addEventListener('input', redraw);
   let cur = null;
-  cv.addEventListener('pointerdown', (e) => {
-    if (!pen) return; if (strokes.length >= 20) { $('#fsnote', el).textContent = 'Up to 20 strokes. Undo to draw more.'; return; }
-    const r = cv.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top;
-    const m = maps.find((mm) => y >= mm.box.y && y <= mm.box.y + mm.box.h); if (!m) return;
-    cv.setPointerCapture(e.pointerId); cur = { pane: m.isN ? 'n' : 'o', col, pts: [[m.x2t(x), m.y2p(y)]], m, x0: x, y0: y, x1: x, y1: y }; strokes.push(cur);
+  cvs.forEach((cv) => {
+    cv.addEventListener('pointerdown', (e) => {
+      if (!pen) return; if (strokes.length >= 20) { note.textContent = 'Up to 20 strokes. Undo to draw more.'; return; }
+      const m = maps.find((q) => q.cv === cv).m; const r = cv.getBoundingClientRect(); const x = e.clientX - r.left, y = clamp(e.clientY - r.top, m.pT, m.pB);
+      if (x > m.paneR) return; cv.setPointerCapture(e.pointerId);
+      cur = { pane: m.isN ? 'n' : 'o', col, pts: [[m.x2t(x), m.y2p(y)]], x0: x, y0: y, x1: x, y1: y, cv }; strokes.push(cur);
+    });
+    cv.addEventListener('pointermove', (e) => { if (!cur || cur.cv !== cv) return; const m = maps.find((q) => q.cv === cv).m; const r = cv.getBoundingClientRect(); const x = clamp(e.clientX - r.left, 0, m.paneR), y = clamp(e.clientY - r.top, m.pT, m.pB); cur.pts.push([m.x2t(x), m.y2p(y)]); cur.x0 = Math.min(cur.x0, x); cur.x1 = Math.max(cur.x1, x); cur.y0 = Math.min(cur.y0, y); cur.y1 = Math.max(cur.y1, y); redraw(); });
+    const end = () => { if (!cur) return; cur.w = cur.x1 - cur.x0; cur.h = cur.y1 - cur.y0; delete cur.cv; if (cur.pts.length < 2) strokes.pop(); cur = null; redraw(); };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   });
-  cv.addEventListener('pointermove', (e) => { if (!cur) return; const r = cv.getBoundingClientRect(); const x = e.clientX - r.left, y = Math.max(cur.m.box.y, Math.min(cur.m.box.y + cur.m.box.h, e.clientY - r.top)); cur.pts.push([cur.m.x2t(x), cur.m.y2p(y)]); cur.x0 = Math.min(cur.x0, x); cur.x1 = Math.max(cur.x1, x); cur.y0 = Math.min(cur.y0, y); cur.y1 = Math.max(cur.y1, y); redraw(); });
-  const end = () => { if (!cur) return; cur.w = cur.x1 - cur.x0; cur.h = cur.y1 - cur.y0; delete cur.m; if (cur.pts.length < 2) strokes.pop(); cur = null; redraw(); };
-  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  $('#fsmic', el).onclick = () => voiceFlow(false, (secs, key) => { fsVoice = secs; fsKey = key; const v = VOICE[tid] && VOICE[tid][S.step === 'reveal' ? 'entry' : S.step]; const ta = $('#fsta', el); ta.value = (ta.value ? ta.value + ' ' : '') + (v || ''); redraw(); toast('Voice added'); });
+  $('#fsmic', el).onclick = () => voiceFlow(false, (secs, key) => { fsVoice = secs; fsKey = key; const v = VOICE[tid] && VOICE[tid][S.step]; const ta = $('#fsta', el); ta.value = (ta.value ? ta.value + ' ' : '') + (v || ''); redraw(); toast('Voice added'); });
   $('#fssend', el).onclick = () => {
     const text = $('#fsta', el).value.trim(); if (!strokes.length && !text && !fsVoice) return;
-    const img = strokes.length ? snapshot(cv) : ''; const st = strokes.map((s) => ({ pane: s.pane, col: s.col, pts: s.pts, w: s.w, h: s.h }));
+    const img = strokes.length ? snapshot(cvs) : ''; const st = strokes.map((q) => ({ pane: q.pane, col: q.col, pts: q.pts, w: q.w, h: q.h }));
     log('drawing_sent', { strokes: st.length, with_text: !!text, with_voice: !!fsVoice });
     fsRedraw = null; back(); answer({ text, voice: fsVoice, img, strokes: st, key: fsKey });
   };
 }
-function snapshot(cv) { const t = document.createElement('canvas'); const w = 360, hh = Math.round(cv.height / cv.width * w); t.width = w; t.height = hh; t.getContext('2d').drawImage(cv, 0, 0, w, hh); return t.toDataURL('image/jpeg', 0.7); }
-function renderDraftTags() { if (!chat) return; $$('.tcard', chat).forEach((c) => { const cv = $('canvas', c); if (cv.dataset.state !== 'hidden') return; const id = +cv.dataset.tid; const span = $('.tf > span', c); span.innerHTML = `Your charts at ${tm(T_(id).entry, T_(id).sec)}${S.drafts[id] && S.drafts[id].length ? ' · <span class="tag">Draft drawing</span>' : ''}`; }); }
+function snapshot(cvs) { const w = 360; const hs = cvs.map((c) => Math.round(c.height / c.width * w)); const t = document.createElement('canvas'); t.width = w; t.height = hs[0] + hs[1] + 2; const x = t.getContext('2d'); x.fillStyle = '#171717'; x.fillRect(0, 0, w, t.height); x.drawImage(cvs[0], 0, 0, w, hs[0]); x.fillStyle = '#2c2c2c'; x.fillRect(0, hs[0], w, 2); x.drawImage(cvs[1], 0, hs[0] + 2, w, hs[1]); return t.toDataURL('image/jpeg', 0.72); }
+function renderDraftTags() { if (!chat) return; $$('.tcard', chat).forEach((c) => { const cv = $('canvas', c); if (cv.dataset.state !== 'hidden') return; const id = +cv.dataset.tid; $('.tfoot > span', c).innerHTML = `Your charts at ${tm(T_(id).entry, T_(id).sec)}${S.drafts[id] && S.drafts[id].length ? ' · <span class="tag">Draft drawing</span>' : ''}`; }); }
 
 /* ---------- 10. sheets ---------- */
 function sheet(html, onclose) {
@@ -621,7 +648,7 @@ function voiceFlow(hold, done) {
   if (!S.micAsked && !S.simMic) {
     const sh = sheet(`<h3>Answer with your voice</h3><p>Say why you took a trade, in any language. Kyro writes it down for you. Recordings are deleted once written down.</p><button class="btn pri" id="allow">Allow</button><button class="btn ter" id="notnow">Not now</button>`);
     log('mic_primer_shown');
-    $('#allow').onclick = async () => { S.micAsked = true; save(); sh.close(); try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach((t) => t.stop()); S.micDenied = false; log('mic_permission', { granted: true }); } catch (e) { S.micDenied = false; S.simMic = true; log('mic_permission', { granted: false, simulated: true }); toast('No mic here: simulating the recording'); } save(); updatePrompt(); setTimeout(() => recordSheet(hold, done), 320); };
+    $('#allow').onclick = async () => { S.micAsked = true; save(); sh.close(); try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach((t) => t.stop()); S.micDenied = false; log('mic_permission', { granted: true }); } catch (e) { S.simMic = true; log('mic_permission', { granted: false, simulated: true }); toast('No mic here: simulating the recording'); } save(); updatePrompt(); setTimeout(() => recordSheet(hold, done), 320); };
     $('#notnow').onclick = () => { S.micAsked = true; S.micDenied = true; save(); sh.close(); updatePrompt(); };
     return;
   }
@@ -629,10 +656,9 @@ function voiceFlow(hold, done) {
   recordSheet(hold, done);
 }
 async function recordSheet(hold, done) {
-  const bars = 28;
-  const sh = sheet(`<div class="rec-wave" id="rw">${'<i></i>'.repeat(bars)}</div><div class="rec-time" id="rt">0:00 / 1:00</div><div class="rec-hint">${hold ? 'Release to send · speak in any language' : 'Speak in any language'}</div>
-    <div class="recbtns"><button class="btn ter" id="rc" style="width:auto;padding:0 12px">Cancel</button><button class="stopb" id="rs" aria-label="Stop and send"><i></i></button><span style="width:70px"></span></div>`, () => stop(false));
-  let stream = null, mr = null, chunks = [], an = null, raf = 0, t0 = performance.now(), sent = false, ac = null;
+  const sh = sheet(`<div class="rec-wave" id="rw">${'<i></i>'.repeat(28)}</div><div class="rec-time" id="rt">0:00 / 1:00</div><div class="rec-hint">${hold ? 'Release to send · speak in any language' : 'Speak in any language'}</div>
+    <div class="recbtns"><button class="btn ter" id="rc2" style="width:auto;padding:0 12px;margin:0">Cancel</button><button class="stopb" id="rs" aria-label="Stop and send"><i></i></button><span style="width:70px"></span></div>`, () => stop(false));
+  let stream = null, mr = null, chunks = [], an = null, raf = 0, sent = false, ac = null; const t0 = performance.now();
   if (!S.simMic) {
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaStreamSource(stream); an = ac.createAnalyser(); an.fftSize = 64; src.connect(an); if (window.MediaRecorder) { mr = new MediaRecorder(stream); mr.ondataavailable = (e) => chunks.push(e.data); mr.start(); } }
     catch (e) { S.simMic = true; save(); }
@@ -659,14 +685,13 @@ async function recordSheet(hold, done) {
     };
     if (mr && mr.state !== 'inactive') { mr.onstop = () => finishUp(URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || 'audio/webm' }))); mr.stop(); } else finishUp(null);
   }
-  function finish() { const s = $('#sheet'); s.onpointerdown = null; s.classList.remove('on'); $('#dim').classList.remove('on'); stop(true); }
+  function finish() { const s = $('#sheet'); s.classList.remove('on'); $('#dim').classList.remove('on'); stop(true); }
   recorder = { finish };
-  $('#rs').onclick = finish;
-  $('#rc').onclick = () => sh.close();
+  $('#rs').onclick = finish; $('#rc2').onclick = () => sh.close();
 }
 async function transcribe(secs, key) {
-  const T = TRADES[S.cur]; const q = curQ(); if (!chat) return;
-  const th = $('#thread', chat); const tmp = h(`<div class="u"><div class="voice"><button aria-label="Play">${ICON.play}</button><small>0:${String(secs).padStart(2, '0')} · Transcribing…</small></div></div>`); th.appendChild(tmp); scrollTo_(tmp, 'end');
+  const T = TRADES[S.cur]; const q = S.step; if (!chat) return;
+  const th = $('#thread', chat); const tmp = h(`<div><div class="tgap"></div><div class="u"><div class="voice"><button aria-label="Play">${ic('play', 12)}</button><small>0:${String(secs).padStart(2, '0')} · Transcribing…</small></div></div></div>`); th.appendChild(tmp); scrollTo_(tmp, 'end');
   await wait(1200); tmp.remove();
   const text = (['entry', 'sl', 'exit'].includes(q) && VOICE[T.id] && VOICE[T.id][q]) || 'Aaj ka din theek tha, thoda aur dekhna hai';
   answer({ text, voice: secs, key });
@@ -674,11 +699,11 @@ async function transcribe(secs, key) {
 function editHeard(tid, q, node) {
   const a = S.ans[tid][q]; let list = (a.heard || []).slice();
   const draw = () => {
-    sheet(`<h3>What did you mean?</h3>${a.voice ? `<label class="foot" for="tr">Transcript</label><textarea class="field" id="tr" maxlength="1000">${esc(a.text)}</textarea>` : ''}<div class="foot">Readings</div><div class="pills" id="pl">${list.map((r, i) => `<span class="pill">${esc(r)}<button data-i="${i}" aria-label="Remove ${esc(r)}">✕</button></span>`).join('')}</div>
-      ${list.length < 5 ? '<input class="field" id="add" maxlength="40" placeholder="Add a reading">' : ''}<div class="btnrow"><button class="btn ter" id="cn">Cancel</button><button class="btn pri" id="sv">Save</button></div>`);
+    sheet(`<h3>What did you mean?</h3>${a.voice ? `<div class="flabel">Transcript</div><textarea class="field" id="tr" maxlength="1000">${esc(a.text)}</textarea>` : ''}<div class="flabel">What Kyro heard</div><div class="pills" id="pl">${list.map((r, i) => `<span class="pill">${esc(r)}<button data-i="${i}" aria-label="Remove ${esc(r)}">✕</button></span>`).join('')}</div>
+      ${list.length < 5 ? '<input class="field" id="add" maxlength="40" placeholder="Add what you meant">' : ''}<div class="btnrow"><button class="btn" id="cn">Cancel</button><button class="btn pri" id="sv">Save</button></div>`);
     $$('#pl button').forEach((b) => b.onclick = () => { list.splice(+b.dataset.i, 1); draw(); });
     $('#cn').onclick = () => $('#sheet')._close();
-    $('#sv').onclick = () => { const add = $('#add') && $('#add').value.trim(); if (add) list.push(add); const tr = $('#tr'); if (tr) { a.text = tr.value; a.tags = tagsOf(a.text); if (tr.value !== a.text) list = clauses(a.text); } a.heard = list; a.tags = [...new Set([...(a.tags || []), ...tagsOf(list.join(' '))])]; save(); $('#sheet')._close(); node.replaceWith(renderMsg({ type: 'heard', tid, q })); toast('Updated'); log('kyro_heard_edited', { trade: tid }); };
+    $('#sv').onclick = () => { const add = $('#add') && $('#add').value.trim(); if (add) list.push(add); const tr = $('#tr'); if (tr && tr.value !== a.text) { a.text = tr.value; list = clauses(a.text); } a.heard = list; a.tags = [...new Set([...tagsOf(a.text), ...tagsOf(list.join(' '))])]; save(); $('#sheet')._close(); node.replaceWith(renderMsg({ type: 'heard', tid, q })); toast('Updated'); log('kyro_heard_edited', { trade: tid }); };
   };
   draw();
 }
@@ -688,7 +713,7 @@ function feedbackSheet(key) {
   $('#cn').onclick = () => $('#sheet')._close();
 }
 function alertBox(title, body, okLabel, onOk) {
-  const d = $('#alertdim'); $('#alert').innerHTML = `<h4>${title}</h4><p>${body}</p><div class="ab"><button id="acn">Cancel</button><button id="aok" style="color:var(--dn);font-weight:600">${okLabel}</button></div>`; d.classList.add('on');
+  const d = $('#alertdim'); $('#alert').innerHTML = `<h4>${title}</h4><p>${body}</p><div class="ab"><button id="acn">Cancel</button><button id="aok" style="color:var(--dn);font-weight:500">${okLabel}</button></div>`; d.classList.add('on');
   $('#acn').onclick = () => d.classList.remove('on'); $('#aok').onclick = () => { d.classList.remove('on'); onOk(); }; $('#acn').focus();
 }
 
@@ -696,57 +721,51 @@ function alertBox(title, body, okLabel, onOk) {
 function stats() { const n = TRADES.length; const wins = TRADES.filter((t) => t.pnl > 0).length; const net = TRADES.reduce((a, t) => a + t.pnl, 0); const best = TRADES.reduce((a, t) => t.pnl > a.pnl ? t : a); const worst = TRADES.reduce((a, t) => t.pnl < a.pnl ? t : a); return { n, wins, net, best, worst }; }
 function habits(trades) {
   const out = [];
-  for (let i = 1; i < trades.length; i++) { const a = trades[i - 1], b = trades[i]; if (a.pnl < 0 && b.lots >= 1.5 * a.lots && b.entry - a.exit <= 10) out.push({ k: 'size', txt: `Trade ${b.id} was ${b.lots / a.lots}× the lots of trade ${a.id}, placed ${b.entry - a.exit} min after its loss.`, tid: b.id }); }
-  for (let i = 1; i < trades.length; i++) { const a = trades[i - 1], b = trades[i]; if (a.exitType === 'sl' && b.entry - a.exit <= 2) out.push({ k: 'reentry', txt: `Re-entered ${b.entry - a.exit} min after an SL exit on trade ${a.id}.`, tid: b.id }); }
-  const away = trades.filter((t) => t.movesAway); if (away.length) out.push({ k: 'away', txt: `SL moved further from entry in ${away.length} of ${trades.length} trades (${away.reduce((s, t) => s + t.movesAway, 0)} moves).`, tid: away[0].id });
-  const nosl = trades.filter((t) => t.sl0 === null); if (nosl.length) out.push({ k: 'nosl', txt: `${nosl.length} trade${nosl.length > 1 ? 's' : ''} had no SL at entry (trade ${nosl.map((t) => t.id).join(', ')}).`, tid: nosl[0].id });
+  for (let i = 1; i < trades.length; i++) { const a = trades[i - 1], b = trades[i]; if (a.pnl < 0 && b.lots >= 1.5 * a.lots && b.entry - a.exit <= 10) out.push({ k: 'size', txt: `<strong>Size after a loss:</strong> trade ${b.id} was ${b.lots / a.lots}× the lots of trade ${a.id}, bought ${b.entry - a.exit} min after its loss.`, tid: b.id }); }
+  for (let i = 1; i < trades.length; i++) { const a = trades[i - 1], b = trades[i]; if (a.exitType === 'sl' && b.entry - a.exit <= 2) out.push({ k: 'reentry', txt: `<strong>Quick re-entry:</strong> ${b.entry - a.exit} min after an SL exit on trade ${a.id}.`, tid: b.id }); }
+  const away = trades.filter((t) => t.movesAway); if (away.length) out.push({ k: 'away', txt: `<strong>SL moved further from entry:</strong> in ${away.length} of ${trades.length} trades (${away.reduce((s, t) => s + t.movesAway, 0)} moves).`, tid: away[0].id });
+  const nosl = trades.filter((t) => t.sl0 === null); if (nosl.length) out.push({ k: 'nosl', txt: `<strong>No SL at entry:</strong> ${nosl.length} trade${nosl.length > 1 ? 's' : ''} (trade ${nosl.map((t) => t.id).join(', ')}).`, tid: nosl[0].id });
   const L = trades.filter((t) => t.pnl < 0), W = trades.filter((t) => t.pnl > 0);
-  if (L.length && W.length) { const al = L.reduce((s, t) => s + t.held, 0) / L.length, aw = W.reduce((s, t) => s + t.held, 0) / W.length; if (al >= 2 * aw) out.push({ k: 'held', txt: `Losing trades held ${(al / aw).toFixed(1)}× longer than winning ones today (${dur(al)} vs ${dur(aw)}).`, tid: L[0].id }); }
+  if (L.length && W.length) { const al = L.reduce((s, t) => s + t.held, 0) / L.length, aw = W.reduce((s, t) => s + t.held, 0) / W.length; if (al >= 2 * aw) out.push({ k: 'held', txt: `<strong>Losers held longer:</strong> ${(al / aw).toFixed(1)}× your winners today (${dur(al)} vs ${dur(aw)}).`, tid: L[0].id }); }
   return out.slice(0, 4);
 }
 function reasonGroups() {
   const g = {};
-  TRADES.forEach((T) => {
-    const a = S.ans[T.id] && S.ans[T.id].entry; if (!a) return;
-    const key = a.skipped ? 'skipped' : (a.tags && a.tags[0]) || 'other';
-    const label = a.skipped ? 'Skipped' : (a.heard && a.heard[0]) || 'Other';
-    (g[key] = g[key] || { label, trades: [], key }).trades.push(T);
-  });
+  TRADES.forEach((T) => { const a = S.ans[T.id] && S.ans[T.id].entry; if (!a) return; const key = a.skipped ? 'skipped' : (a.tags && a.tags[0]) || 'other'; const label = a.skipped ? 'Skipped' : (a.heard && a.heard[0]) || 'Other'; (g[key] = g[key] || { label, trades: [], key }).trades.push(T); });
   return Object.values(g);
 }
 function summaryHTML() {
-  const groups = reasonGroups(); const hb = habits(TRADES);
-  const reads = TRADES.map(kyroRead);
-  const withSL = TRADES.filter((t) => t.sl0 !== null); const kept = withSL.filter((t) => !t.movesAway);
-  const right = [`You had an SL at entry in ${withSL.length} of ${TRADES.length} trades, and kept it in ${kept.length} of those.`];
-  const matched = TRADES.filter((t) => { const a = S.ans[t.id] && S.ans[t.id].entry; return a && !a.skipped && reads[t.id - 1].R[0] && reads[t.id - 1].R[0].startsWith('Your entry matched'); });
-  if (matched.length) right.push(`In ${matched.length} trade${matched.length > 1 ? 's' : ''} (${matched.map((t) => t.id).join(', ')}) your entry matched the reason you gave.`);
-  const best = stats().best; if (best.sl0 !== null && !best.movesAway) right.push(`Your biggest win, trade ${best.id}, had an SL you ${best.movesUp ? 'only ever moved closer to price' : 'never moved'}.`);
-  const wrong = [];
-  const losers = TRADES.filter((t) => t.pnl < 0);
-  if (losers.length) wrong.push(`${losers.length === 2 ? 'Both losses' : losers.length === 1 ? 'Your loss' : 'Your ' + losers.length + ' losses'} (trades ${losers.map((t) => t.id).join(' and ')}, ${inr(losers.reduce((s, t) => s + t.pnl, 0))}) came after an SL was moved away or a loss was being chased.`);
+  const s = stats(), groups = reasonGroups(), hb = habits(TRADES), reads = TRADES.map(kyroRead);
+  const withSL = TRADES.filter((t) => t.sl0 !== null), kept = withSL.filter((t) => !t.movesAway);
+  const right = [`<strong>SL at entry:</strong> in ${withSL.length} of ${TRADES.length} trades, and you kept it in ${kept.length} of those.`];
+  const matched = TRADES.filter((t) => { const a = S.ans[t.id] && S.ans[t.id].entry; return a && !a.skipped && reads[t.id - 1].R[0] && reads[t.id - 1].R[0].includes('Entry matched'); });
+  if (matched.length) right.push(`<strong>Entries that matched your reason:</strong> ${matched.length} (trade ${matched.map((t) => t.id).join(', ')}).`);
+  if (s.best.sl0 !== null && !s.best.movesAway) right.push(`<strong>Your biggest win:</strong> trade ${s.best.id} had an SL you ${s.best.movesUp ? 'only ever moved closer to price' : 'never moved'}.`);
+  const wrong = [], losers = TRADES.filter((t) => t.pnl < 0);
+  if (losers.length) wrong.push(`<strong>${losers.length === 2 ? 'Both losses' : losers.length === 1 ? 'Your loss' : 'Your ' + losers.length + ' losses'}:</strong> trade ${losers.map((t) => t.id).join(' and ')}, ${inr(losers.reduce((a, t) => a + t.pnl, 0))}, came after an SL was moved away or a loss was being chased.`);
   const gutT = TRADES.filter((t) => { const a = S.ans[t.id] && S.ans[t.id].entry; return a && a.tags && (a.tags.includes('gut') || a.tags.includes('recover')); });
-  if (gutT.length) wrong.push(`Your ${gutT.length === 1 ? 'one entry' : gutT.length + ' entries'} described as gut feeling or covering a loss ${gutT.every((t) => t.pnl < 0) ? 'lost ' + inr(gutT.reduce((s, t) => s + t.pnl, 0), false).replace('−', '') : 'netted ' + inr(gutT.reduce((s, t) => s + t.pnl, 0))}.`);
-  const hist = patternTrades('month', true);
-  const top = topReason(hist);
-  return `<h3>Your day in your words</h3>
-    <div class="lbl">Your reasons today</div><div class="rows">${groups.map((g) => `<button class="row" data-scroll="${g.trades[0].id}"><span class="rl">${esc(g.label)}<small>${g.trades.length} trade${g.trades.length > 1 ? 's' : ''} · trade ${g.trades.map((t) => t.id).join(', ')}</small></span><span class="rv ${g.trades.reduce((s, t) => s + t.pnl, 0) >= 0 ? 'pos' : 'neg'}">${inr(g.trades.reduce((s, t) => s + t.pnl, 0))}</span></button>`).join('') || '<div class="row">No reasons today. Habits are below.</div>'}</div>
-    <div class="lbl">Went right today</div><div class="read" style="margin-top:0">${right.map((s) => `<div class="rr ok"><i>✓</i><span>${s}</span></div>`).join('')}</div>
-    <div class="lbl">Went wrong today</div><div class="read" style="margin-top:0">${wrong.map((s) => `<div class="rr no"><i>!</i><span>${s}</span></div>`).join('') || '<div class="rr ok"><i>✓</i><span>Nothing stood out.</span></div>'}</div>
-    <div class="lbl">Your habits today</div><div class="rows">${hb.map((x) => `<button class="row" data-scroll="${x.tid}"><span class="rl">${esc(x.txt)}</span></button>`).join('') || '<div class="row">Nothing unusual in how you placed and managed today\'s trades.</div>'}</div>
-    ${top ? `<p style="margin-top:12px">${esc(top)}</p>` : ''}${fbRow('summary')}`;
+  if (gutT.length) { const net = gutT.reduce((a, t) => a + t.pnl, 0); wrong.push(`<strong>Gut feeling or covering a loss:</strong> ${gutT.length === 1 ? 'your one entry like this' : gutT.length + ' entries like this'} ${net < 0 ? 'lost ' + inr(net, false).replace('−', '') : 'netted ' + inr(net)}.`); }
+  const top = topReason(patternTrades('month', true));
+  const rows = groups.map((g) => { const net = g.trades.reduce((a, t) => a + t.pnl, 0); return `<tr><td><button data-scroll="${g.trades[0].id}">${esc(g.label)}</button></td><td class="num">${g.trades.map((t) => t.id).join(', ')}</td><td class="num ${net >= 0 ? 'pos' : 'neg'}">${inr(net)}</td></tr>`; }).join('');
+  return `<p><strong>You took ${s.n} trades and made ${inr(s.net)} after charges.</strong> ${s.wins} were in profit. Here's what your own reasons and habits led to.</p><hr>
+    <h2>Your reasons today</h2><div class="tw"><table><thead><tr><th>Your words</th><th>Trades</th><th>P&amp;L</th></tr></thead><tbody>${rows || '<tr><td colspan="3">No reasons today. Habits are below.</td></tr>'}<tr class="it"><td>${inr(s.net)}</td><td>day total</td><td></td></tr></tbody></table></div><hr>
+    <h2>What went right</h2><ul>${right.map((x) => `<li>${x}</li>`).join('')}</ul><hr>
+    <h2>What went wrong</h2><ul>${wrong.map((x) => `<li>${x}</li>`).join('') || '<li>Nothing stood out.</li>'}</ul><hr>
+    <h2>Your habits</h2><ul>${hb.map((x) => `<li>${x.txt}</li>`).join('') || "<li>Nothing unusual in how you placed and managed today's trades.</li>"}</ul>
+    ${top ? `<p style="margin-top:16px"><strong>Worth noting:</strong> ${esc(top)}</p>` : ''}
+    <p style="margin-top:16px"><em>Note: This is Kyro's reading of your past trades - it makes no recommendations or buy calls.</em></p>
+    <div class="chips"><button class="chip" data-act="patterns">See your patterns ${ic('chevR', 12, 2)}</button><button class="chip" data-act="history">Replay history ${ic('chevR', 12, 2)}</button></div>`;
 }
 async function summary() {
-  S.step = 'summary'; save(); await thinking();
-  push({ type: 'sum' }); S.done = true; save(); renderProg(); log('summary_shown');
+  S.step = 'summary'; save(); await working(['Adding up your day...', 'Finding your patterns...'], 1500);
+  push({ type: 'sum', time: nowLabel() }); S.done = true; save(); renderProg(); log('summary_shown');
   summaryQR();
 }
-function summaryQR() { setQR([['See your patterns', () => openPatterns('summary'), true], ['Ask about today', () => { const t = $('#ta', chat); t && t.focus(); summaryQR(); }], ['Done', () => { back(); chat = null; }]]); updatePrompt(); }
+function summaryQR() { setQR([['Ask about today', () => { const t = $('#ta', chat); t && t.focus(); summaryQR(); }], ['Done', () => { back(); chat = null; }]]); updatePrompt(); }
 
-// past days: sample answers from the 9 trading days before 13 Oct
 const HIST = [
   ['29 Sep', [['trend', 'opening range tod raha tha', 2140], ['gut', 'bas laga upar jayega', -1320], ['niftyfall', 'Nifty gir raha tha', 860]]],
-  ['30 Sep', [['support', 'support pe bounce', -940], ['trend', 'trendline breakout', 1780, 0, 0]]],
+  ['30 Sep', [['support', 'support pe bounce', -940], ['trend', 'trendline breakout', 1780]]],
   ['1 Oct', [['gut', 'feeling thi', -2210, 1], ['recover', 'loss cover karna tha', -1650, 0, 1], ['trend', 'range breakout', 3120]]],
   ['5 Oct', [['niftyfall', 'Nifty neeche ja raha tha', -780], ['volume', 'volume spike aaya', 1460]]],
   ['6 Oct', [['trend', 'high toota', 2480], ['support', '22,600 support', 640], ['gut', 'andaza tha', -1180]]],
@@ -755,64 +774,58 @@ const HIST = [
   ['9 Oct', [['support', 'support hold kar raha tha', -1240, 1], ['trend', 'trendline tod di', 1960]]],
   ['12 Oct', [['niftyfall', 'Nifty girne laga', 540], ['gut', 'feel hua', -760, 0, 1], ['trend', 'opening high break', 2650]]],
 ].map(([d, ts]) => ({ day: d, trades: ts.map(([tag, words, pnl, away, size]) => ({ tag, words, pnl, away: !!away, size: !!size })) }));
-const LABEL = { trend: 'Breakouts (trendline, range, opening high)', support: 'Support bounce', niftyfall: 'Nifty falling', volume: 'Volume spike', ema: 'EMA pullback', gut: 'Gut feeling', recover: 'Covering a loss', news: 'News', other: 'Other reasons' };
-function todayEntries() {
-  return TRADES.map((T) => { const a = S.ans[T.id] && S.ans[T.id].entry; if (!a || a.skipped) return null; return { tag: (a.tags && a.tags[0]) || 'other', words: (a.heard && a.heard[0]) || '', pnl: T.pnl, away: !!T.movesAway, size: T.id === 3, day: '13 Oct', tid: T.id }; }).filter(Boolean);
-}
+const LABEL = { trend: 'Breakouts', support: 'Support bounce', niftyfall: 'Nifty falling', volume: 'Volume spike', ema: 'EMA pullback', gut: 'Gut feeling', recover: 'Covering a loss', news: 'News', other: 'Other reasons' };
+function todayEntries() { return TRADES.map((T) => { const a = S.ans[T.id] && S.ans[T.id].entry; if (!a || a.skipped) return null; return { tag: (a.tags && a.tags[0]) || 'other', words: (a.heard && a.heard[0]) || '', pnl: T.pnl, away: !!T.movesAway, size: T.id === 3, day: '13 Oct', tid: T.id }; }).filter(Boolean); }
 function patternTrades(period, forSummary) {
   if (S.deleted) return [];
-  const includeToday = forSummary || (C().day === 14 || (C().day === 13 && C().min >= 390));
+  const includeToday = forSummary || C().day === 14 || (C().day === 13 && C().min >= 390);
   const days = HIST.map((d) => ({ day: d.day, trades: d.trades.map((t) => ({ ...t, day: d.day })) }));
   if (includeToday) { const t = todayEntries(); if (t.length) days.push({ day: '13 Oct', trades: t }); }
   const take = period === 'day' ? 1 : period === 'week' ? 5 : days.length;
   return days.slice(-take).flatMap((d) => d.trades);
 }
 function groupTags(ts) { const g = {}; ts.forEach((t) => { (g[t.tag] = g[t.tag] || { tag: t.tag, n: 0, w: 0, net: 0, items: [] }); const x = g[t.tag]; x.n++; if (t.pnl > 0) x.w++; x.net += t.pnl; x.items.push(t); }); return Object.values(g).sort((a, b) => b.n - a.n); }
-function bestReason(ts) { const g = groupTags(ts).filter((x) => x.n >= 2).sort((a, b) => b.w / b.n - a.w / a.n)[0]; return g ? `${LABEL[g.tag].split(' (')[0]}: ${g.w} of ${g.n} in profit` : ''; }
-function topReason(ts) { if (ts.length < 10) return ''; const g = groupTags(ts)[0]; return g && g.n >= 3 ? `Across your last ${ts.length} answered trades, ${LABEL[g.tag].split(' (')[0].toLowerCase()} came up ${g.n} times: ${g.w} in profit.` : ''; }
+function bestReason(ts) { const g = groupTags(ts).filter((x) => x.n >= 2).sort((a, b) => b.w / b.n - a.w / a.n)[0]; return g ? `${LABEL[g.tag]}: ${g.w} of ${g.n} in profit` : ''; }
+function topReason(ts) { if (ts.length < 10) return ''; const g = groupTags(ts)[0]; return g && g.n >= 3 ? `across your last ${ts.length} answered trades, ${LABEL[g.tag].toLowerCase()} came up ${g.n} times, ${g.w} in profit.` : ''; }
 function openPatterns(source) {
   log('patterns_opened', { source, during_market: marketOpen() });
   let period = 'week';
-  const el = h(`<section aria-label="Your patterns">${navBar('Your patterns')}<div class="body" id="pb"></div></section>`);
+  const el = h(`<section aria-label="Your patterns">${navH('Your patterns')}<div class="body md" id="pb"></div></section>`);
   const render = () => {
-    const ts = patternTrades(period); const g = groupTags(ts); const b = $('#pb', el);
-    const dayCount = period === 'day' ? 1 : period === 'week' ? 5 : 10;
-    const days = [...new Set(ts.map((t) => t.day))];
+    const ts = patternTrades(period), g = groupTags(ts), b = $('#pb', el), days = [...new Set(ts.map((t) => t.day))];
     const ranked = g.filter((x) => x.n >= 2).sort((a, c) => c.w / c.n - a.w / a.n);
-    const headline = ts.length >= 5 && ranked.length >= 2 ? `${LABEL[ranked[0].tag].split(' (')[0]} paid: ${ranked[0].w} of ${ranked[0].n}. ${LABEL[ranked[ranked.length - 1].tag].split(' (')[0]} didn't: ${ranked[ranked.length - 1].w} of ${ranked[ranked.length - 1].n}.` : '';
-    const gut = g.find((x) => x.tag === 'gut');
-    const away = ts.filter((t) => t.away), size = ts.filter((t) => t.size);
+    const headline = ts.length >= 5 && ranked.length >= 2 ? `${LABEL[ranked[0].tag]} paid: ${ranked[0].w} of ${ranked[0].n} in profit. ${LABEL[ranked[ranked.length - 1].tag]} didn't: ${ranked[ranked.length - 1].w} of ${ranked[ranked.length - 1].n}.` : '';
+    const gut = g.find((x) => x.tag === 'gut'), away = ts.filter((t) => t.away), size = ts.filter((t) => t.size);
+    const sum = (a) => a.reduce((x, t) => x + t.pnl, 0);
     b.innerHTML = `<div class="seg3" role="group" aria-label="Period">${['day', 'week', 'month'].map((p) => `<button data-p="${p}" aria-pressed="${p === period}">${p[0].toUpperCase() + p.slice(1)}</button>`).join('')}</div>
-      ${S.deleted ? '<div class="empty">Your patterns show after your first Replay.</div>' : `<p class="period">${days.length ? days[0] + (days.length > 1 ? ' to ' + days[days.length - 1] : '') : ''} · ${ts.length} trades answered</p>
-      ${headline ? `<div class="cardx"><h4>This ${period === 'day' ? 'day' : period}</h4><div class="headline">${esc(headline)}</div></div>` : `<div class="cardx"><div class="foot">Replay a few more days to see your patterns. ${ts.length} answered so far.</div></div>`}
-      <div class="cardx" style="padding:4px 0"><h4 style="padding:10px 14px 2px">Your reasons</h4>${g.map((x, i) => `<button class="row" data-x="${i}" aria-expanded="false"><span class="rl">${esc(LABEL[x.tag])}<small>${x.n} trade${x.n > 1 ? 's' : ''} · ${x.w} in profit<span class="bar"><i style="width:${x.w / x.n * 100}%"></i></span></small></span><span class="rv ${x.net >= 0 ? 'pos' : 'neg'}">${inr(x.net)}</span></button><div class="exp" hidden data-e="${i}">${x.items.map((t) => `<button data-tid="${t.tid || ''}"><span>${t.day} · “${esc(t.words)}”</span><span class="${t.pnl >= 0 ? 'pos' : 'neg'}">${inr(t.pnl)}</span></button>`).join('')}</div>`).join('')}</div>
-      ${gut && gut.n >= 2 ? `<div class="cardx"><h4>Gut feeling check</h4><div class="headline" style="font-size:16px">Gut feeling: ${gut.n} trades · ${gut.w} in profit · <span style="white-space:nowrap" class="${gut.net >= 0 ? 'pos' : 'neg'}">${inr(gut.net)}</span></div></div>` : ''}
-      <div class="cardx" style="padding:4px 0"><h4 style="padding:10px 14px 2px">Your habits</h4>
-        <div class="row"><span class="rl">SL moved further from entry<small>${away.length} of ${ts.length} trades</small></span><span class="rv ${away.reduce((s, t) => s + t.pnl, 0) >= 0 ? 'pos' : 'neg'}">${inr(away.reduce((s, t) => s + t.pnl, 0))}</span></div>
-        <div class="row"><span class="rl">Bigger size right after a loss<small>${size.length} of ${ts.length} trades</small></span><span class="rv ${size.reduce((s, t) => s + t.pnl, 0) >= 0 ? 'pos' : 'neg'}">${inr(size.reduce((s, t) => s + t.pnl, 0))}</span></div></div>
-      <p class="foot ${marketOpen() ? 'hot' : ''}">Built from your answers and orders up to the last close. ${marketOpen() ? "It's market hours: today's trades show after 3:30 pm." : ''} About your past trades, not advice.</p>`}`;
+      ${S.deleted ? '<div class="empty">Your patterns show after your first Replay.</div>' : `
+      <p>${headline ? `<strong>${esc(headline)}</strong> ` : ''}<span class="muted">${days.length ? days[0] + (days.length > 1 ? ' to ' + days[days.length - 1] : '') : ''} · ${ts.length} trades answered.</span></p>
+      ${!headline ? `<p class="muted">Replay a few more days to see your patterns. ${ts.length} answered so far.</p>` : ''}<hr>
+      <h2>Your reasons</h2><div class="tw"><table><thead><tr><th>Reason</th><th>Trades</th><th>In profit</th><th>P&amp;L</th></tr></thead><tbody>${g.map((x, i) => `<tr><td><button data-x="${i}" aria-expanded="false">${esc(LABEL[x.tag])}</button></td><td class="num">${x.n}</td><td class="num">${x.w} of ${x.n}<span class="bar"><i style="width:${x.w / x.n * 100}%"></i></span></td><td class="num ${x.net >= 0 ? 'pos' : 'neg'}">${inr(x.net)}</td></tr><tr class="it exp" hidden data-e="${i}"><td colspan="4">${x.items.map((t) => `<button data-tid="${t.tid || ''}">${t.day} · “${esc(t.words)}” · <span class="${t.pnl >= 0 ? 'pos' : 'neg'}">${inr(t.pnl)}</span></button>`).join('')}</td></tr>`).join('')}</tbody></table></div><hr>
+      ${gut && gut.n >= 2 ? `<h2>Gut feeling check</h2><p>Your gut-feeling entries: <strong>${gut.n} trades, ${gut.w} in profit, <span class="${gut.net >= 0 ? 'pos' : 'neg'}">${inr(gut.net)}</span>.</strong></p><hr>` : ''}
+      <h2>Your habits</h2><ul><li><strong>SL moved further from entry:</strong> ${away.length} of ${ts.length} trades, <span class="${sum(away) >= 0 ? 'pos' : 'neg'}">${inr(sum(away))}</span>.</li><li><strong>Bigger size right after a loss:</strong> ${size.length} of ${ts.length} trades, <span class="${sum(size) >= 0 ? 'pos' : 'neg'}">${inr(sum(size))}</span>.</li></ul>
+      <p style="margin-top:16px"><em>Built from your answers and orders up to the last close.${marketOpen() ? " It's market hours: today's trades show after 3:30 pm." : ''} This is Kyro's reading of your past trades - it makes no recommendations or buy calls.</em></p>`}`;
     $$('[data-p]', b).forEach((x) => x.onclick = () => { period = x.dataset.p; log('patterns_period_changed', { period }); render(); });
     $$('[data-x]', b).forEach((x) => x.onclick = () => { const e = $(`[data-e="${x.dataset.x}"]`, b); e.hidden = !e.hidden; x.setAttribute('aria-expanded', !e.hidden); });
-    $$('.exp button', b).forEach((x) => x.onclick = () => { if (x.dataset.tid) { openReplay('patterns', !replayWindow()); } else toast('Sample day: only Tue 13 Oct can be replayed in this prototype'); });
+    $$('.exp button', b).forEach((x) => x.onclick = () => { if (x.dataset.tid) openReplay('patterns', !replayWindow()); else toast('Sample day: only Tue 13 Oct can be replayed in this prototype'); });
   };
   render(); show(el, 'push');
 }
 function openHistory() {
-  const el = h(`<section aria-label="Replay history">${navBar('Replay history')}<div class="body" id="hb"></div></section>`);
-  const b = $('#hb', el);
-  const rows = [];
+  const el = h(`<section aria-label="Replay history">${navH('Replay history')}<div class="body" id="hb"></div></section>`);
+  const b = $('#hb', el), rows = [];
   if (C().day === 14 || replayReady()) { const net = TRADES.reduce((s, t) => s + t.pnl, 0); const ans = TRADES.filter((t) => S.ans[t.id] && S.ans[t.id].entry && !S.ans[t.id].entry.skipped).length; rows.push({ day: 'Tue, 13 Oct', sub: S.msgs.length ? `${ans} of ${TRADES.length} trades answered` : 'Not replayed', net, live: true }); }
   if (!S.deleted) HIST.slice().reverse().forEach((d) => rows.push({ day: d.day + ' 2026', sub: `${d.trades.length} of ${d.trades.length} trades answered`, net: d.trades.reduce((s, t) => s + t.pnl, 0) }));
-  b.innerHTML = rows.length ? rows.map((r, i) => `<button class="hrow" data-i="${i}"><canvas class="hi" width="40" height="40" aria-hidden="true"></canvas><span class="ht">${r.day}<small>${r.sub}</small></span><span class="rv ${r.net >= 0 ? 'pos' : 'neg'}">${inr(r.net)}</span></button>`).join('') : '<div class="empty">Your replayed days will show here.</div>';
-  $$('.hrow', b).forEach((x) => { thumb($('canvas', x), TRADES[+x.dataset.i % TRADES.length]); x.onclick = () => { const r = rows[+x.dataset.i]; if (r.live) openReplay('history', !replayWindow() || C().day === 14); else toast('Sample day: only Tue 13 Oct can be replayed in this prototype'); }; });
+  b.innerHTML = rows.length ? rows.map((r, i) => `<button class="hrow" data-i="${i}"><canvas aria-hidden="true"></canvas><span class="ht">${r.day}<small>${r.sub}</small></span><span class="rv" style="color:${r.net >= 0 ? 'var(--up)' : 'var(--dn)'}">${inr(r.net)}</span></button>`).join('') : '<div class="empty">Your replayed days will show here.</div>';
+  $$('.hrow', b).forEach((x) => { drawThumb($('canvas', x), TRADES[+x.dataset.i % TRADES.length], 36); x.onclick = () => { const r = rows[+x.dataset.i]; if (r.live) openReplay('history', !replayWindow() || C().day === 14); else toast('Sample day: only Tue 13 Oct can be replayed in this prototype'); }; });
   show(el, 'push');
 }
 function openSettings() {
-  const el = h(`<section aria-label="Replay settings">${navBar('Replay settings')}<div class="body">
+  const el = h(`<section aria-label="Replay settings">${navH('Replay settings')}<div class="body">
     <div class="setrow"><div class="sl">Replay<small>After the close, Kyro replays up to 5 of your Option Scalper trades and asks why you took them.</small></div><button class="tg" role="switch" id="t1" aria-checked="${S.settings.replay}" aria-label="Replay"></button></div>
     <div class="setrow"><div class="sl">Replay ready notification<small>One notification after 3:30 pm on days you traded on the Scalper.</small></div><button class="tg" role="switch" id="t2" aria-checked="${S.settings.push}" aria-label="Replay ready notification" ${S.settings.replay ? '' : 'disabled'}></button></div>
-    <div class="setrow"><div class="sl"><small>Kyro replies in the language you answer in.</small></div></div>
-    <div class="setrow"><div class="sl"><button class="btn dan" id="del" style="justify-content:flex-start;padding:0;height:auto">Delete all Replay data</button><small>Answers, voice notes, transcripts and drawings.</small></div></div></div></section>`);
+    <div class="setrow"><div class="sl"><small style="margin:0">Kyro replies in the language you answer in.</small></div></div>
+    <div class="setrow"><div class="sl"><button id="del" style="color:var(--dn)">Delete all Replay data</button><small>Answers, voice notes, transcripts and drawings.</small></div></div></div></section>`);
   $('#t1', el).onclick = (e) => { S.settings.replay = !S.settings.replay; e.currentTarget.setAttribute('aria-checked', S.settings.replay); $('#t2', el).disabled = !S.settings.replay; save(); log('replay_toggled', { on: S.settings.replay }); };
   $('#t2', el).onclick = (e) => { S.settings.push = !S.settings.push; e.currentTarget.setAttribute('aria-checked', S.settings.push); save(); log('replay_push_toggled', { on: S.settings.push }); };
   $('#del', el).onclick = () => alertBox('Delete all Replay data?', "This deletes your answers, voice notes, transcripts and drawings for every day. Your trades aren't affected. This can't be undone.", 'Delete', () => { const keep = { clock: S.clock, settings: S.settings, micAsked: S.micAsked, simMic: S.simMic }; S = Object.assign(fresh(), keep, { deleted: true }); save(); toast('Replay data deleted'); log('replay_data_deleted'); });
@@ -826,13 +839,15 @@ function rail() {
     <h3>Phone clock</h3><div class="seg" id="clk">${Object.entries(CLOCKS).map(([k, c]) => `<button class="opt" data-k="${k}" aria-pressed="${S.clock === k}">${c.label}<small>${c.sub}</small></button>`).join('')}</div>
     <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Replay ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer the open question for me<small>Uses this trade's sample voice answer, typed</small></button><button class="opt" id="dsum">Jump to the summary<small>Answers every remaining question</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears answers and settings on this device</small></button></div>
     <h3>Events</h3><div class="log" id="evlog" aria-label="Analytics events"></div>
-    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-replay-mobile-prd.md (v1.1). Surfaces: KY-S1, S1 to S5, C1 to C7, B1 to B4, M1, N1 to N3.</p>`;
-  $$('#clk button', d).forEach((b) => b.onclick = () => { S.clock = b.dataset.k; save(); $$('#clk button', d).forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#sbclock').textContent = C().label.split('· ')[1].replace(/ (am|pm)/, ''); home(); log('clock', { at: C().label }); });
+    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-replay-mobile-prd.md (v1.1). Kyro styles measured from the Kyro screenshots; charts in the payoff prototype's style.</p>`;
+  const setClock = () => { const c = C(); const t = 9 * 60 + 15 + c.min; $('#sbclock').textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  setClock();
+  $$('#clk button', d).forEach((b) => b.onclick = () => { S.clock = b.dataset.k; save(); $$('#clk button', d).forEach((x) => x.setAttribute('aria-pressed', x === b)); setClock(); home(); log('clock', { at: C().label }); });
   $('#dpush').onclick = () => {
     if (marketOpen()) { toast('Blocked: nothing is pushed between 9:15 am and 3:30 pm'); log('push_blocked', { reason: 'market_hours' }); return; }
     if (!replayReady() && C().day === 13) { toast('Not yet: Replay is ready by 3:45 pm'); return; }
     if (!S.settings.push || !S.settings.replay) { toast('Push is off in Replay settings'); return; }
-    const p = $('#push'); p.innerHTML = `<span class="pi">${LOGO}</span><span><b>Replay is ready</b><small>${TRADES.length} of today's trades are ready to replay.</small></span>`; p.classList.add('on'); log('push_sent');
+    const p = $('#push'); p.innerHTML = `<span class="pi">${LOGO.replace('class="logo"', 'width="20" height="20"')}</span><span><b>Replay is ready</b><small>${TRADES.length} of today's trades are ready to replay.</small></span>`; p.classList.add('on'); log('push_sent');
     p.onclick = () => { p.classList.remove('on'); home(); setTimeout(() => openReplay('push'), 200); };
     setTimeout(() => p.classList.remove('on'), 6000);
   };
@@ -841,7 +856,7 @@ function rail() {
     if (!replayReady()) { toast('Set the clock to 4:05 pm first'); return; }
     if (!chat) openReplay('demo'); await wait(200);
     if (S.step === 'intro' || S.step === 'none') { $('#qr', chat).innerHTML = ''; await askEntry(0); }
-    let guard = 0; while (!S.done && guard++ < 30) { if (['entry', 'sl', 'exit'].includes(S.step)) await answer({ text: VOICE[TRADES[S.cur].id][S.step] || 'Plan ke hisaab se' }); else await wait(300); }
+    let guard = 0; while (!S.done && guard++ < 40) { if (['entry', 'sl', 'exit'].includes(S.step) && !chat.classList.contains('gen')) await answer({ text: VOICE[TRADES[S.cur].id][S.step] || 'Plan ke hisaab se' }); else await wait(300); }
   };
   $('#dsim').onclick = (e) => { S.simMic = !S.simMic; if (S.simMic) S.micDenied = false; save(); e.currentTarget.setAttribute('aria-pressed', S.simMic); updatePrompt(); };
   $('#dreset').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = fresh(); save(); location.reload(); };
@@ -849,10 +864,14 @@ function rail() {
 }
 
 /* ---------- 13. boot ---------- */
+// fit the 412 x 915 frame into the window on desktop, as the payoff prototype does
+function fit() {
+  const dv = $('#device'), wr = $('#devwrap'); if (matchMedia('(max-width:560px)').matches) { dv.style.transform = ''; wr.style.width = wr.style.height = ''; return; }
+  const sc = Math.min(1, (innerHeight - 40) / 933); dv.style.transform = sc < 1 ? `scale(${sc})` : ''; wr.style.width = 430 * sc + 'px'; wr.style.height = 933 * sc + 'px';
+}
 addEventListener('online', () => { if (chat) renderFoot(); });
 addEventListener('offline', () => { if (chat) renderFoot(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('#sheet').classList.contains('on')) $('#sheet')._close(); else if ($('#menu').classList.contains('on')) closeMenu(); else if (stack.length > 1) { if (chat && stack[stack.length - 1].el === chat) chat = null; back(); } } });
-rail();
-$('#sbclock').textContent = C().label.split('· ')[1].replace(/ (am|pm)/, '');
+fit(); rail();
 document.fonts && document.fonts.ready.then(() => redrawCards());
 show(kyro(), 'none');

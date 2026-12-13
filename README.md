@@ -262,7 +262,7 @@ Open `prototype/replay/index.html` in a browser. On a desktop you get a phone fr
 
 The demo rail changes the phone clock (before the open, market hours, after the close, Replay closed next morning, market hours next day), sends the Replay ready push (blocked during market hours), answers the open question for you, jumps to the summary, simulates the mic, and shows analytics events as they fire.
 
-Nifty 50 and the NIFTY 19 Oct 22500 CE and PE run on real 1-minute Kite data for Tue 13 Oct 2026. The five trades, their SL moves, the answers, the voice transcripts and the nine earlier days in Your patterns are sample data. Fills use the real prices: an SL exit happens at the first minute whose low reaches the SL.
+The Kyro screens match the Kyro app: sizes, colours and states are measured from Kyro screenshots on the same 412 × 915 frame as the payoff prototype, including the working state (status line, divider, shimmer bars, stop button and dimmed header icons), answers with headings, bullets, tables, note, action chips and the feedback row, and the scroll-to-latest button. Both charts on each trade card use the payoff prototype's chart style: SAHI Sans, its candle colours, axis, price tag, high and low markers, EMA legend and timeframe pill. Nifty 50 and the NIFTY 19 Oct 22500 CE and PE run on real 1-minute Kite data for Tue 13 Oct 2026. The five trades, their SL moves, the answers, the voice transcripts and the nine earlier days in Your patterns are sample data. Fills use the real prices: an SL exit happens at the first minute whose low reaches the SL.
 
 ### Replay surfaces covered
 
