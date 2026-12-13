@@ -1,0 +1,51 @@
+"""Build prototype/replay/index.html: one self-contained file.
+
+Inputs: src/shell.html, src/app.css, src/app.js, the real Kite 1-minute CSVs in
+../payoff/data/ (Tue 13 Oct 2026 only) and the SAHI Sans fonts in
+../payoff-mobile/src/fonts/. Run: python3 prototype/replay/build.py
+"""
+import base64, csv, json, os, sys
+
+D = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(D, 'src')
+DATA = os.path.join(D, '..', 'payoff', 'data')
+FONTS = os.path.join(D, '..', 'payoff-mobile', 'src', 'fonts')
+DAY = '2026-10-13'
+
+
+def rd(*p):
+    return open(os.path.join(*p), encoding='utf-8').read()
+
+
+def series(fname):
+    out = []
+    for r in csv.DictReader(open(os.path.join(DATA, fname), encoding='utf-8')):
+        if not r['datetime'].startswith(DAY):
+            continue
+        hh, mm = int(r['datetime'][11:13]), int(r['datetime'][14:16])
+        m = (hh - 9) * 60 + mm - 15  # minutes since 9:15
+        if 0 <= m < 375:
+            out.append([m, float(r['open']), float(r['high']), float(r['low']), float(r['close']), int(float(r['volume']))])
+    return out
+
+
+data = {
+    'day': DAY,
+    'source': 'Zerodha Kite 1-minute candles, Tue 13 Oct 2026 (see prototype/payoff/data/HANDOVER.md)',
+    'NIFTY': series('nifty50_1min.csv'),
+    'CE': series('nifty_26O1922500CE_1min.csv'),
+    'PE': series('nifty_26O1922500PE_1min.csv'),
+}
+faces = []
+for w, f in [(400, 'sahisans-Regular'), (500, 'sahisans-Medium'), (600, 'sahisans-SemiBold'), (700, 'sahisans-Bold')]:
+    b = base64.b64encode(open(os.path.join(FONTS, f + '.woff2'), 'rb').read()).decode()
+    faces.append("@font-face{font-family:SahiSans;font-style:normal;font-weight:%d;font-display:block;src:url(data:font/woff2;base64,%s) format('woff2')}" % (w, b))
+
+out = rd(SRC, 'shell.html')
+out = out.replace('/*FONTS*/', '\n'.join(faces))
+out = out.replace('/*CSS*/', rd(SRC, 'app.css'))
+out = out.replace('/*DATA*/', 'const MKT = ' + json.dumps(data, separators=(',', ':')) + ';')
+out = out.replace('/*JS*/', rd(SRC, 'app.js'))
+dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(D, 'index.html')
+open(dst, 'w', encoding='utf-8').write(out)
+print('wrote', dst, len(out) // 1024, 'KB')

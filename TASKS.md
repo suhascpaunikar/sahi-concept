@@ -2,7 +2,7 @@
 
 The single list of work in this repo. Every new request is logged here first, then worked on, then closed with a link to its PR.
 
-Last reviewed: 12 Dec 2026 · Default branch: `claude/zealous-planck-09pa7l`
+Last reviewed: 13 Dec 2026 · Default branch: `claude/zealous-planck-09pa7l`
 
 ## Status key
 `Waiting on Suhas` needs a decision or review · `In progress` · `Blocked` waiting on someone outside the repo · `Backlog` not started · `Done`
@@ -16,7 +16,7 @@ Last reviewed: 12 Dec 2026 · Default branch: `claude/zealous-planck-09pa7l`
 | T-04 | Mirror (mobile) PRD v2.0 open items | PRD | Blocked | `docs/sahi-mirror-mobile-prd.md` §13: 24 items | Owners named in §13: sign-off, N7 targets, order-origin logging, event calendar source, Android notification category, tab position, compliance wording |
 | T-05 | Payoff (desktop) PRD v1.7 open items | PRD | Blocked | `docs/sahi-payoff-desktop-prd.md` §13: 45 items | Highest impact: compliance wording, pricing model (BR-08), IV range method (BR-09), square-off time 3:20 vs 3:15 (BR-04), staleness threshold, Windows desktop app |
 | T-06 | Payoff (mobile) PRD v1.0 open items | PRD | Blocked | `docs/sahi-payoff-mobile-prd.md` §13: 53 items | Highest impact: direct entry if the wheel ships later, reference phones, min OS versions, compliance wording |
-| T-08 | Replay: post-close trade review in Kyro chat. Kyro replays up to 5 Option Scalper trades on the exact charts the trader saw, asks why (type, voice or draw), reveals the result, asks about SL moves and the exit, then summarises the trader's own reasons and habits | Concept | Waiting on Suhas | `docs/sahi-replay-mobile-prd.md` v1.0 (22 open items), branch `claude/loving-edison-4jscmi` | Suhas reviews the PRD; then build `prototype/replay/` and open one PR |
+| T-08 | Replay: post-close trade review in Kyro chat. Kyro replays up to 5 Option Scalper trades on the exact charts the trader saw, asks why (type, voice or draw), reveals the result with what went right and wrong, then summarises the trader's reasons and habits; Your patterns open any time | Concept | Waiting on Suhas | `docs/sahi-replay-mobile-prd.md` v1.1 (26 open items), `prototype/replay/index.html`, branch `claude/loving-edison-4jscmi` | Suhas reviews the prototype and shows it to the 3 traders; then open one PR with the PRD and prototype |
 | T-07 | Merged branches left on the remote | Housekeeping | Backlog | `claude/intelligent-davinci-nw3k07` (0 unmerged commits) | Delete once T-01 to T-03 are settled |
 
 ## Done
