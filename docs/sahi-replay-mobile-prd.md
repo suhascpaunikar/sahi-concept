@@ -1,34 +1,43 @@
 # Sahi Replay (Mobile) PRD
 *Full PRD: Replay, a post-close review in Kyro chat that shows a trader up to 5 of the day's Option Scalper trades exactly as they saw them at entry, asks why they took each one, then reveals the result. Use this to design the screens in Figma, to build the prototype, and to agree scope with Sahi's product, engineering, AI and compliance leads.*
 
-**Product type:** Mobile app, AI feature, Chatbot · **Depth:** Full PRD · **Version:** v1.0 · **Date:** 12 Dec 2026 · **Status:** Draft
+**Product type:** Mobile app, AI feature, Chatbot · **Depth:** Full PRD · **Version:** v1.1 · **Date:** 13 Dec 2026 · **Status:** Draft
 
 **Owner:** Suhas · **Reviewers / sign-off:** Open item: Sahi product, design, engineering, AI and compliance leads
-> Scope note: Replay is a separate feature from Mirror (`docs/sahi-mirror-mobile-prd.md`, v2.0). It borrows three Mirror rules: nothing during market hours, the outcome stays hidden until the trader answers, and it never judges. Everything else is new: it lives in Kyro chat, covers only Option Scalper trades, shows the exact chart the trader saw, and takes answers as typed chat, voice or a drawing on the chart instead of reason chips. Its goal is to help each trader find their own "trading language": the reasons and habits behind their wins and losses, in their own words.
+> Scope note: Replay is a separate feature from Mirror (`docs/sahi-mirror-mobile-prd.md`, v2.0). It borrows two Mirror rules: nothing about today's trades during market hours, and the outcome stays hidden until the trader answers. Unlike Mirror, Kyro in Replay does tell the trader what went right and wrong in each trade (a concept decision that needs compliance sign-off, Section 10.8). Everything else is new: it lives in Kyro chat, covers only Option Scalper trades, shows the exact chart the trader saw, and takes answers as typed chat, voice or a drawing on the chart instead of reason chips. Its goal is to help each trader find their own "trading language": the reasons and habits behind their wins and losses, in their own words.
 >
 > The idea in one line, from the brief: today Sahi shows a runner's time and pace; Replay shows the heartbeat and how each foot lands.
+>
+> Positioning: Kyro already tells traders **what** happened (win rate, profit factor, holding time). Replay gives Kyro the one input it can't get from order data: **why** the trader entered. Every Replay answer makes Kyro's analysis more personal, so "your win rate is 58%" becomes "your trendline breaks win 70%, your gut entries lose".
+>
+> Changes: v1.1 (13 Dec 2026, after a product critique): Kyro now names what went right and wrong per trade (C3 Kyro's read, C6 Right and wrong block; Sections 10.1 and 10.8 rewritten). Added S5 Your Patterns, available any time including market hours, for past days only (Section 10.2), with a "Your patterns" starter in KY-S1. Added the trader research behind the workaround (3 of 5 traders) to Section 1. Goals now lead with SL moved further from entry and 30-day retention. Added the answer-rate risk and its 5-day test. Release plan adds the prototype test with 3 traders.
 >
 > IDs: S for screens, C for Kyro conversation turns, B for bottom sheets, M for modals, N for notifications. Surfaces owned by Kyro today keep a KY- prefix: KY-S1 Kyro chat. Surfaces owned by the Option Scalper keep an OS- prefix: OS-S1 Option Scalper split chart.
 
 ## 1. Overview
 - **Problem / why:** Over 91% of individual F&O traders lost money in FY25 (SEBI study). Kyro already tells traders their win rate, profit factor and how long they hold losers (R2, R3 in References), and traders say they value it (R1). But those are outcome numbers. They don't tell the trader *why* they entered: the volume spike, the pattern, Nifty falling. Without the why, a trader can't tell which of their own reasons actually work, and they repeat the ones that don't.
-- **Concept:** After the close, Kyro picks up to 5 of the day's Option Scalper trades and replays each one on the exact charts the trader saw just before the order, with their timeframe, indicators and drawings. Kyro asks "Why did you take this trade?" with the result hidden. The trader answers by typing, speaking or drawing on the chart. Then Kyro reveals the rest of the trade and asks about any stop-loss moves and the exit. The day ends with a summary of what the trader's own reasons and habits led to.
+- **Evidence (workaround):** of 5 options traders asked in Dec 2026, 3 already review their trades. They reopen the chart right after the trade or after the close, look up each entry and exit time in the order log, and find those candles on the chart, one trade at a time. They look at both the entry and the exit. What annoys them: with 10 trades, they have to match log times to the chart every time. Replay removes that hunt by bringing back the exact chart with entry, SL moves and exit marked, then adds what they can't do alone: keeping the *why* and seeing which reasons repeat and pay.
+- **Concept:** After the close, Kyro picks up to 5 of the day's Option Scalper trades and replays each one on the exact charts the trader saw just before the order, with their timeframe, indicators and drawings. Kyro asks "Why did you take this trade?" with the result hidden. The trader answers by typing, speaking or drawing on the chart. Then Kyro reveals the rest of the trade and asks about any stop-loss moves and the exit. Kyro then says what went right and wrong in the trade. The day ends with a summary of what the trader's own reasons and habits led to. During the next session the trader can open S5 Your Patterns to see how their reasons and habits have played out, so the pattern is in their head when they're about to take the next trade.
 - **Users / roles:** One role: the trader using the Option Scalper in the Sahi app.
 - **Main jobs:** Recall and explain the day's key entries; explain SL moves and exits; see which of their own reasons and habits made or lost money.
-- **Entry points:** "Replay today's trades" starter in KY-S1 Kyro chat (empty state); N1 Replay ready push after the close; Replay history in the Kyro overflow menu.
-- **In scope:** trade selection; exact chart replay (Nifty and option); entry, SL and exit questions; typed, voice and drawn answers; reveal; "Kyro heard" playback and correction; daily summary; patterns across days once there is enough history; Replay history; Replay settings; post-close push.
+- **Entry points:** "Replay today's trades" starter in KY-S1 Kyro chat (empty state, after the close); "Your patterns" starter in KY-S1 (any time); N1 Replay ready push after the close; Replay history and Your patterns in the Kyro overflow menu.
+- **In scope:** trade selection; exact chart replay (Nifty and option); entry, SL and exit questions; typed, voice and drawn answers; reveal; Kyro's read of what went right and wrong; "Kyro heard" playback and correction; daily summary; S5 Your Patterns across days, day, week and month, open any time; Replay history; Replay settings; post-close push.
 - **Out of scope / owned elsewhere:** orders placed outside the Option Scalper split chart (option chain, positions, basket, watchlist, order pad, web); Mirror's reason chips, rules and patterns (Mirror PRD); Kyro's general chat; any live, during-market feature; desktop (later, read-only).
 - **Platforms and frames:** iOS and Android, portrait. Frames 390×844 (iOS) and 360×800 (Android).
 
 ### 1.1 Goals, non-goals and success metrics
 | Goal | Metric | Baseline | Target |
 |---|---|---|---|
+| **Primary:** SL discipline improves | Share of a trader's Scalper trades where the SL was moved further from entry, month 1 vs month 3, Replay users vs matched non-users | Beta weeks 1 to 2 | Open item: target |
+| **Primary:** Traders stay | 30-day retention of Replay users vs matched non-users | Beta weeks 1 to 2 | Open item: target |
 | Traders review their trades | Share of Option Scalper trading days with a Replay started, among opted-in traders | Beta weeks 1 to 2 | Open item: target |
 | Traders explain their entries | Share of Replay trades with an entry answer (not skipped) | Beta weeks 1 to 2 | Open item: target |
 | Answers are rich enough to analyse | Share of entry answers that produce one or more tags after "Kyro heard" | Beta weeks 1 to 2 | Open item: target |
 | Traders discover their language | Share of reviewers who open the patterns section of the summary in their second month | Beta weeks 1 to 2 | Open item: target |
-| SL discipline improves | Share of a trader's Scalper trades with an SL broken (Section 10.3), month 1 vs month 3 | Beta weeks 1 to 2 | Open item: target |
-| Guardrail: it never feels like blame or advice | Share of summaries rated Felt judgemental or Felt like advice | Beta weeks 1 to 2 | Open item: target |
+| Traders keep answering | Share of Replay users still answering 1 or more entry questions on their 10th Replay day | Beta weeks 1 to 2 | Open item: target |
+| Guardrail: Kyro's read never feels like blame | Share of summaries rated Felt judgemental | Beta weeks 1 to 2 | Open item: target |
+
+The two primary metrics are what Replay promises Sahi. Trader-facing insights, such as "is my gut feeling right?", live in S5 Your Patterns and are not business metrics.
 
 **Non-goals:** Replay does not predict prices, recommend trades, levels, direction or position size, rate a trader's skill, compare traders with each other, block orders or show anything during market hours. It does not replace Mirror. Raising trade count or session time is not a goal.
 
@@ -45,8 +54,10 @@
 | The replayed chart doesn't match what the trader saw | Trust in Replay collapses; answers get anchored on the wrong picture | Chart state saved at every change on the Scalper (Section 10.4); Assumption: rebuilt from the same chart component and data. Labelled "Your chart at 10:34:12 am" |
 | Trader remembers the outcome | Answers shaped by hindsight | Exit, P&L and the chart after entry stay hidden until the entry answer or skip (Section 10.1) |
 | Voice transcription mishears Hinglish or trading terms | Wrong tags, wrong stats | "Kyro heard" playback the trader can correct before tags count (Section 10.6); trading vocabulary list for the speech model |
-| Kyro's summary reads as advice ("halve your size in the first 90 minutes", as in R1) | Regulatory exposure | Descriptive only (Section 10.8); compliance signs off every summary template |
-| Feels like blame after a red day | Traders stop opening Replay or turn off N1 | Neutral copy, no good or bad labels, Skip always one tap |
+| Kyro's read of right and wrong is seen as investment advice | Regulatory exposure; may block launch | Kyro judges only the trader's own past process against their own stated reason and SL (Section 10.8), never suggests a future trade, level or size; compliance signs off every template. Fallback if refused: the trader rates their own decision and Kyro only counts |
+| Feels like blame after a red day | Traders stop opening Replay or turn off N1 | Kyro's read always names something that went right before what went wrong; no labels on the trader; Skip always one tap |
+| Answer rate decays after week 2, like most trade journals | The patterns in S5 never get enough data; link 1 of the concept fails | 5-trade cap, three ways to answer, day-1 payoff (Kyro's read and habits need no history). Test before the pitch: run Replay by hand on WhatsApp for 5 trading days with 3 traders and count replies on day 1 and day 5 |
+| Traders don't open S5 before or during the next session | The lesson never reaches the next trade | S5 starter in KY-S1 any time; prototype test watches whether traders ask for it |
 | A push lands on the lock screen where others can see it | P&L exposed | N1 never contains P&L or instrument names |
 | Anything from Replay appears during market hours | Breaks the core promise, may nudge live trading | Server decides availability; Replay closes at 9:00 am (Section 10.2) |
 | Voice recordings are sensitive | Privacy complaints | Audio kept only until transcribed (Assumption), transcripts private, delete all in S4 |
@@ -76,7 +87,9 @@
 | FR-14 | The trader can open past days' Replays read-only | Should | S3 |
 | FR-15 | The trader can turn Replay or N1 off and delete all answers, recordings and drawings | Must | S4, M1 |
 | FR-16 | The trader can rate the summary and say why it wasn't useful | Should | C6, B3 |
-| FR-17 | Nothing from Replay appears between 9:15 am and 3:30 pm on a trading day | Must | All |
+| FR-17 | Nothing about today's trades appears between 9:15 am and 3:30 pm on a trading day, and nothing from Replay is pushed then | Must | All |
+| FR-18 | The system tells the trader what went right and what went wrong in each replayed trade, judged against their own stated reason and SL | Must | C3, C6 |
+| FR-19 | The trader can open S5 Your Patterns at any time, including market hours, to see how their reasons and habits played out over past days, by day, week and month | Must | KY-S1, S5 |
 
 ### 2.2 Non-functional
 | ID | Area | Requirement | Surfaces |
@@ -99,6 +112,8 @@ Replay uses Kyro's navigation. It adds no tab.
 | N1 Replay ready push | S1 Replay chat | Same | Deep link |
 | Kyro overflow (⋮) › Replay history | S3 Replay History | Traders with Replay on | Always, including market hours (past days only) |
 | Kyro overflow (⋮) › Replay settings | S4 Replay Settings | All traders | Always |
+| "Your patterns" starter | S5 Your Patterns | Traders with 1 or more Replay days | Always, including market hours |
+| Kyro overflow (⋮) › Your patterns | S5 Your Patterns | Traders with Replay on | Always |
 
 ## 4. User Flows
 ### Flow 1: Trade as usual (during market)
@@ -135,6 +150,14 @@ Replay uses Kyro's navigation. It adds no tab.
 - Trader turns Replay or the push on or off; system saves on toggle.
 - Trader taps Delete all Replay data; system opens M1; on Delete, system deletes everything, closes M1 and shows N3.
 
+### Flow 6: Check your patterns before or during the session
+**Actor:** Trader · **Starts:** KY-S1 · **Ends:** S5
+- Trader opens Kyro before the open or between trades and taps "Your patterns" in KY-S1.
+- System opens S5 Your Patterns on the Week view, built from past days only.
+- Trader reads which of their reasons have paid and which haven't, and their habits.
+- Trader taps a reason; system expands it to show the trades behind it.
+- If the trader taps a trade, system opens S1 read-only for that day, scrolled to the trade.
+
 ### Flow 5: First voice answer
 **Actor:** Trader · **Starts:** C2 · **Ends:** C2 with a voice answer
 - Trader taps the mic for the first time; system opens B4 Microphone Permission primer.
@@ -157,6 +180,7 @@ Replay uses Kyro's navigation. It adds no tab.
 | S2 | Full-screen Chart | Screen (modal presentation) | iOS and Android | Look closely and draw with the pencil | MVP |
 | S3 | Replay History | Screen (pushed) | iOS and Android | Past days | MVP |
 | S4 | Replay Settings | Screen (pushed) | iOS and Android | On or off, push, delete | MVP |
+| S5 | Your Patterns | Screen (pushed) | iOS and Android | How the trader's reasons and habits play out over day, week and month; open any time | MVP |
 | B1 | Voice Recorder | Bottom sheet | iOS and Android | Record a voice answer | MVP |
 | B2 | Edit What Kyro Heard | Bottom sheet - form | iOS and Android | Correct a transcript or reading | MVP |
 | B3 | Summary Feedback | Bottom sheet - action sheet | iOS and Android | Why the summary wasn't useful | MVP |
@@ -174,6 +198,10 @@ Replay uses Kyro's navigation. It adds no tab.
 | KY-S1 | Tap "Replay today's trades" | S1, C1 | Starter shown only when Replay is available |
 | KY-S1 | ⋮ › Replay history | S3 | |
 | KY-S1 | ⋮ › Replay settings | S4 | |
+| KY-S1 | Tap "Your patterns" or ⋮ › Your patterns | S5 | Any time, past days only |
+| C6 | See your patterns | S5 | |
+| S5 | Trade row tap | S1 read-only | Scrolled to that trade |
+| S5 | Back | KY-S1 | |
 | S1 | C1 Start | S1, C2 | First unanswered trade |
 | C2 | Send typed answer, voice or drawing | S1, C3 | "Kyro heard" posted first |
 | C2 | Skip this trade | S1, C3 | Then the next C2, no C4 or C5 |
@@ -215,6 +243,8 @@ flowchart LR
     C2 --> B2[B2 Edit What Kyro Heard]
     KY --> S3[S3 Replay History] --> S1
     KY --> S4[S4 Replay Settings] --> M1[M1 Delete All]
+    KY --> S5[S5 Your Patterns] --> S1
+    C6 --> S5
 ```
 
 ## 7. Shared Components
@@ -235,12 +265,13 @@ flowchart LR
 ### KY-S1 Kyro chat: empty state
 **Type:** Screen (existing, new starter) · **Platform:** iOS and Android, portrait · **Opened from:** Kyro entry points (existing) · **Roles:** Trader
 **Purpose:** Let the trader start Replay from the place they already ask Kyro about their trading.
-**Layout (top to bottom):** Kyro header · dotted background (existing) · starter list, bottom-aligned: **Replay today's trades** (new, first), Review my scalping trades, Manage my discipline Signals, Quiz me on scalping discipline, More Suggestions · Kyro composer · AI disclaimer line. See R4.
+**Layout (top to bottom):** Kyro header · dotted background (existing) · starter list, bottom-aligned: **Replay today's trades** (new, first, after the close), **Your patterns** (new, second, any time once there is 1 Replay day), Review my scalping trades, Manage my discipline Signals, Quiz me on scalping discipline, More Suggestions · Kyro composer · AI disclaimer line. See R4.
 
 #### Actions & interactions
 | Action | Type / placement | Result | Shown / enabled when |
 |---|---|---|---|
 | Replay today's trades | Starter · first in the list | Open S1 Replay chat for today, or resume where the trader left off | Replay on, 3:30 pm to 9:00 am next trading day, 1 or more Scalper trades that day |
+| Your patterns | Starter | Open S5 Your Patterns | 1 or more Replay days; any time, including market hours |
 | Other starters | Starter | Existing behaviour | Always |
 | ⋮ › Replay history | Header overflow item | Open S3 | Replay on |
 | ⋮ › Replay settings | Header overflow item | Open S4 | Always |
@@ -251,6 +282,7 @@ flowchart LR
 | Replay starter icon | Image | Two small stacked chart thumbnails (Nifty above, option below) drawn from the trader's own first selected trade, about 28×28 pt, replacing the arrow icon the other starters use | Show at a glance that this is about their charts |
 | Replay starter label | Text | "Replay today's trades". Subtitle in secondary text: "{n} trades · about {m} min". When resumed: "{k} of {n} done · continue" | Say what it is and how long it takes |
 | Replay starter badge | Status dot | Small accent dot on the icon until opened that day | Signal something new without a count |
+| Your patterns starter | Starter | Label "Your patterns". Subtitle: the trader's strongest reason this week, e.g. "Trendline break: 5 of 7 in profit". Icon: small bar glyph | Bring the pattern to mind before the next trade |
 
 #### States
 | Scope | State | When | What the user sees |
@@ -443,12 +475,13 @@ flowchart LR
 ### C3 Reveal
 **Type:** Bot turn with trade card · **Platform:** iOS and Android · **Opened from:** C2 answer or skip · **Roles:** Trader
 **Purpose:** Show how the trade went, with every SL move and the exit on the chart.
-**Layout (top to bottom):** Kyro avatar · trade card (Revealed) · result line.
+**Layout (top to bottom):** Kyro avatar · trade card (Revealed) · result line · Kyro's read (what went right, what went wrong).
 
 #### Actions & interactions
 | Action | Type / placement | Result | Shown / enabled when |
 |---|---|---|---|
 | Trade card tap | Card click | Open S2 Revealed | Always |
+| Thumbs down on Kyro's read | Inline action | Open B3 | Always |
 | (none else) | N/A | Kyro posts C4 or C5 right after | N/A |
 
 #### Components & content
@@ -456,6 +489,7 @@ flowchart LR
 |---|---|---|---|
 | Trade card, Revealed | Trade card (shared) | Charts extended from entry to exit on the same timeframes, hatch removed with a short wipe. Option chart markers: Entry (price, time), SL at entry (dashed line), each SL move (numbered dot and a step in the SL line), Exit (price, time). Nifty: matching vertical lines at entry and exit. The trader's drawing from C2, if any, stays on the chart | The outcome in context |
 | Result line | Kyro text | "{Profit / Loss} of ₹{net P&L} after charges · held {holding time} · SL moved {k} times" (omit the SL part when k = 0). No adjective | The facts |
+| Kyro's read | Kyro text, two short lists | "What went right" (1 to 2 lines) then "What went wrong" (0 to 2 lines), each judged against the trader's own reason, their SL at entry and the order data. e.g. Right: "Your entry matched what you said: the 3-min trendline broke and you entered on the next candle." Wrong: "Your SL moved from ₹82 to ₹74 while in loss, so the loss ran ₹520 past your first stop." When the entry was skipped, judges SL and exit only | The day-1 payoff: what went right and wrong |
 | Haptic | Device | Light tick on reveal | Mark the moment |
 
 #### States
@@ -467,7 +501,16 @@ flowchart LR
 | Card | Still open | Carried overnight (should not happen on intraday Scalper) | Result line "Still open at the close"; C5 skipped |
 
 #### Workflow
-- Kyro reveals; then C4 if SL moved, else C5.
+#### AI behaviour (Kyro's read)
+- **Inputs:** the trader's entry answer and readings, the chart state at entry, the trade's orders, fills and SL modifications.
+- **Judges only the trader's own process:** did the entry match the reason they gave; was there an SL; did they keep it; did the exit follow their stop or their reason. Never judges the market or what a better trade would have been.
+- **Always** names at least one thing that went right, first, even on a loss (e.g. "You had an SL at entry").
+- **Never:** suggest a future trade, level, direction, size or time window; predict prices; label the trader ("impulsive", "greedy"); compare with other traders.
+- **Good:** "Right: you exited at your SL without moving it. Wrong: you entered 2 candles after the breakout you described, ₹6 higher."
+- **Bad (never):** "Next time buy the Put instead." · "You were greedy." · "Halve your size on expiry mornings."
+
+#### Workflow
+- Kyro reveals and gives its read; then C4 if SL moved, else C5.
 
 #### Notes
 - **Analytics:** reveal_shown (pnl_sign, sl_moves).
@@ -535,7 +578,7 @@ flowchart LR
 ### C6 Daily summary
 **Type:** Bot turn · **Platform:** iOS and Android · **Opened from:** last C5 · **Roles:** Trader
 **Purpose:** Show what the trader's own reasons and habits led to today, and once there's history, how today compares.
-**Layout (top to bottom):** Kyro avatar · heading "Your day in your words" · Reasons block · Habits block · History line (conditional) · feedback row · quick replies.
+**Layout (top to bottom):** Kyro avatar · heading "Your day in your words" · Reasons block · Right and wrong block · Habits block · History line (conditional) · feedback row · quick replies.
 
 #### Actions & interactions
 | Action | Type / placement | Result | Shown / enabled when |
@@ -544,6 +587,7 @@ flowchart LR
 | Habit row tap | Row tap · Habits block | Scroll to the first trade it refers to | Always |
 | Thumbs up | Inline action | Save, N3 "Thanks" | Always |
 | Thumbs down | Inline action | Open B3 | Always |
+| See your patterns | Quick reply | Open S5 Your Patterns | 1 or more past Replay days |
 | Ask Kyro | Quick reply "Ask about today" | Focus the composer; free chat about today, descriptive only | Always |
 | Done | Quick reply | Return to KY-S1; day saved to S3 | Always |
 
@@ -551,15 +595,16 @@ flowchart LR
 | Component / field | Type | Content | Purpose |
 |---|---|---|---|
 | Reasons block | List, 1 to 5 rows | One row per answered entry, grouped when readings match: "{reading, in the trader's words}" · "{k} trade(s)" · "{net P&L}" . e.g. "Volume spike near a level · 2 trades · +₹3,240" · "Nifty falling · 1 trade · −₹1,180" · "Skipped · 1 trade · +₹420" | Which reasons paid today |
+| Right and wrong block | Two short lists | "Went right today" (1 to 3 lines) and "Went wrong today" (0 to 3 lines), drawn from the day's Kyro's reads, e.g. "You kept your SL in 3 of 5 trades." · "Both losses came from entries you called 'gut feeling'." | The day-1 lesson |
 | Habits block | List, 0 to 4 rows | Facts found in the order data, worded neutrally, each with the trade numbers: "Trade 4 was 2× the lots of trade 3, placed 90 s after its loss." · "SL moved further from entry in 2 of 5 trades." · "Losing trades held 3× longer than winning ones today (14 min vs 4.6 min)." · "Re-entered the same option within 2 min of an SL exit once." Rules in Section 10.5 | The heartbeat and foot strike |
 | History line | Kyro text, 1 line | Only with 10 or more answered entries in history: e.g. "Across your last 18 answered trades, 'volume spike near a level' came up 7 times: 5 in profit." or "3rd day this week your SL moved further from entry after a loss." | Patterns across days |
 | Feedback row | Inline | Thumbs up, thumbs down | Quality signal |
-| AI label | Text | "AI generated · describes your trades, not advice" | Disclosure |
+| AI label | Text | "AI generated · about your past trades, not advice" | Disclosure |
 
 #### AI behaviour
 - **Division of work:** the system computes every number and picks the habit rows from fixed rules (Section 10.5); the model groups the trader's readings and phrases rows.
 - **Tone:** second person, plain, in the trader's language.
-- **Never:** suggest an action ("reduce size", "set a 15-minute stop", "avoid expiry mornings"); predict anything; call a trade or reason good or bad, right or wrong; compare with other traders; state a history pattern from fewer than 10 answered trades.
+- **Never:** suggest a future action ("reduce size", "set a 15-minute stop", "avoid expiry mornings"); predict anything; label the trader; compare with other traders; state a history pattern from fewer than 10 answered trades. Right and wrong are about today's process only (Section 10.8).
 - **Good:** "Nifty falling · 3 trades · −₹2,140." · "Trade 2 was entered 40 s after trade 1's SL exit, at 2× the lots."
 - **Bad (never):** "Stop trading when Nifty is falling." · "Your volume setup is your edge, size up on it." · "You revenge-traded."
 
@@ -719,6 +764,56 @@ flowchart LR
 #### Notes
 - **Analytics:** replay_toggled, replay_push_toggled, replay_delete_started.
 
+### S5 Your Patterns
+**Type:** Screen (pushed) · **Platform:** iOS and Android, portrait · **Opened from:** KY-S1 "Your patterns" starter, Kyro ⋮ › Your patterns, C6 See your patterns · **Roles:** Trader
+**Purpose:** Show the trader their own trading language: which of their reasons and habits have made or lost money over past days, so it's in their head before the next trade. Open any time, including market hours.
+**Layout (top to bottom):**
+1. Nav bar: Back, title "Your patterns"
+2. Segmented control: Day, Week, Month. Default: Week
+3. Period line: "Mon 5 Oct to Fri 9 Oct · 14 trades replayed, 11 answered"
+4. Headline card: one sentence for the period, e.g. "Trendline breaks paid. Gut entries didn't."
+5. Your reasons: list of the trader's readings for the period
+6. Gut feeling check: how the trader's "gut" entries did
+7. Your habits: the habit rows for the period with counts
+8. Footnote: "Built from your answers and orders up to yesterday's close. Today's trades show after 3:30 pm."
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Day / Week / Month | Segmented control | Switch period; Day shows the last trading day | Always |
+| Reason row | Row tap · Your reasons | Expand to show its trades: date, option, P&L | Always |
+| Trade row (expanded) | Row tap | Open S1 read-only for that day, scrolled to the trade | Always |
+| Habit row | Row tap | Expand to show the trades it counted | Always |
+| Back | Nav bar; edge swipe; system back | KY-S1 | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Headline card | Summary card | One sentence comparing the best- and worst-paying reasons in the period, in the trader's words. Hidden when fewer than 5 answered trades | The pattern in one line |
+| Your reasons | List, 1 to 8 rows | Per reading: label in the trader's words, trades, in profit (e.g. "5 of 7"), net P&L, a small win/loss bar. Sorted by trades, most first. Readings with fewer than 3 trades grouped under "Other reasons" | Which reasons pay |
+| Gut feeling check | Summary card | "Gut feeling: {k} trades · {w} in profit · {net}". Shown when 2 or more answers were gut or "just felt it" | Answer "is my gut right?" |
+| Your habits | List, 0 to 5 rows | Habit rows from Section 10.5 counted over the period, e.g. "SL moved further from entry: 4 of 14 trades · those 4 lost ₹3,880" | The heartbeat |
+| Footnote | Secondary text | As in Layout | Make clear today isn't included |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Screen | Loading | Opening | Skeleton cards |
+| Screen | Not enough yet | Fewer than 5 answered trades in the period | "Replay a few more days to see your patterns. {k} answered so far." Lists shown without the headline |
+| Screen | Empty | No Replay days | "Your patterns show after your first Replay." |
+| Screen | Market hours | Opened 9:15 am to 3:30 pm | Same content, past days only; footnote shown in accent |
+| Screen | Load error | Failed | "Couldn't load your patterns." Retry |
+| Screen | Offline | No connection | N2; last cached view |
+
+#### Workflow
+- Trader opens S5 before the open or between trades.
+- Reads the headline, their reasons and habits.
+- Expands a reason to see its trades; may open one.
+
+#### Notes
+- **AI behaviour:** the headline is phrased by the model from computed numbers only; same limits as C6. Never says what to do next.
+- **Analytics:** patterns_opened (source, during_market), patterns_period_changed, patterns_reason_expanded.
+
 ### B1 Voice Recorder
 **Type:** Bottom sheet · **Platform:** iOS and Android · **Opened from:** composer mic tap, S2 mic · **Roles:** Trader
 **Purpose:** Record a spoken answer, in Hindi, English or Hinglish.
@@ -849,13 +944,14 @@ flowchart LR
 ### 10.1 Replay principles
 1. **Outcome hidden until you answer.** Exit, P&L, SL moves and the chart after entry stay hidden until the entry answer or a skip.
 2. **Your words, not ours.** No reason chips or categories in the UI. Kyro plays back readings in the trader's own words; tags stay internal.
-3. **Describe, never prescribe.** Kyro states what happened and what the trader's own reasons led to. It never suggests an action (Section 10.8).
-4. **Process over P&L.** SL breaks are picked first, a lucky win with a broken SL is shown, and no trade is labelled good or bad.
+3. **Judge the past, never prescribe the future.** Kyro says what went right and wrong in the trader's own process, against their own reason and SL. It never suggests a future trade, level, size or rule (Section 10.8).
+4. **Process over P&L.** SL breaks are picked first, a lucky win with a broken SL is shown, and right and wrong are about how the trade was taken, not whether it made money.
 5. **Your history only.** No comparisons with other traders or market averages.
 6. **Skipping is fine.** Every question can be skipped, with no follow-up nudge.
 
 ### 10.2 Timing
-- Nothing from Replay renders between 9:15 am and 3:30 pm IST on a trading day: no starter, push, badge or Replay screen content for the current day. S3 shows past days only.
+- Nothing about the current day's trades renders between 9:15 am and 3:30 pm IST on a trading day: no Replay starter, push, badge or Replay screen content for today. Nothing from Replay is pushed during those hours.
+- Past days stay available any time, on demand: S3 Replay History and S5 Your Patterns can be opened during market hours, so the trader can look at their patterns before or between trades.
 - Replay for day D is available from when it's ready (target 3:45 pm) until 9:00 am on the next trading day. After that, the day is read-only in S3.
 - Times come from the server; the app checks on resume.
 
@@ -901,11 +997,12 @@ Each fires from order data only. Thresholds are Assumptions to calibrate in beta
 - Support staff can't view answers. Data isn't used for marketing or to train models outside Sahi. Open item: model-training policy.
 
 ### 10.8 Compliance and Kyro's limits
-- Kyro in Replay describes the trader's own past actions and outcomes only.
-- Never: suggest a trade, instrument, level, direction, size, stop distance, time window or rule; predict prices; call a trade, reason or trader good, bad, right, wrong or impulsive; compare with others.
-- This is stricter than the current Kyro reply in R1, which suggests halving size in the first 90 minutes on expiry day and a 15-minute stop rule. Those lines are not allowed in Replay.
+- Kyro in Replay talks only about the trader's own past trades. It may say what went right and wrong in how a trade was taken, judged against the trader's own stated reason, their SL and their order data (C3 Kyro's read, C6, S5). This is a concept decision (13 Dec 2026) and needs Sahi compliance sign-off.
+- Never: suggest a future trade, instrument, level, direction, size, stop distance, time window or rule; predict prices; label the trader (impulsive, greedy); compare with others.
+- The current Kyro reply in R1 suggests halving size in the first 90 minutes on expiry day and a 15-minute stop rule. Those forward-looking lines are not allowed in Replay.
+- Fallback if compliance refuses right and wrong: the trader rates each decision themselves after the reveal ("Looking back, was this a good decision, whatever the result?") and Kyro only counts ("You rated 3 of 5 decisions good; 2 of those lost").
 - If the trader asks Kyro "what should I do?" in Replay, Kyro answers: "I can show you what happened in your trades, but I can't suggest what to do. Want to see how this reason has worked for you before?" Open item: compliance wording.
-- Every Kyro turn shows the AI label; C6 adds "describes your trades, not advice".
+- Every Kyro turn shows the AI label; C6 and S5 add "about your past trades, not advice".
 
 ## 11. Roles and Permissions
 Not applicable: single role (Trader). Each trader sees only their own trades and Replay data.
@@ -913,13 +1010,14 @@ Not applicable: single role (Trader). Each trader sees only their own trades and
 Assumption: Sahi support staff cannot view a trader's answers, recordings, transcripts or drawings.
 
 ## 12. Release Plan
-- **MVP (v1.0, app):** OS-S1 chart-state saving, KY-S1 starter, S1 to S4, C1 to C7, B1 to B4, M1, N1 to N3. iOS and Android, portrait. English and Hindi UI; Hindi, English and Hinglish voice and replies.
-- **Later:** desktop Kyro read-only Replay; a "Your trading language" page with each reading's trades, win rate and average P&L across days; weekly summary; replay of trades placed from the option chain and other screens; share a replay card.
+- **MVP (v1.1, app):** OS-S1 chart-state saving, KY-S1 starters, S1 to S5, C1 to C7, B1 to B4, M1, N1 to N3. iOS and Android, portrait. English and Hindi UI; Hindi, English and Hinglish voice and replies.
+- **Later:** desktop Kyro read-only Replay; a pre-market card (9:00 to 9:15 am) with one line from S5; an in-trade echo on the Scalper showing how similar past trades went (breaks the market-hours rule on purpose; needs its own decision); weekly summary; replay of trades placed from the option chain and other screens; share a replay card.
+- **Concept validation (before the pitch):** show `prototype/replay/` to the 3 traders who already review by hand; watch them replay 3 trades without help; count answers (and how: type, voice, draw), reactions at the reveal, and whether they ask for S5; write down their exact words. Then run Replay by hand on WhatsApp for 5 trading days and count replies on day 1 and day 5.
 - **Rollout:** remote feature flag; 4-week opt-in beta for active Option Scalper users; then wider release. Chart-state saving ships first, at least 2 weeks before the beta, so beta traders have exact charts from day one.
 - **Launch criteria (proposed):**
-  - Compliance has signed off question, summary, refusal and push copy.
+  - Compliance has signed off question, Kyro's read, summary, patterns, refusal and push copy, including right and wrong.
   - Chart replay matches the live chart on a test set of 100 recorded sessions (same indicators, drawings and visible range).
-  - Every summary number matches order records on a 200-session test set; reviewers rate 95% or more of summaries neutral and non-prescriptive.
+  - Every summary number matches order records on a 200-session test set; reviewers rate 95% or more of Kyro's reads fair to the trader and free of forward-looking advice.
   - Voice transcripts on a Hinglish trading test set are good enough that fewer than an agreed share need editing. Open item: threshold.
   - Automated test: nothing from Replay renders and no push is sent between 9:15 am and 3:30 pm, including with a wrong phone clock and on resume.
   - Delete all works end to end.
@@ -951,6 +1049,10 @@ Assumption: Sahi support staff cannot view a trader's answers, recordings, trans
 | 20 | S4 | Assumption: Replay on by default for Option Scalper users |
 | 21 | KY-S1 | Assumption: Replay starter goes first in the starter list, above Review my scalping trades |
 | 22 | 1 Overview | Open item: how Replay and Mirror coexist for a trader who uses both (two post-close reviews, two pushes). Proposed: one combined push when both are on |
+| 23 | 10.8 | Open item: compliance sign-off for Kyro saying what went right and wrong; fallback is the trader's own rating |
+| 24 | S5 | Open item: whether traders open S5 before or during a session; tested in the prototype session |
+| 25 | 1.3 Risks | Open item: answer rate after 2 weeks; tested by the 5-day WhatsApp run |
+| 26 | 1 Overview | Assumption: the 3 of 5 traders' workaround is typical of Option Scalper users; small sample |
 
 ## 14. References
 | Reference | Relates to |
@@ -964,3 +1066,6 @@ Assumption: Sahi support staff cannot view a trader's answers, recordings, trans
 | `prototype/payoff/data/`: real 1-minute Kite data used by the prototype | Prototype |
 | [Business Standard: F&O net losses widened in FY25 (SEBI study)](https://www.business-standard.com/markets/news/net-losses-of-traders-in-fo-widens-in-fy25-sebi-study-125070701221_1.html) | 1 Overview |
 | Grilling session with Suhas, 12 Dec 2026 (Q1 to Q25) | Whole PRD |
+| Product critique with Suhas, 13 Dec 2026 (emil-product-thinking, 13 questions and verdict) | v1.1 changes |
+| Trader conversations, Dec 2026: 5 options traders asked how they review; 3 reopen the chart and match order-log times to candles | 1 Overview |
+| `prototype/replay/index.html`: clickable prototype of KY-S1, S1 to S5, C1 to C7, B1 to B4 | Whole PRD |
