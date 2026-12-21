@@ -1,0 +1,268 @@
+/* Trade Stories adapter for the payoff prototype (prototype/payoff-mobile). build.py injects this into the payoff
+   prototype's own index.html, just before its init() runs, so every chart in Trade Stories is the payoff chart
+   itself: same code, data, look and gestures. The adapter sets it up for one trade:
+   - the clock: "now" is a minute of the trade's day, so nothing after it exists; the parent can play it forward;
+   - the contract (CE or PE), each chart's timeframe, EMA and the trader's saved lines;
+   - the fills, drawn through payoff's own payoffOver hook: story labels on the Nifty chart ("Entry", "Added 50%",
+     "Booked 50%", "Exit") and B/S price tags with the SL on the option chart;
+   - solo modes (share card, web page) show the Nifty chart alone; the option chart and its prices never show;
+   - the pencil, a P&L cursor line, the crosshair time, marker taps and snapshots, over postMessage.
+   Modes: card (in a scrolling list), stage (pinned in the chat), full (full screen with the pencil),
+   story (S3), share (the share card, Nifty only), web (S6 page, Nifty only). */
+const STORY = (() => {
+  let P = {};
+  try { P = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) { P = {}; }
+  const DI = E.dayIdx(P.day || '2026-10-13');
+  const base = () => calDay(DI) * DAY + OPEN_MIN;
+  const toCal = (m) => base() + m;                 // minutes since 9:15 on the trade's day -> payoff calendar minutes
+  const fromCal = (t) => t - base();
+  const solo = P.mode === 'share' || P.mode === 'web';
+  const fills = P.fills || [];
+  const st = { pen: false, col: '#e42a99', strokes: (P.strokes || []).map((s) => ({ ...s })), cur: null, showStrokes: P.showStrokes !== false, cursor: null, hits: [], crossT: undefined };
+  let endMin = P.end != null ? P.end : 374, end = E.OPEN + endMin + 1, playing = 0;
+  const SLC = '#f2545f';
+  const send = (msg) => { try { parent.postMessage({ src: 'story-chart', id: P.id, ...msg }, '*'); } catch (e) { /* not embedded */ } };
+
+  function pre() {
+    const cls = ['story'];
+    if (solo) cls.push('story-solo');
+    if (P.mode === 'card' || P.mode === 'story' || P.mode === 'web') cls.push('story-scroll');
+    document.documentElement.classList.add(...cls);
+    if (P.dpr) { try { Object.defineProperty(window, 'devicePixelRatio', { get: () => P.dpr, configurable: true }); } catch (e) { /* keep the device's */ } }
+    MK.nowT = () => E.tOf(DI, end);
+    MK.closed = () => false;
+    MK.ticking = () => false;
+    MK.mod = end;
+    MK.opt = E.contract(P.k || 'CE', 22500, '2026-10-19');
+    Object.assign(CH.opt, optNames(MK.opt));
+    liveTick = () => {};
+    showCoach = () => {};
+    showPayoffTip = () => {};
+    cleanURL = () => {};
+    setPayoff = () => {};
+    openOrderPanel = () => {};
+    const fv = finalValues; finalValues = () => { fv(); MK.mod = end; };
+    const q0 = quotes; quotes = () => {
+      q0();
+      CH.idx.prev = E.pathAt(E.tOf(DI, E.OPEN), true);
+      if (MK.opt) CH.opt.prev = Math.max(E.TICK, E.roundTick(E.optionCloseBefore(MK.opt, E.tOf(DI, E.OPEN))));
+    };
+    CH.idx.tf = P.tfN || '1m'; CH.opt.tf = P.tfO || '1m';
+    CH.idx.ind.ema = true; CH.opt.ind.ema = true; CH.idx.opts.hilo = false;
+    CH.idx.draws = [
+      ...(P.hN || []).map((p) => ({ tool: 'hline', a: { t: toCal(P.f0 || 0), p }, b: { t: toCal(P.f0 || 0), p } })),
+      ...(P.tN || []).map((d) => ({ tool: 'trend', a: { t: toCal(d.t1), p: d.p1 }, b: { t: toCal(d.t2), p: d.p2 } })),
+    ];
+    const cl = computeLayout;
+    computeLayout = function () {
+      cl();
+      if (solo) {
+        // the Nifty chart alone; the option chart sits out of view and its prices never show
+        L.cards.idx = { x: 4, y: 4, w: L.W - 8, h: L.H - 8, padB: 0 };
+        L.divY = L.H + 60; L.gap = 16.5;
+        L.cards.opt = { x: 4, y: L.H + 80, w: L.W - 8, h: 220, padB: 0 };
+      } else {
+        // no top bar: the two cards start at the top of the frame
+        const dy = L.cards.idx.y - 4;
+        if (dy > 0) { L.cards.idx.y = 4; L.cards.idx.h += dy / 2; L.divY = 4 + L.cards.idx.h; L.cards.opt.y = L.divY + L.gap; L.cards.opt.h += dy / 2; }
+      }
+      for (const id of CHART_IDS) { const c = L.cards[id]; c.paneT = P.mode === 'share' ? 10 : 52; c.paneB = c.h - 24 - c.padB; }
+    };
+    const po = payoffOver;
+    payoffOver = function (id, ctx, g) { po(id, ctx, g); try { over(id, ctx, g); } catch (e) { /* keep the chart drawing */ } };
+  }
+
+  // the clock: candles up to the end of minute m exist, nothing after
+  function setEnd(m) {
+    endMin = m; end = E.OPEN + m + 1; MK.mod = end;
+    resetData(); CH.idx._fut = CH.opt._fut = null;
+    quotes(); updateHeaders(); redraw();
+  }
+  function play(to, ms) {
+    const from = endMin, t0 = performance.now(), my = ++playing;
+    const step = () => {
+      if (my !== playing) return;
+      const k = Math.min(1, (performance.now() - t0) / Math.max(1, ms));
+      const m = Math.round(from + (to - from) * k);
+      if (m !== endMin) setEnd(m);
+      if (k < 1) requestAnimationFrame(step); else send({ type: 'played', at: to });
+    };
+    requestAnimationFrame(step);
+  }
+
+  // the bar that holds minute m on this chart (its timeframe), or null
+  function barAt(g, m) {
+    const t = toCal(m); let lo = 0, hi = g.bars.length - 1, ans = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (g.bars[mid].t <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+    return ans < 0 ? null : { i: ans, b: g.bars[ans] };
+  }
+  function over(id, ctx, g) {
+    const X = (m) => timeToX(g, toCal(m)), Y = (p) => g.p2y(p);
+    ctx.save();
+    if (id === 'idx') st.hits = [];
+    const shown = fills.map((f, i) => ({ ...f, i })).filter((f) => f.t <= endMin);
+    if (id === 'opt' && !solo) {
+      // SL: dashed line with each move, up to the exit or the clock
+      const sl = P.slPath || [];
+      if (sl.length) {
+        const stop = Math.min(P.slEnd != null ? P.slEnd : endMin, endMin);
+        ctx.strokeStyle = SLC; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.beginPath();
+        sl.forEach((q, j) => {
+          if (q[0] > stop) return;
+          const xb = X(Math.min(stop, j + 1 < sl.length ? sl[j + 1][0] : stop)), xa = j ? X(q[0]) : X(q[0]) - 18, y = Y(q[1]);
+          if (j) ctx.lineTo(xa, y); else ctx.moveTo(xa, y); ctx.lineTo(xb, y);
+        });
+        ctx.stroke(); ctx.setLineDash([]);
+        const y0 = Y(sl[0][1]), lx = Math.max(4, X(sl[0][0]) - 64);
+        if (y0 > g.pT + 30 && y0 < g.pB - 8) { ctx.font = '600 10.5px SahiSansQW, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; const t = `SL ${sl[0][1]}`, w = ctx.measureText(t).width + 8; ctx.fillStyle = 'rgba(23,23,23,.9)'; ctx.fillRect(lx, y0 - 17, w, 15); ctx.fillStyle = SLC; ctx.fillText(t, lx + 4, y0 - 9); }
+        sl.slice(1).forEach((q) => { if (q[0] > stop) return; ctx.fillStyle = SLC; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), 3.2, 0, 7); ctx.fill(); });
+      }
+    }
+    // fills: story labels on Nifty, B/S price tags on the option
+    const placed = [];
+    shown.forEach((f) => {
+      const x = X(f.t); if (x < -30 || x > g.paneR + 30) return;
+      const bb = barAt(g, f.t); if (!bb) return;
+      const buy = f.side === 'B';
+      if (id === 'idx') {
+        const yA = buy ? Y(bb.b.l) + 6 : Y(bb.b.h) - 6;
+        const r = pill(ctx, g, x, yA, f.lbl, buy, placed, buy ? 1 : -1);
+        if (r) st.hits.push({ ...r, i: f.i });
+      } else if (!solo) {
+        // the fill itself, at its price: a small B or S badge, as order markers show on Sahi charts
+        const yA = Y(f.p);
+        ctx.beginPath(); ctx.arc(x, yA, 7, 0, 7);
+        if (buy) { ctx.fillStyle = '#fff'; ctx.fill(); } else { ctx.fillStyle = '#171717'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.3; ctx.stroke(); }
+        ctx.fillStyle = buy ? '#000' : '#fff'; ctx.font = '700 8.5px SahiSansQW, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(buy ? 'B' : 'S', x, yA + .5); ctx.textAlign = 'left';
+      }
+    });
+    // the pencil
+    const pane = id === 'idx' ? 'n' : 'o';
+    if (st.showStrokes) st.strokes.filter((s) => s.pane === pane).forEach((s) => { ctx.strokeStyle = s.col; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); s.pts.forEach((p, j) => { const x = X(p[0]), y = Y(p[1]); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); });
+    // P&L cursor from the story screen
+    if (st.cursor != null) {
+      const x = Math.round(X(st.cursor)) + .5;
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, g.pT); ctx.lineTo(x, g.pB); ctx.stroke();
+      const bb = barAt(g, st.cursor); if (bb) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, Y(bb.b.c), 3.5, 0, 7); ctx.fill(); }
+    }
+    ctx.restore();
+    // report payoff's own crosshair, so the story screen can show the P&L at that minute
+    if (id === 'opt' || solo) {
+      const c = CH[solo ? 'idx' : 'opt'], cr = c.cross || CH.idx.cross, gg = cr === CH.idx.cross ? CH.idx.g : g;
+      const t = cr && gg ? Math.round(fromCal(xToTime(gg, cr.x))) : null;
+      if (t !== st.crossT) { st.crossT = t; send({ type: 'cross', t }); }
+    }
+  }
+  // a marker pill: white for buys, outlined for sells; placed away from the candle and from earlier pills
+  function pill(ctx, g, x, yA, text, buy, placed, dir, small) {
+    ctx.font = `600 ${small ? 10 : 10.5}px SahiSansQW, sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const w = ctx.measureText(text).width + 12, hh = small ? 16 : 18;
+    let yy = dir > 0 ? yA + 6 : yA - 6 - hh, xx = clamp(x - w / 2, 2, g.paneR - w - 2);
+    for (let k = 0; k < 6; k++) {
+      const hit = placed.some((r) => xx < r.x + r.w + 3 && xx + w + 3 > r.x && yy < r.y + r.h + 3 && yy + hh + 3 > r.y);
+      if (!hit) break; yy += dir * (hh + 4);
+    }
+    yy = clamp(yy, g.pT + 2, g.pB - hh - 2);
+    const r = { x: xx, y: yy, w, h: hh }; placed.push(r);
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, yA); ctx.lineTo(x, dir > 0 ? yy : yy + hh); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(xx, yy, w, hh, hh / 2) : ctx.rect(xx, yy, w, hh);
+    if (buy) { ctx.fillStyle = '#fff'; ctx.fill(); ctx.fillStyle = '#000'; }
+    else { ctx.fillStyle = '#171717'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = '#fff'; }
+    ctx.fillText(text, xx + 6, yy + hh / 2 + .5);
+    return r;
+  }
+
+  // open zoomed so minutes from..to fill the chart, with a little room on the right
+  function fitRange(from, to) {
+    for (const id of CHART_IDS) {
+      const c = CH[id], g = c.g; if (!g || !g.bars.length) continue;
+      const a = barAt(g, from), b = barAt(g, to); if (!a || !b) continue;
+      const count = Math.max(4, b.i - a.i + 1), w = g.paneR;
+      c.spacing = clamp(w / (count + 5), 2.2, 24);
+      c.ro = 3 - (g.bars.length - 1 - b.i);
+    }
+    redraw();
+  }
+  function whenDrawn(fn, n = 0) { if ((CH.idx.g && (solo || CH.opt.g)) || n > 60) fn(); else requestAnimationFrame(() => whenDrawn(fn, n + 1)); }
+
+  // the pencil: while it is on, one finger draws on the card it starts on; payoff's own gestures are skipped
+  function hit(e) {
+    for (const id of CHART_IDS) {
+      if (solo && id === 'opt') continue;
+      const r = CH[id].el.getBoundingClientRect(), g = CH[id].g; if (!g) continue;
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      if (x >= 0 && x <= g.paneR && y >= g.pT && y <= g.pB) return { id, x, y, g };
+    }
+    return null;
+  }
+  function bindPen() {
+    window.addEventListener('pointerdown', (e) => {
+      if (!st.pen || st.cur) return; const h = hit(e); if (!h) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (st.strokes.length >= 20) { send({ type: 'limit' }); return; }
+      st.cur = { pane: h.id === 'idx' ? 'n' : 'o', id: h.id, col: st.col, pts: [[fromCal(xToTime(h.g, h.x)), h.g.y2p(h.y)]], x0: h.x, x1: h.x, y0: h.y, y1: h.y, pid: e.pointerId };
+      st.strokes.push(st.cur); try { e.target.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+      redraw(h.id);
+    }, true);
+    window.addEventListener('pointermove', (e) => {
+      const c = st.cur; if (!c || e.pointerId !== c.pid) return; e.stopImmediatePropagation(); e.preventDefault();
+      const r = CH[c.id].el.getBoundingClientRect(), g = CH[c.id].g, x = clamp(e.clientX - r.left, 0, g.paneR), y = clamp(e.clientY - r.top, g.pT, g.pB);
+      c.pts.push([fromCal(xToTime(g, x)), g.y2p(y)]); c.x0 = Math.min(c.x0, x); c.x1 = Math.max(c.x1, x); c.y0 = Math.min(c.y0, y); c.y1 = Math.max(c.y1, y); redraw(c.id);
+    }, true);
+    const endS = (e) => {
+      const c = st.cur; if (!c || e.pointerId !== c.pid) return; e.stopImmediatePropagation(); st.cur = null;
+      c.w = c.x1 - c.x0; c.h = c.y1 - c.y0; ['x0', 'x1', 'y0', 'y1', 'pid', 'id'].forEach((k) => delete c[k]);
+      if (c.pts.length < 2) st.strokes.splice(st.strokes.indexOf(c), 1);
+      redraw(); send({ type: 'changed', n: st.strokes.length });
+    };
+    window.addEventListener('pointerup', endS, true); window.addEventListener('pointercancel', endS, true);
+  }
+  // a tap on a Nifty marker tells the page which fill it is
+  function bindTaps() {
+    let d0 = null;
+    window.addEventListener('pointerdown', (e) => { d0 = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+    window.addEventListener('pointerup', (e) => {
+      if (!d0 || st.pen) return; const moved = Math.hypot(e.clientX - d0.x, e.clientY - d0.y), dt = performance.now() - d0.t; d0 = null;
+      if (moved > 8 || dt > 400) return;
+      const r = CH.idx.el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const hitR = st.hits.find((q) => x >= q.x - 4 && x <= q.x + q.w + 4 && y >= q.y - 4 && y <= q.y + q.h + 4);
+      if (hitR) send({ type: 'marker', i: hitR.i });
+    }, true);
+  }
+  function snapshot(which, type, q) {
+    if (which === 'idx-plot') {
+      const c = CH.idx.cv, d = CH.idx.dpr || 1, top = Math.round((L.cards.idx.paneT - 6) * d), hh = c.height - top;
+      const t = document.createElement('canvas'); t.width = c.width; t.height = hh; const x = t.getContext('2d');
+      x.fillStyle = '#171717'; x.fillRect(0, 0, t.width, hh); x.drawImage(c, 0, top, c.width, hh, 0, 0, c.width, hh);
+      return t.toDataURL(type || 'image/jpeg', q || .8);
+    }
+    const cvs = which === 'idx' ? [CH.idx.cv] : [CH.idx.cv, CH.opt.cv];
+    const w = cvs[0].width, gap = Math.round(6 * (CH.idx.dpr || 1)), H = cvs.reduce((s, c) => s + c.height, 0) + gap * (cvs.length - 1);
+    const t = document.createElement('canvas'); t.width = w; t.height = H; const x = t.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, w, H); let y = 0;
+    cvs.forEach((c) => { x.drawImage(c, 0, y); y += c.height + gap; });
+    return t.toDataURL(type || 'image/jpeg', q || .8);
+  }
+  window.addEventListener('message', (e) => {
+    const m = e.data; if (!m || m.dst !== 'story-chart') return;
+    if (m.type === 'pen') { st.pen = !!m.on; if (m.col) st.col = m.col; }
+    else if (m.type === 'undo') { st.strokes.pop(); redraw(); send({ type: 'changed', n: st.strokes.length }); }
+    else if (m.type === 'clear') { st.strokes.length = 0; redraw(); send({ type: 'changed', n: 0 }); }
+    else if (m.type === 'get') send({ type: 'strokes', req: m.req, strokes: st.strokes.map((s) => ({ pane: s.pane, col: s.col, pts: s.pts, w: s.w, h: s.h })), img: m.img && st.strokes.length ? snapshot('both') : '' });
+    else if (m.type === 'clock') { playing++; setEnd(m.end); }
+    else if (m.type === 'play') play(m.to, m.ms || 1200);
+    else if (m.type === 'cursor') { st.cursor = m.t; redraw(); }
+    else if (m.type === 'strokesVis') { st.showStrokes = !!m.on; redraw(); requestAnimationFrame(() => requestAnimationFrame(() => send({ type: 'redrawn', req: m.req }))); }
+    else if (m.type === 'fit') { fitRange(m.from, m.to); }
+    else if (m.type === 'snap') whenDrawn(() => requestAnimationFrame(() => send({ type: 'snap', req: m.req, img: snapshot(m.which || 'both', m.mime, m.q) })));
+  });
+
+  function post() {
+    // payoff's start-up applies its demo position, which picks the Call; put the trade's own contract back
+    const k = P.k || 'CE'; if (!MK.opt || MK.opt.type !== k) setOptContract(E.contract(k, 22500, '2026-10-19'), { silent: true });
+    quotes(); updateHeaders(); relayout(); redraw();
+    bindPen(); bindTaps();
+    whenDrawn(() => { if (P.fit) fitRange(P.fit.from, P.fit.to); requestAnimationFrame(() => send({ type: 'ready' })); });
+  }
+  return { pre, post };
+})();
