@@ -44,11 +44,14 @@ const STORY = (() => {
     const fv = finalValues; finalValues = () => { fv(); MK.mod = end; };
     const q0 = quotes; quotes = () => {
       q0();
+      // the last price is the last candle's close. payoff models the option's price from start-up, which drifts once the clock plays on
+      const T = MK.nowT(); CH.idx.ltp = CH.idx.tag = E.pathAt(T - 1e-6);
+      if (MK.opt) CH.opt.ltp = CH.opt.tag = Math.max(E.TICK, E.roundTick(E.optionCloseBefore(MK.opt, T)));
       CH.idx.prev = E.pathAt(E.tOf(DI, E.OPEN), true);
       if (MK.opt) CH.opt.prev = Math.max(E.TICK, E.roundTick(E.optionCloseBefore(MK.opt, E.tOf(DI, E.OPEN))));
     };
     CH.idx.tf = P.tfN || '1m'; CH.opt.tf = P.tfO || '1m';
-    CH.idx.ind.ema = true; CH.opt.ind.ema = true; CH.idx.opts.hilo = false;
+    CH.idx.ind.ema = true; CH.opt.ind.ema = true;
     CH.idx.draws = [
       ...(P.hN || []).map((p) => ({ tool: 'hline', a: { t: toCal(P.f0 || 0), p }, b: { t: toCal(P.f0 || 0), p } })),
       ...(P.tN || []).map((d) => ({ tool: 'trend', a: { t: toCal(d.t1), p: d.p1 }, b: { t: toCal(d.t2), p: d.p2 } })),
@@ -119,23 +122,21 @@ const STORY = (() => {
       }
     }
     // fills: story labels on Nifty, B/S price tags on the option
-    const placed = [];
-    shown.forEach((f) => {
+    // Nifty labels keep clear of payoff's own high, low and EMA labels. The newest fill is placed first, so it always has its label
+    const placed = id === 'idx' ? taken(ctx, g) : [], put = [];
+    shown.slice().reverse().forEach((f) => {
       const x = X(f.t); if (x < -30 || x > g.paneR + 30) return;
       const bb = barAt(g, f.t); if (!bb) return;
       const buy = f.side === 'B';
       if (id === 'idx') {
-        const yA = buy ? Y(bb.b.l) + 6 : Y(bb.b.h) - 6;
-        const r = pill(ctx, g, x, yA, f.lbl, buy, placed, buy ? 1 : -1);
-        if (r) st.hits.push({ ...r, i: f.i });
+        put.push({ ...pillAt(ctx, g, x, Y(bb.b.l) + 6, Y(bb.b.h) - 6, f.lbl, buy, placed, !put.length), i: f.i });
       } else if (!solo) {
         // the fill itself, at its price: a small B or S badge, as order markers show on Sahi charts
-        const yA = Y(f.p);
-        ctx.beginPath(); ctx.arc(x, yA, 7, 0, 7);
-        if (buy) { ctx.fillStyle = '#fff'; ctx.fill(); } else { ctx.fillStyle = '#171717'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.3; ctx.stroke(); }
-        ctx.fillStyle = buy ? '#000' : '#fff'; ctx.font = '700 8.5px SahiSansQW, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(buy ? 'B' : 'S', x, yA + .5); ctx.textAlign = 'left';
+        badge(ctx, x, Y(f.p), buy);
       }
     });
+    // badges first, so a label is never written over
+    put.filter((r) => !r.text).forEach((r) => badge(ctx, r.x + 7, r.y + 7, r.buy)); put.filter((r) => r.text).forEach((r) => pill(ctx, r)); if (id === 'idx') st.hits = put;
     // the pencil
     const pane = id === 'idx' ? 'n' : 'o';
     if (st.showStrokes) st.strokes.filter((s) => s.pane === pane).forEach((s) => { ctx.strokeStyle = s.col; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); s.pts.forEach((p, j) => { const x = X(p[0]), y = Y(p[1]); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); });
@@ -153,23 +154,45 @@ const STORY = (() => {
       if (t !== st.crossT) { st.crossT = t; send({ type: 'cross', t }); }
     }
   }
-  // a marker pill: white for buys, outlined for sells; placed away from the candle and from earlier pills
-  function pill(ctx, g, x, yA, text, buy, placed, dir, small) {
-    ctx.font = `600 ${small ? 10 : 10.5}px SahiSansQW, sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    const w = ctx.measureText(text).width + 12, hh = small ? 16 : 18;
-    let yy = dir > 0 ? yA + 6 : yA - 6 - hh, xx = clamp(x - w / 2, 2, g.paneR - w - 2);
-    for (let k = 0; k < 6; k++) {
-      const hit = placed.some((r) => xx < r.x + r.w + 3 && xx + w + 3 > r.x && yy < r.y + r.h + 3 && yy + hh + 3 > r.y);
-      if (!hit) break; yy += dir * (hh + 4);
+  function badge(ctx, x, y, buy) {
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, 7);
+    if (buy) { ctx.fillStyle = '#fff'; ctx.fill(); } else { ctx.fillStyle = '#171717'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.3; ctx.stroke(); }
+    ctx.fillStyle = buy ? '#000' : '#fff'; ctx.font = '700 8.5px SahiSansQW, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(buy ? 'B' : 'S', x, y + .5); ctx.textAlign = 'left';
+  }
+  // what payoff already writes on the Nifty chart: the high and low of the view, and the EMA legend
+  function taken(ctx, g) {
+    const out = CH.idx.opts.legend && P.mode !== 'share' ? [{ x: 8, y: g.pT + 2, w: 122, h: 22 }] : [];
+    if (CH.idx.opts.hilo && g.ih >= 0) {
+      ctx.font = FONT_HL;
+      for (const [i, p] of [[g.ih, g.hi], [g.il, g.lo]]) { const b = g.bars[i]; if (!b) continue; const x = timeToX(g, b.t), w = ctx.measureText(fmtP(p, 'idx')).width + 26, right = x + w < g.paneR - 2; out.push({ x: right ? x : x - w, y: g.p2y(p) - 8, w, h: 16 }); }
     }
-    yy = clamp(yy, g.pT + 2, g.pB - hh - 2);
-    const r = { x: xx, y: yy, w, h: hh }; placed.push(r);
-    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, yA); ctx.lineTo(x, dir > 0 ? yy : yy + hh); ctx.stroke();
+    return out;
+  }
+  // a fill's label: white for buys, below the candle; outlined for sells, above it; the other side when that one is full.
+  // With no room on either side it becomes the option chart's B or S badge, so labels never cover each other
+  function pillAt(ctx, g, x, yLow, yHigh, text, buy, placed, newest) {
+    ctx.font = '600 10.5px SahiSansQW, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const w = ctx.measureText(text).width + 12, hh = 18, xx = clamp(x - w / 2, 2, g.paneR - w - 2);
+    const free = (y) => !placed.some((r) => xx < r.x + r.w + 3 && xx + w + 3 > r.x && y < r.y + r.h + 3 && y + hh + 3 > r.y);
+    let yy = null, dir = 1;
+    for (const d of buy ? [1, -1] : [-1, 1]) {
+      for (let k = 0; k < 5 && yy == null; k++) { const y = d > 0 ? yLow + 6 + k * (hh + 4) : yHigh - 6 - hh - k * (hh + 4); if (y < g.pT + 2 || y + hh > g.pB - 2) break; if (free(y)) { yy = y; dir = d; } }
+      if (yy != null) break;
+    }
+    if (yy == null && newest) { yy = clamp(buy ? yLow + 6 : yHigh - 6 - hh, g.pT + 2, g.pB - hh - 2); dir = buy ? 1 : -1; }
+    if (yy == null) {
+      const at = (y) => ({ x: x - 7, y: clamp(y, g.pT + 9, g.pB - 9) - 7, w: 14, h: 14, buy }), clear = (b) => !placed.some((r) => b.x < r.x + r.w && b.x + 14 > r.x && b.y < r.y + r.h && b.y + 14 > r.y);
+      const b = [at(buy ? yLow + 5 : yHigh - 5), at(buy ? yHigh - 5 : yLow + 5)], r = b.find(clear) || b[0]; placed.push(r); return r;
+    }
+    const r = { x: xx, y: yy, w, h: hh, text, buy, x0: x, y0: dir > 0 ? yLow : yHigh, y1: dir > 0 ? yy : yy + hh }; placed.push(r); return r;
+  }
+  function pill(ctx, r) {
+    const { x: xx, y: yy, w, h: hh, text, buy } = r; ctx.font = '600 10.5px SahiSansQW, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(r.x0, r.y0); ctx.lineTo(r.x0, r.y1); ctx.stroke();
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(xx, yy, w, hh, hh / 2) : ctx.rect(xx, yy, w, hh);
     if (buy) { ctx.fillStyle = '#fff'; ctx.fill(); ctx.fillStyle = '#000'; }
     else { ctx.fillStyle = '#171717'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = '#fff'; }
     ctx.fillText(text, xx + 6, yy + hh / 2 + .5);
-    return r;
   }
 
   // open zoomed so minutes from..to fill the chart, with a little room on the right
@@ -257,7 +280,15 @@ const STORY = (() => {
     else if (m.type === 'snap') whenDrawn(() => requestAnimationFrame(() => send({ type: 'snap', req: m.req, img: snapshot(m.which || 'both', m.mime, m.q) })));
   });
 
-  function post() {
+  // payoff asks for SAHI Sans before the browser has read its @font-face rules, so its first drawing uses a fallback font and only
+  // its live ticks put that right. These charts don't tick: load every weight first, then draw, then show
+  async function fonts() {
+    void document.documentElement.offsetHeight; await new Promise((r) => setTimeout(r, 0));
+    try { await Promise.race([Promise.all([400, 500, 600, 700].map((w) => document.fonts.load(`${w} 12px SahiSansQW`))), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* the fallback font */ }
+    document.fonts.addEventListener('loadingdone', () => redraw());
+  }
+  async function post() {
+    await fonts();
     // payoff's start-up applies its demo position, which picks the Call; put the trade's own contract back
     const k = P.k || 'CE'; if (!MK.opt || MK.opt.type !== k) setOptContract(E.contract(k, 22500, '2026-10-19'), { silent: true });
     quotes(); updateHeaders(); relayout(); redraw();

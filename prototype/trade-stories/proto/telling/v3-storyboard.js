@@ -87,7 +87,7 @@ function variantStoryboard(id) {
   el._tune = () => { room(); on = -1; sync(); };
 
   el._start = () => {
-    el.style.setProperty('--ch', clamp(Math.round($('#app').clientHeight * .42), 280, 384) + 'px');
+    el.style.setProperty('--ch', clamp(Math.round($('#app').clientHeight * .5), 290, 470) + 'px');
     const st = story(id) || {}, strokes = S.drafts[id] || (st.edge && st.edge.strokes) || []; build(false);
     const go = done() ? 0 : f.step === 'edge' ? 0 : f.step === 'takeaway' ? fillsN : f.fi, li = $(`.sb-m[data-i="${go}"]`, sc); if (go && li) sc.scrollTop = top_(li);
     sent = opened() ? minuteOf(go) : T.entry; f.clock = sent; strip(); sync(); if (!opened()) q('.sb-m').classList.add('on');

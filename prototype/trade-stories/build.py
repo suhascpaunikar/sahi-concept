@@ -52,7 +52,7 @@ assert po.count('\ninit();\n') == 1, 'payoff build changed: init() call not foun
 po = po.replace('\ninit();\n', '\n' + rd(SRC, 'payoff-embed.js') + '\nSTORY.pre();\ninit().then(STORY.post);\n')
 EMBED_CSS = ('<style>html.story,html.story body{background:#000!important;overflow:hidden}'
              'html.story .dev,html.story #dev,html.story .devtab,html.story .tb,html.story .dock,html.story .cornerglyph,'
-             'html.story .coach,html.story .pobtn,html.story .lnk,html.story #zones,html.story .study,html.story #opanel{display:none!important}'
+             'html.story .coach,html.story .pobtn,html.story-solo .lnk,html.story #zones,html.story .study,html.story #opanel{display:none!important}'
              'html.story-scroll .app{touch-action:pan-y!important}'
              'html.story-solo #card-opt,html.story-solo #divider{visibility:hidden!important}</style>')
 assert po.count('</head>') == 1

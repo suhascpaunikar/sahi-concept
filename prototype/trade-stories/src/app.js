@@ -578,7 +578,7 @@ function stageFrame() { return chat && $('#pin iframe', chat); }
 function mountStage(id) {
   const el = chat && $('#pin', chat); if (!el) return; const T = TR[id], f = F(), st = story(id) || {};
   const strokes = (st.edge && st.edge.strokes) || S.drafts[id] || [];
-  const H = $('#app').clientHeight, sh = clamp(Math.round(H * .44), 300, 404);
+  const H = $('#app').clientHeight, sh = clamp(Math.round(H * .5), 300, 460);   // as tall as the chat allows: payoff's own cards are 423
   el.style.setProperty('--sh', sh + 'px');
   el.innerHTML = `<div class="stg">${chartFrame(T, { mode: 'stage', end: f.clock != null ? f.clock : T.entry, strokes })}</div><div class="sfoot"><span id="snote"></span><span class="sfa">${f.step === 'edge' ? `<button data-draw>${ic('pencil', 14, 1.9)}Draw</button>` : ''}<button class="ic" data-expand aria-label="Open full screen">${ic('expand', 16)}</button></span></div>`;
   el.classList.add('on');

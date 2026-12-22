@@ -56,8 +56,8 @@ function variantPlayback(id) {
     if (tk) setFlow('takeaway', n, T.exit); else setFlow(edge ? 'edge' : 'fill', i, T.fills[i].t);
     lock(); dots(); seek(tk ? T.exit : T.fills[i].t);
     const st = ensureStory(id), val = tk ? st.takeaway : words(id, i), ns = (S.drafts[id] || (st.edge && st.edge.strokes) || []).length;
-    const d = swap(`${tk ? '<div class="eb">Last one</div>' : chip(i)}<label class="qq" for="f-${i}">${tk ? 'Anything you want to remember from this one?' : edge ? 'What was your edge here?' : FILL_ASK(T, i)}</label>${fieldHTML(i, val === 'Drawn on the chart' ? '' : val, edge ? 'What did you see?' : 'A few words')}
-      <div class="row"><span class="l">${edge ? `<button class="pbtn txt" data-draw>${ic('pencil', 16, 1.9)}${ns ? 'Edit drawing' : 'Draw it'}</button><button class="pbtn txt" data-none>No edge</button>` : '<span class="opt">Optional</span>'}</span><button class="pbtn pri" data-go>${tk ? 'Finish story' : i === n ? 'Continue' : `<span style="margin-left:1px;display:grid">${ic('play', 13)}</span>${edge ? 'Play' : 'Play on'}`}</button></div>`);
+    const x = T.fills[i], d = swap(`<div class="qh">${tk || edge ? '' : `<span class="tag2 ${x.side === 'S' ? 's' : ''}">${x.lbl}</span>`}<label class="qq" for="f-${i}">${tk ? 'Anything you want to remember from this one?' : edge ? 'What was your edge here?' : FILL_ASK(T, i)}</label>${edge ? `<button class="pbtn txt" data-draw>${ic('pencil', 15, 1.9)}${ns ? 'Edit' : 'Draw it'}</button><button class="pbtn txt" data-none>No edge</button>` : ''}</div>
+      <div class="ar">${fieldHTML(i, val === 'Drawn on the chart' ? '' : val, edge ? 'What did you see?' : 'A few words (optional)')}<button class="pbtn pri go ${tk ? 't' : ''}" data-go ${tk ? '' : `aria-label="${i === n ? 'Continue' : 'Play to the next fill'}"`}>${tk ? 'Finish' : i === n ? ic('chevR', 20, 2.2) : `<span style="margin-left:3px;display:grid">${ic('play', 18)}</span>`}</button></div>`);
     const go = $('[data-go]', d), keep = (t) => { if (tk) { st.takeaway = t.trim(); save(); } else if (!edge) saveNote(id, i, t); else go.disabled = !t.trim() && !ns; };
     const ta = wireField(d, () => sampleWords(id, i), keep, () => go.click(), 71); if (edge) keep(ta.value);
     go.onclick = () => { if (tk) return end(); if (edge) { saveEdge(id, ta.value); f.max = Math.max(f.max, 0); log('edge_answered', { trade: id }); } if (i === n) ask('tk'); else playOn(); };
@@ -71,7 +71,7 @@ function variantPlayback(id) {
   function lock() { const l = F().step === 'edge' && !story(id).edge; q('.lock').hidden = !l; trk.toggleAttribute('data-locked', l); playB.disabled = l; range.disabled = l; q('.tp-t').style.visibility = l ? 'hidden' : ''; }
   function draw() {
     penOn = true; chartCall(fr, { type: 'pen', on: true, col: '#e42a99' });
-    const d = swap(`<div class="eb">Your charts at ${tm(T.entry, T.sec)}</div><p class="qq">Circle what you saw, on either chart</p><div class="row"><span class="l"><button class="pbtn txt" data-u>Undo</button><button class="pbtn txt" data-c>Clear</button></span><button class="pbtn pri" data-ok>Done</button></div>`);
+    const d = swap(`<div class="qh"><p class="qq">Circle what you saw, on either chart</p></div><div class="row"><span class="l"><button class="pbtn txt" data-u>Undo</button><button class="pbtn txt" data-c>Clear</button></span><button class="pbtn pri" data-ok>Done</button></div>`);
     $('[data-u]', d).onclick = () => chartCall(fr, { type: 'undo' }); $('[data-c]', d).onclick = () => chartCall(fr, { type: 'clear' });
     $('[data-ok]', d).onclick = () => { penOn = false; chartCall(fr, { type: 'pen', on: false }); ask(0); };
   }
@@ -83,7 +83,7 @@ function variantPlayback(id) {
   }
   function fin() {
     mode = 'fin'; const st = story(id), nx = nextTold(id); lock(); dots();
-    const d = swap(`<div class="pl"></div><p class="cap"></p><div class="row"><button class="pbtn" data-save aria-pressed="${!!st.saved}">${st.saved ? ic('check', 15, 2.2) + 'Saved' : 'Save to Library'}</button><button class="pbtn pri" data-share>${ic('share', 15, 2)}Share</button></div>${nx ? `<button class="pbtn txt nx" data-nx>Next trade, ${tm(TR[nx].entry)}${ic('chevR', 14, 2)}</button>` : ''}`, 'fin');
+    const d = swap(`<div class="top"><div class="pl"></div>${nx ? `<button class="pbtn txt nx" data-nx>Next, ${tm(TR[nx].entry)}${ic('chevR', 14, 2)}</button>` : ''}</div><p class="cap"></p><div class="row"><button class="pbtn" data-save aria-pressed="${!!st.saved}">${st.saved ? ic('check', 15, 2.2) + 'Saved' : 'Save to Library'}</button><button class="pbtn pri" data-share>${ic('share', 15, 2)}Share</button></div>`, 'fin');
     $('[data-save]', d).onclick = () => { toggleSave(id); el._render(); }; $('[data-share]', d).onclick = () => openShare(id, 'playback'); const b = $('[data-nx]', d); if (b) b.onclick = () => { F().cur = null; enter(nx); };
     readout();
   }
