@@ -1,0 +1,22 @@
+<nav class="proto-picker" data-position="top" aria-label="Prototype variants">
+  <span class="proto-picker-highlight" aria-hidden="true"></span>
+  <button type="button" class="proto-picker-item" data-active aria-current="true">Chat</button>
+  <button type="button" class="proto-picker-item">Playback</button>
+  <button type="button" class="proto-picker-item">Storyboard</button>
+  <span class="proto-picker-divider" aria-hidden="true"></span>
+  <button type="button" class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">↻</button>
+</nav>
+<details class="proto-panel" id="panel">
+  <summary aria-label="Motion values">Motion</summary>
+  <div class="pp-body">
+    <label data-for="1 2">Replay pace <output></output><input type="range" data-k="pace" min="20" max="300" step="5" value="95" data-u=" ms per min"></label>
+    <label data-for="1 2">Longest stretch <output></output><input type="range" data-k="cap" min="800" max="8000" step="100" value="2800" data-u=" ms"></label>
+    <label data-for="2">Question in <output></output><input type="range" data-k="qdur" min="0" max="800" step="10" value="220" data-u=" ms"></label>
+    <label data-for="2">Question rise <output></output><input type="range" data-k="qshift" min="0" max="40" step="1" value="8" data-u=" px"></label>
+    <label data-for="2 3">Curve <select data-k="ease"><option value="cubic-bezier(0.19, 1, 0.22, 1)">ease-out-expo</option><option value="cubic-bezier(0.25, 0.46, 0.45, 0.94)">ease-out-quad</option><option value="cubic-bezier(0.32, 0.72, 0, 1)">vaul</option><option value="ease">ease</option></select></label>
+    <label data-for="3">Scroll per fill <output></output><input type="range" data-k="step" min="150" max="480" step="10" value="230" data-u=" px"></label>
+    <label data-for="3">Hold at each fill <output></output><input type="range" data-k="hold" min="0" max="40" step="1" value="18" data-u=" %"></label>
+    <label data-for="1 2 3">Speed <select data-k="speed"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></label>
+    <button type="button" id="pcopy">Copy values</button>
+  </div>
+</details>
