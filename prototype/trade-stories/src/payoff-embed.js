@@ -172,14 +172,16 @@ const STORY = (() => {
   // With no room on either side it becomes the option chart's B or S badge, so labels never cover each other
   function pillAt(ctx, g, x, yLow, yHigh, text, buy, placed, newest) {
     ctx.font = '600 10.5px SahiSansQW, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    const w = ctx.measureText(text).width + 12, hh = 18, xx = clamp(x - w / 2, 2, g.paneR - w - 2);
+    const w = ctx.measureText(text).width + 12, hh = 18; let xx = 0;
     const free = (y) => !placed.some((r) => xx < r.x + r.w + 3 && xx + w + 3 > r.x && y < r.y + r.h + 3 && y + hh + 3 > r.y);
     let yy = null, dir = 1;
-    for (const d of buy ? [1, -1] : [-1, 1]) {
+    // centred on its fill first, then to its left, then to its right
+    for (const [off, d] of [x - w / 2, x - w + 9, x - 9].flatMap((o) => (buy ? [1, -1] : [-1, 1]).map((s) => [o, s]))) {
+      xx = clamp(off, 2, g.paneR - w - 2);
       for (let k = 0; k < 5 && yy == null; k++) { const y = d > 0 ? yLow + 6 + k * (hh + 4) : yHigh - 6 - hh - k * (hh + 4); if (y < g.pT + 2 || y + hh > g.pB - 2) break; if (free(y)) { yy = y; dir = d; } }
       if (yy != null) break;
     }
-    if (yy == null && newest) { yy = clamp(buy ? yLow + 6 : yHigh - 6 - hh, g.pT + 2, g.pB - hh - 2); dir = buy ? 1 : -1; }
+    if (yy == null && newest) { xx = clamp(x - w / 2, 2, g.paneR - w - 2); yy = clamp(buy ? yLow + 6 : yHigh - 6 - hh, g.pT + 2, g.pB - hh - 2); dir = buy ? 1 : -1; }
     if (yy == null) {
       const at = (y) => ({ x: x - 7, y: clamp(y, g.pT + 9, g.pB - 9) - 7, w: 14, h: 14, buy }), clear = (b) => !placed.some((r) => b.x < r.x + r.w && b.x + 14 > r.x && b.y < r.y + r.h && b.y + 14 > r.y);
       const b = [at(buy ? yLow + 5 : yHigh - 5), at(buy ? yHigh - 5 : yLow + 5)], r = b.find(clear) || b[0]; placed.push(r); return r;

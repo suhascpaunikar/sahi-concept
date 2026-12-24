@@ -4,8 +4,8 @@
    placed on those real prices. Visual language: Kyro's chat (from the Replay prototype) and the payoff chart,
    which is embedded as-is for every chart. Reference frame 412 x 915. PRD: docs/sahi-trade-stories-mobile-prd.md
    Sections: 1 utils · 2 market data · 3 trades and stories · 4 charts · 5 state · 6 screens · 7 Kyro (KY-S1)
-   8 Stories chat (S1, C1 to C7) · 9 full-screen chart (S2) · 10 sheets · 11 story (S3) · 12 share (S4)
-   13 Library (S5) · 14 closed trade (OR-S1) · 15 shared page (S6) · 16 demo rail · 17 boot */
+   8 Stories chat (S1, C1, C5 to C8) · 10 sheets · 12 share (S4) · 13 Library (S5) · 14 closed trade (OR-S1)
+   15 shared page (S6) · 16 demo rail · 17 boot · 18 Playback (S2), in playback.js */
 
 /* ---------- 1. utils ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -33,11 +33,12 @@ const PATH = {
   mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
   up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
   pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
-  expand: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
   chevR: '<path d="m9 18 6-6-6-6"/>',
   chevD: '<path d="m6 9 6 6 6-6"/>',
+  chevU: '<path d="m18 15-6-6-6 6"/>',
   chevsDown: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
   play: '<path d="M6 4l14 8-14 8z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
   reply: '<path d="M16 5H8.5a4.5 4.5 0 0 0 0 9H20"/><path d="m17 11 3 3-3 3"/>',
   list: '<path d="M4.5 3v10.5a3 3 0 0 0 3 3h4"/><path d="m9.5 13.5 3 3-3 3"/><path d="M15.5 7.5h5.5M15.5 12.5h5.5M15.5 17.5h5.5"/>',
   book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>',
@@ -232,14 +233,16 @@ const CLOCKS = {
   pre14: { day: '2026-10-14', label: 'Wed 14 Oct · 8:40 am', sub: 'Before 9:00 am: still the 13 Oct session', hm: '08:40', open: false },
   mkt14: { day: '2026-10-14', label: 'Wed 14 Oct · 11:20 am', sub: 'Market hours: Library read-only', hm: '11:20', open: true },
 };
-const KEY = 'sahi-trade-stories-v1';
-const fresh = () => ({ clock: 'after13', msgs: [], flow: { script: null, cur: null, step: 'none', fi: 0, clock: null, from: 'kyro' }, stories: {}, drafts: {}, snaps: {}, micAsked: false, micDenied: false, simMic: false, opened: false, name: '' });
+const KEY = 'sahi-trade-stories-v2';
+const fresh = () => ({ clock: 'after13', msgs: [], flow: { script: null, cur: null, step: 'none', fi: 0, clock: null, from: 'kyro' }, stories: {}, drafts: {}, snaps: {}, ready: [], micAsked: false, micDenied: false, simMic: false, opened: false, name: '' });
 let S = fresh();
-try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) { /* storage blocked: run in memory */ }
+try {
+  const raw = localStorage.getItem(KEY), old = !raw && JSON.parse(localStorage.getItem('sahi-trade-stories-v1') || 'null');
+  if (raw) S = Object.assign(fresh(), JSON.parse(raw)); else if (old) Object.assign(S, { stories: old.stories || {}, snaps: old.snaps || {}, name: old.name || '' });   // stories told before Playback stay
+} catch (e) { /* storage blocked: run in memory */ }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* full or blocked: keep going in memory */ } }
 const C = () => CLOCKS[S.clock];
 const marketOpen = () => C().open;
-const audio = {};
 // a story: the trader's own words for one trade. Library samples start from LIB_STORY until changed here.
 function story(id) {
   if (S.stories[id]) return S.stories[id];
@@ -310,51 +313,51 @@ function closeMenu() { const m = $('#menu'); m.classList.remove('on'); }
 /* ---------- 8. Stories chat (S1, C1 to C7) ---------- */
 let chat = null;
 const F = () => S.flow;
-function openStories(source, opts = {}) {
+function openStories(source) {
   log('stories_opened', { source }); S.opened = true; save();
-  const el = h(`<section aria-label="Trade stories with Kyro">${kHead()}<div class="prog" id="prog"></div><div class="pin" id="pin" aria-label="Your charts"></div><div class="thread" id="thread" aria-live="polite"></div>
+  const el = h(`<section aria-label="Trade stories with Kyro">${kHead()}<div class="prog"><span class="pt">Trade stories</span><span>${dayLabel(TODAY)}</span></div><div class="thread" id="thread" aria-live="polite"></div>
     <button class="down" id="down" aria-label="Scroll to the latest">${ic('chevsDown', 15, 2)}</button><div class="qr" id="qr"></div><div id="cfoot"></div></section>`);
   chat = el;
   $('[data-close]', el).onclick = () => { back(); };
-  el._onclose = () => { chat = null; };
+  el._onclose = () => { chat = null; }; el._onback = catchUp;
   const th = $('#thread', el), dn = $('#down', el);
   let userT = 0; ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach((ev) => th.addEventListener(ev, () => { userT = performance.now(); }, { passive: true }));
   th.addEventListener('scroll', () => { const far = th.scrollHeight - th.scrollTop - th.clientHeight > 120; dn.classList.toggle('on', far && performance.now() - userT < 1500 && !el.classList.contains('gen')); if (!far) dn.classList.remove('on'); });
   dn.onclick = () => th.scrollTo({ top: th.scrollHeight, behavior: RM ? 'auto' : 'smooth' });
   show(el, 'push'); renderThread(); renderFoot();
   if (marketOpen()) { nothingToTell(); return; }
-  if (opts.tradeId) { F().from = 'orders'; save(); if (!F().cur || F().cur !== opts.tradeId || !['edge', 'replay', 'fill', 'takeaway'].includes(F().step)) startTrade(opts.tradeId, true); else resume(); return; }
-  F().from = 'kyro';
-  if (!S.msgs.length) picker(); else resume();
+  if (!S.msgs.length) picker(); else catchUp();
 }
-function resume() {
-  const f = F(); renderProg();
-  if (['edge', 'replay', 'fill', 'takeaway'].includes(f.step) && f.cur) {
-    mountStage(f.cur);
-    if (f.step === 'edge') setQR(edgeQR());
-    else if (f.step === 'fill') setQR([['Continue', () => nextFill()]]);
-    else if (f.step === 'takeaway') setQR([['Skip', () => skipTakeaway()]]);
-    else if (f.step === 'replay') { f.step = 'fill'; save(); setQR([['Continue', () => nextFill()]]); }
-  } else if (f.step === 'ready' && f.cur) readyQR(f.cur);
-  else if (f.step === 'picker' || f.step === 'scriptdone') setQR([['Open Library', () => openLibrary('chat')], ['Done', () => back()]]);
-  updatePrompt();
+// back in the chat: the cards of stories just finished, a trade left half told, and what's next
+function catchUp() {
+  if (!chat || marketOpen()) return; const f = F();
+  S.msgs = S.msgs.filter((m) => !m.paused); renderThread();
+  S.ready.splice(0).filter(told).forEach((id) => push({ type: 'story', id, html: '<strong>Your story is ready.</strong> Open it to see your P&amp;L at any minute, save it to your Library, or share it.' })); save();
+  if (telling()) {
+    const id = f.cur;
+    push({ type: 'k', paused: true, html: `<p><strong>Trade ${TODAY_IDS.indexOf(id) + 1} of ${TODAY_IDS.length} is ${f.step === 'edge' && !f.max ? 'waiting for your edge.</strong> Its charts are at the entry, with the rest still hidden.' : `paused at ${tm(f.clock)}.</strong> Your answers so far are kept.`}</p>` });
+    setQR([['Continue', () => tell(id), true], ['Skip this trade', () => { skipTrade(id); catchUp(); }], backToScripts]);
+  } else if (f.step === 'picker' || f.step === 'scriptdone') setQR([['Open Library', () => openLibrary('chat')], ['Done', () => back()]]);
+  else { const nx = nextTold(''); if (nx) setQR([['Next trade', () => tell(nx, 'kyro'), true], backToScripts]); else scriptDone(); }
 }
+// a trade left half told keeps its place while the trader looks at another script
+const backToScripts = ['Back to scripts', () => { if (!telling()) Object.assign(F(), { step: 'picker', cur: null }); save(); push({ type: 'pick', html: '<p>Which script next?</p>' }); setQR([['Open Library', () => openLibrary('chat')]]); }];
 function placeDown() { const dn = chat && $('#down', chat), f = chat && $('#cfoot', chat), q = chat && $('#qr', chat); if (!dn) return; dn.style.bottom = (f.offsetHeight + q.offsetHeight + 16) + 'px'; }
 function renderFoot() {
   const f = $('#cfoot', chat); if (!f) return;
   f.innerHTML = `${!navigator.onLine ? '<div class="banner">You\'re offline. Telling a story needs a connection; your Library still opens.</div>' : ''}
-  <div class="cmp"><div id="hintoff"></div><div class="cbox"><button class="plus" aria-label="Attach">${ic('plus', 25, 1.45)}</button><textarea id="ta" rows="1" placeholder="Reply to Kyro" aria-label="Your answer"></textarea><button class="rc" id="rc" aria-label="Record a voice answer">${ic('mic', 19)}</button></div><div class="disc">AI generated information should be double-checked. <u>T&amp;Cs Apply</u>.</div></div>`;
+  <div class="cmp"><div id="hintoff"></div><div class="cbox"><button class="plus" aria-label="Attach">${ic('plus', 25, 1.45)}</button><textarea id="ta" rows="1" placeholder="Reply to Kyro" aria-label="Message Kyro"></textarea><button class="rc" id="rc" aria-label="Record a voice answer">${ic('mic', 19)}</button></div><div class="disc">AI generated information should be double-checked. <u>T&amp;Cs Apply</u>.</div></div>`;
   const ta = $('#ta', f), rc = $('#rc', f);
   const sync = () => { ta.style.height = 'auto'; ta.style.height = Math.min(122, ta.scrollHeight) + 'px'; setRC(); placeDown(); };
   ta.addEventListener('input', sync);
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); sendText(); } });
-  const sendText = () => { const v = ta.value.trim(); if (!v) return; ta.value = ''; sync(); answer({ text: v }); };
+  const sendText = () => { const v = ta.value.trim(); if (!v) return; ta.value = ''; sync(); freeChat(v); };
   let holdT = null, holding = false;
   rc.addEventListener('pointerdown', () => { if (rc.dataset.mode !== 'mic') return; holdT = setTimeout(() => { holding = true; haptic(); voiceFlow(true); }, 320); });
   rc.addEventListener('pointerup', () => { clearTimeout(holdT); if (holding) { holding = false; rc._held = Date.now(); recorder && recorder.finish(); } });
   rc.addEventListener('pointerleave', () => clearTimeout(holdT));
   rc.addEventListener('click', () => { const m = rc.dataset.mode; if (m === 'send') sendText(); else if (m === 'stop') toast('Kyro stops writing'); else if (!holding && !recorder && Date.now() - (rc._held || 0) > 600) voiceFlow(false); });
-  updatePrompt(); placeDown();
+  micHint(); setRC(); placeDown();
 }
 function setRC() {
   const rc = chat && $('#rc', chat), ta = chat && $('#ta', chat); if (!rc) return;
@@ -363,43 +366,21 @@ function setRC() {
   rc.innerHTML = mode === 'stop' ? '<i class="sq"></i>' : mode === 'send' ? ic('up', 17, 2.1) : ic('mic', 19);
   rc.setAttribute('aria-label', mode === 'stop' ? 'Stop' : mode === 'send' ? 'Send' : 'Record a voice answer');
 }
-function updatePrompt() {
-  const ta = chat && $('#ta', chat); if (!ta) return; const s = F().step;
-  ta.placeholder = s === 'edge' ? 'Type, say or draw your edge' : s === 'fill' ? 'Add a reason (optional)' : s === 'takeaway' ? 'Anything to remember (optional)' : 'Reply to Kyro';
-  const ho = $('#hintoff', chat); if (ho) ho.innerHTML = S.micDenied ? '<div class="hint-off">Mic is off. You can type or draw instead.</div>' : '';
-  setRC();
-}
-function renderProg() {
-  const p = chat && $('#prog', chat); if (!p) return; const f = F();
-  const inTrade = !marketOpen() && f.cur && ['edge', 'replay', 'fill', 'takeaway', 'ready'].includes(f.step);
-  if (inTrade) {
-    const ids = TODAY_IDS, i = ids.indexOf(f.cur);
-    p.innerHTML = `<button class="pj" id="pj" aria-haspopup="dialog">${SCRIPTS.NIFTY.short} · Trade ${i + 1} of ${ids.length} ${ic('chevD', 14, 2)}</button><span>${dayLabel(TODAY)}</span>`;
-    $('#pj', p).onclick = () => tradeList();
-  } else p.innerHTML = `<span class="pt">Trade stories</span><span>${dayLabel(TODAY)}</span>`;
-}
-function renderThread() { const th = $('#thread', chat); th.innerHTML = ''; S.msgs.forEach((m, i) => th.appendChild(renderMsg(m, S.msgs[i - 1]))); renderProg(); requestAnimationFrame(() => { th.scrollTop = th.scrollHeight; }); }
-function push(m) { const prev = S.msgs[S.msgs.length - 1]; S.msgs.push(m); save(); if (!chat) return null; const th = $('#thread', chat); const el = renderMsg(m, prev); th.appendChild(el); renderProg(); requestAnimationFrame(() => scrollTo_(el, 'end')); return el; }
+function micHint() { const ho = chat && $('#hintoff', chat); if (ho) ho.innerHTML = S.micDenied ? '<div class="hint-off">Mic is off. You can type instead.</div>' : ''; }
+function renderThread() { const th = $('#thread', chat); th.innerHTML = ''; S.msgs.forEach((m, i) => th.appendChild(renderMsg(m, S.msgs[i - 1]))); requestAnimationFrame(() => { th.scrollTop = th.scrollHeight; }); }
+function push(m) { const prev = S.msgs[S.msgs.length - 1]; S.msgs.push(m); save(); if (!chat) return null; const th = $('#thread', chat); const el = renderMsg(m, prev); th.appendChild(el); requestAnimationFrame(() => scrollTo_(el, 'end')); return el; }
 function scrollTo_(el, block) { const th = el && el.closest('.thread'); if (!th) return; const top = el.offsetTop - th.offsetTop; const y = block === 'start' ? top - 8 : top + el.offsetHeight - th.clientHeight + 24; th.scrollTo({ top: Math.max(0, y), behavior: RM ? 'auto' : 'smooth' }); }
 function addK(html, opts = {}) { return push({ type: 'k', html, ...opts }); }
 function renderMsg(m, prev) {
-  const gapTop = prev && prev.type === 'u' && m.type !== 'u' && m.type !== 'tags' ? '<div class="gap-u"></div>' : prev && prev.type !== 'u' && prev.type !== 'tags' && m.type === 'u' ? '<div class="tgap"></div>' : prev && m.type !== 'u' && m.type !== 'tags' && prev.type !== 'u' && prev.type !== 'tags' ? '<div class="tgap"></div>' : '';
+  const gapTop = prev && prev.type === 'u' && m.type !== 'u' ? '<div class="gap-u"></div>' : prev && prev.type !== 'u' && m.type === 'u' ? '<div class="tgap"></div>' : prev && m.type !== 'u' && prev.type !== 'u' ? '<div class="tgap"></div>' : '';
   let el;
   if (m.type === 'k') el = h(`<div class="kturn">${gapTop}<div class="md">${m.html}</div></div>`);
-  else if (m.type === 'u') {
-    if (m.skip) el = h(`<div>${gapTop}<div class="u skip">${esc(m.text)}</div></div>`);
-    else {
-      el = h(`<div>${gapTop}<div class="u">${m.img ? `<img class="uimg" src="${m.img}" alt="Your drawing on the chart">` : ''}${m.voice ? `<div class="voice"><button aria-label="Play voice answer">${ic('play', 12)}</button><span class="wave">${Array.from({ length: 18 }, (_, i) => `<i style="height:${4 + Math.abs(Math.sin(i * 1.7 + m.voice)) * 14}px"></i>`).join('')}</span><small>0:${String(m.voice).padStart(2, '0')}</small></div>` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`);
-      const pb = $('.voice button', el); if (pb) pb.onclick = () => { const u = audio[m.key]; if (u) new Audio(u).play(); else toast('Sample voice note: no audio recorded in this demo'); };
-    }
-  } else if (m.type === 'tags') {
-    const st = story(m.id); const tags = (st && st.edge && st.edge.tags) || [];
-    el = h(`<div class="heard">${tags.length ? `Tagged: <b>${tags.map(esc).join(' · ')}</b>` : 'No tags yet'}<button>Edit</button></div>`);
-    $('button', el).onclick = () => editStory(m.id, 'tags');
-  } else if (m.type === 'pick') el = h(`<div class="kturn">${gapTop}${m.html ? `<div class="md">${m.html}</div>` : ''}<div class="picks">${pickCards(m.rest)}</div></div>`);
+  else if (m.type === 'u') el = h(`<div>${gapTop}<div class="u">${esc(m.text)}</div></div>`);
+  else if (m.type === 'pick') el = h(`<div class="kturn">${gapTop}${m.html ? `<div class="md">${m.html}</div>` : ''}<div class="picks">${pickCards(m.rest)}</div></div>`);
   else if (m.type === 'other') { const rows = OTHER[m.script]; const net = rows.reduce((s, r) => s + r.pnl, 0); el = h(`<div class="kturn">${gapTop}<div class="md"><p><strong>Your ${rows.length} ${SCRIPTS[m.script].name} trade${rows.length > 1 ? 's' : ''}</strong>, net <span class="${net >= 0 ? 'pos' : 'neg'}">${inr(net)}</span>.</p></div><div class="olist">${rows.map((r) => `<div class="orow"><span>${r.time}<small>${esc(r.name)}</small></span><b class="${r.pnl >= 0 ? 'pos' : 'neg'}">${inr(r.pnl)}</b></div>`).join('')}</div><div class="md"><p class="muted">Only Nifty plays in this prototype. In the app, each of these opens its own story.</p></div></div>`); }
   else if (m.type === 'story') el = h(`<div class="kturn">${gapTop}<div class="md"><p>${m.html || ''}</p></div>${storyCardHTML(m.id)}</div>`);
   else el = h('<div></div>');
+  $$('.simg canvas', el).forEach((c) => drawSetup(c, TR[m.id], 360, 200, { before: 24, pad: 14 }));
   $$('[data-script]', el).forEach((b) => b.onclick = () => pickScript(b.dataset.script));
   $$('[data-sopen]', el).forEach((b) => b.onclick = () => openStory(b.dataset.sopen, 'chat'));
   $$('[data-ssave]', el).forEach((b) => b.onclick = () => toggleSave(b.dataset.ssave, b));
@@ -411,7 +392,7 @@ function setQR(items) { const q = chat && $('#qr', chat); if (!q) return; q.inne
 async function working(label, ms = 1100) {
   if (!chat) return; const th = $('#thread', chat);
   const prev = S.msgs[S.msgs.length - 1];
-  const el = h(`<div class="kturn">${prev && (prev.type === 'u' || prev.type === 'tags') ? '<div class="gap-u"></div>' : '<div class="tgap"></div>'}<div class="kst"><span class="spin dot"></span><span>${label[0]}</span></div><div class="kdiv"></div><div class="shim"><i></i><i></i><i></i></div></div>`);
+  const el = h(`<div class="kturn">${prev && prev.type === 'u' ? '<div class="gap-u"></div>' : '<div class="tgap"></div>'}<div class="kst"><span class="spin dot"></span><span>${label[0]}</span></div><div class="kdiv"></div><div class="shim"><i></i><i></i><i></i></div></div>`);
   th.appendChild(el); chat.classList.add('gen'); setRC(); scrollTo_(el, 'end');
   await wait(ms * 0.5);
   if (label[1] && chat) { const k = $('.kst', el); if (k) k.innerHTML = `<span class="spin ring"></span><span>${label[1]}</span>`; }
@@ -431,112 +412,18 @@ function pickCards(rest) {
   }).join('');
 }
 async function picker() {
-  F().step = 'picker'; save(); await working(['Finding your trades...', 'Grouping them by script...']);
+  const el = chat; F().step = 'picker'; save(); await working(['Finding your trades...', 'Grouping them by script...']); if (chat !== el) return;
   push({ type: 'pick', html: `<p><strong>You traded 3 scripts on ${dayLabel(TODAY)}.</strong> Pick one and we'll go through its trades one at a time.</p><p class="muted">For each trade I'll show your charts as they were when you entered and ask what your edge was. Then we replay it together.</p>` });
-  log('script_picker_shown'); setQR([['Open Library', () => openLibrary('chat')]]); updatePrompt();
+  log('script_picker_shown'); setQR([['Open Library', () => openLibrary('chat')]]);
 }
 async function pickScript(sc) {
   if (marketOpen()) { toast('Trade stories open after 3:30 pm'); return; }
-  if (['edge', 'replay', 'fill', 'takeaway'].includes(F().step)) { toast('Finish or skip this trade first'); return; }
-  $('#qr', chat).innerHTML = ''; push({ type: 'u', text: SCRIPTS[sc].name }); log('script_picked', { script: sc });
-  if (sc !== 'NIFTY') { await working(['Loading your trades...'], 700); push({ type: 'other', script: sc }); setQR([['Back to Nifty', () => pickScript('NIFTY'), true], ['Open Library', () => openLibrary('chat')]]); return; }
-  F().script = 'NIFTY'; save();
-  const next = TODAY_IDS.find((id) => !told(id));
-  if (!next) { scriptDone(); return; }
-  await startTrade(next);
-}
-// C2 Edge question: the trade at its first entry, everything after hidden
-async function startTrade(id, fromOrders) {
-  const f = F(), T = TR[id]; f.cur = id; f.step = 'edge'; f.fi = 0; f.clock = T.entry; f.script = 'NIFTY'; save();
-  const st = ensureStory(id); st.done = false; save();
-  await working(['Loading your charts...', `Rebuilding them at ${tm(T.entry)}...`]);
-  mountStage(id);
-  const i = TODAY_IDS.indexOf(id) + 1;
-  addK(`<p><strong>Trade ${i} of ${TODAY_IDS.length}: ${T.optName}.</strong> Above are your charts exactly as they were when you bought, at <strong>${tm(T.entry, T.sec)}</strong>. The rest of the trade is hidden.</p><p class="q">What was your edge here?</p>${i === 1 && !fromOrders ? '<p class="muted">Type it, say it, or circle what you saw on the chart.</p>' : ''}`);
-  log('edge_question_shown', { trade: id }); renderProg();
-  setQR(edgeQR()); updatePrompt();
-}
-const edgeQR = () => [['No edge, skip', () => skipEdge()], ['Skip this trade', () => skipTrade()]];
-async function answer({ text, voice, img, strokes, key }) {
-  const f = F(), step = f.step;
-  if (!['edge', 'fill', 'takeaway'].includes(step)) { freeChat(text || ''); return; }
-  const id = f.cur, st = ensureStory(id); $('#qr', chat).innerHTML = '';
-  push({ type: 'u', text: text || '', voice: voice || 0, img: img || '', key });
-  if (step === 'edge') {
-    st.edge = { text: text || '', voice: voice || 0, strokes: strokes || [], img: img || '', tags: tagsOf(text) };
-    if (strokes && strokes.length && !st.edge.tags.length) st.edge.tags = ['drawn on the chart'];
-    delete S.drafts[id]; save();
-    log('edge_answered', { trade: id, modes: [text && 'text', voice && 'voice', img && 'draw'].filter(Boolean), tags: st.edge.tags });
-    push({ type: 'tags', id });
-    if (strokes && strokes.length) mountStage(id);
-    await replayFrom();
-  } else if (step === 'fill') {
-    st.notes[f.fi] = { text: text || '', voice: voice || 0 }; save(); log('fill_reason_given', { trade: id, fill: f.fi });
-    await nextFill();
-  } else {
-    st.takeaway = text || ''; save(); log('takeaway_given', { trade: id }); await ready();
-  }
-}
-async function skipEdge() { const id = F().cur, st = ensureStory(id); st.edge = { skipped: true, tags: [] }; save(); push({ type: 'u', skip: true, text: 'No edge' }); log('edge_skipped', { trade: id }); await replayFrom(); }
-async function skipTrade() {
-  const id = F().cur; const st = ensureStory(id); st.skipped = true; st.done = false; save();
-  push({ type: 'u', skip: true, text: 'Skipped this trade' }); log('trade_skipped', { trade: id }); unmountStage();
-  F().step = 'none'; F().cur = null; save();
-  const next = TODAY_IDS.find((x) => !told(x) && x !== id && !(story(x) && story(x).skipped));
-  if (next) await startTrade(next); else scriptDone();
-}
-// the replay: from the entry, pause at each add and exit
-async function replayFrom() {
-  const f = F(); f.step = 'replay'; f.fi = 0; save(); updatePrompt();
-  const d = chat && $('#pin [data-draw]', chat); if (d) d.remove();
-  addK(`<p>Here's how it played out.</p>`);
-  await nextFill(true);
-}
-const FILL_Q = {
-  add: ['What made you add?', 'Why add here?', 'What did you see that made you add?'],
-  book: ['Why book here?', 'What made you take some off?'],
-  exit: ['What told you to get out?', 'Why exit here?', 'What made you close it?'],
-};
-async function nextFill(first) {
-  const f = F(), T = TR[f.cur], id = f.cur; if (!first) $('#qr', chat).innerHTML = '';
-  const i = first ? 1 : f.fi + 1;
-  if (i >= T.fills.length) { await takeaway(); return; }
-  f.step = 'replay'; f.fi = i; save(); updatePrompt();
-  const fl = T.fills[i], fr = stageFrame(), ms = clamp((fl.t - f.clock) * 95, 700, 2800);
-  setStageNote(`Replaying · ${tm(f.clock)}`);
-  if (fr && !fr._ready) await new Promise((res) => { let n = 0; const tick = () => (fr._ready || n++ > 80 ? res() : setTimeout(tick, 100)); tick(); });
-  if (fr) { const p = waitFor(fr.dataset.cid, 'played', null, ms + 2500); chartCall(fr, { type: 'play', to: fl.t, ms }); await p; } else await wait(ms);
-  if (!chat || F().cur !== id) return;
-  f.clock = fl.t; save(); haptic();
-  const kind = fl.side === 'B' ? 'add' : fl.after === 0 ? 'exit' : 'book';
-  const what = kind === 'add' ? `You added ${fl.lbl.replace('Added ', '')} here` : kind === 'book' ? `You booked ${fl.lbl.replace('Booked ', '')} here` : 'You exited here';
-  setStageNote(`${tm(fl.t)} · ${fl.lbl}`);
-  f.step = 'fill'; save(); updatePrompt();
-  const qs = FILL_Q[kind]; addK(`<p class="q">${what}, at ${tm(fl.t)}. ${qs[(i - 1) % qs.length]}</p>`);
-  say(`${fl.lbl} at ${tm(fl.t)}`); log('fill_paused', { trade: id, fill: i, label: fl.lbl });
-  setQR([['Continue', () => nextFill()]]);
-}
-async function takeaway() {
-  const f = F(); f.step = 'takeaway'; save(); updatePrompt();
-  setStageNote(`Exited at ${tm(TR[f.cur].exit)}`);
-  await working(['Putting your story together...'], 700);
-  addK(`<p class="q">Anything you want to remember from this one?</p><p class="muted">It goes on your story. Skip if nothing comes to mind.</p>`);
-  setQR([['Skip', () => skipTakeaway()]]);
-}
-async function skipTakeaway() { const id = F().cur; const st = ensureStory(id); st.takeaway = ''; save(); log('takeaway_skipped', { trade: id }); await ready(); }
-// C5 Story ready
-async function ready() {
-  const f = F(), id = f.cur, st = ensureStory(id); st.done = true; st.skipped = false; st.toldAt = C().label; save();
-  const fr = stageFrame(); if (fr) { chartCall(fr, { type: 'clock', end: Math.min(374, TR[id].exit + 6) }); await wait(250); const img = await chartSnap(fr, 'idx-plot', 'image/jpeg', .8); if (img) { S.snaps[id] = img; save(); } }
-  unmountStage(); f.step = 'ready'; save(); updatePrompt();
-  push({ type: 'story', id, html: '<strong>Your story is ready.</strong> Open it to see your P&amp;L at any minute, save it to your Library, or share it.' });
-  log('story_ready', { trade: id }); readyQR(id);
-}
-function readyQR(id) {
-  const items = [], f = F();
-  if (f.from === 'orders') items.push(['Done', () => { f.step = 'none'; f.cur = null; save(); back(); }, true]);
-  else { const next = TODAY_IDS.find((x) => !told(x) && !(story(x) && story(x).skipped)); if (next) items.push(['Next trade', () => { f.step = 'none'; save(); startTrade(next); }, true]); else items.push(['Finish Nifty', () => scriptDone(), true]); items.push(['Back to scripts', () => { f.step = 'picker'; f.cur = null; save(); push({ type: 'pick', html: '<p>Which script next?</p>' }); setQR([['Open Library', () => openLibrary('chat')]]); renderProg(); }]); }
-  setQR(items);
+  const el = chat; $('#qr', chat).innerHTML = ''; push({ type: 'u', text: SCRIPTS[sc].name }); log('script_picked', { script: sc });
+  if (sc !== 'NIFTY') { await working(['Loading your trades...'], 700); if (chat !== el) return; push({ type: 'other', script: sc }); setQR([['Back to Nifty', () => pickScript('NIFTY'), true], ['Open Library', () => openLibrary('chat')]]); return; }
+  // the trade left half told, the next one not told, or one skipped earlier
+  const id = telling() ? F().cur : nextTold('') || TODAY_IDS.find((x) => !told(x));
+  if (!id) { scriptDone(); return; }
+  await working(['Loading your charts...', `Rebuilding them at ${tm(TR[id].entry)}...`]); if (chat === el) tell(id, 'kyro');
 }
 function storyCardHTML(id) {
   const T = TR[id], st = story(id) || {}, img = S.snaps[id];
@@ -553,7 +440,7 @@ function toggleSave(id, btn) {
 }
 function refreshStoryViews(id) { if (chat) $$(`[data-ssave="${id}"]`, chat).forEach((b) => { const st = story(id); b.setAttribute('aria-pressed', !!st.saved); b.innerHTML = st.saved ? ic('check', 14, 2.2) + 'Saved' : 'Save to Library'; }); }
 function scriptDone() {
-  const f = F(); f.step = 'scriptdone'; f.cur = null; save(); unmountStage(); renderProg();
+  const f = F(); f.step = 'scriptdone'; f.cur = null; save();
   const toldN = TODAY_IDS.filter(told).length, saved = TODAY_IDS.filter((id) => story(id) && story(id).saved).length;
   push({ type: 'pick', rest: true, html: `<p><strong>That's your Nifty trades: ${toldN} of ${TODAY_IDS.length} told${saved ? `, ${saved} saved to your Library` : ''}.</strong></p><p>Want to go through another script?</p>` });
   setQR([['Open Library', () => openLibrary('chat')], ['Done', () => back()]]);
@@ -567,68 +454,17 @@ function nothingToTell() {
 }
 async function freeChat(text) {
   const sc = /bank ?nifty/i.test(text) ? 'BANKNIFTY' : /reliance/i.test(text) ? 'RELIANCE' : /nifty/i.test(text) ? 'NIFTY' : null;
-  if (sc && ['picker', 'scriptdone', 'ready', 'none'].includes(F().step)) { pickScript(sc); return; }
-  push({ type: 'u', text }); await working(['Reading...'], 700);
+  if (sc) { pickScript(sc); return; }
+  const el = chat; push({ type: 'u', text }); await working(['Reading...'], 700); if (chat !== el) return;
   if (/should|what to do|suggest|advice|next time|kya karu/i.test(text)) addK("<p>I can help you tell what happened in your trades, but I can't suggest what to do next.</p>");
   else addK('<p>Pick a script above to tell its trades, or open your Library.</p>');
   setQR([['Open Library', () => openLibrary('chat')]]);
 }
-// the pinned stage: the active trade's charts above the chat
-function stageFrame() { return chat && $('#pin iframe', chat); }
-function mountStage(id) {
-  const el = chat && $('#pin', chat); if (!el) return; const T = TR[id], f = F(), st = story(id) || {};
-  const strokes = (st.edge && st.edge.strokes) || S.drafts[id] || [];
-  const H = $('#app').clientHeight, sh = clamp(Math.round(H * .5), 300, 460);   // as tall as the chat allows: payoff's own cards are 423
-  el.style.setProperty('--sh', sh + 'px');
-  el.innerHTML = `<div class="stg">${chartFrame(T, { mode: 'stage', end: f.clock != null ? f.clock : T.entry, strokes })}</div><div class="sfoot"><span id="snote"></span><span class="sfa">${f.step === 'edge' ? `<button data-draw>${ic('pencil', 14, 1.9)}Draw</button>` : ''}<button class="ic" data-expand aria-label="Open full screen">${ic('expand', 16)}</button></span></div>`;
-  el.classList.add('on');
-  const fr = $('iframe', el); CHART_ON[fr.dataset.cid] = (m) => { if (m.type === 'ready') fr._ready = true; };
-  stickBottom();
-  setStageNote(f.step === 'edge' ? `Your charts at ${tm(T.entry, T.sec)} · rest hidden${S.drafts[id] && S.drafts[id].length ? ' · <span class="tag">Draft drawing</span>' : ''}` : f.step === 'takeaway' ? `Exited at ${tm(T.exit)}` : `${tm(f.clock)}`);
-  const d = $('[data-draw]', el); if (d) d.onclick = () => openFull(id, true);
-  $('[data-expand]', el).onclick = () => openFull(id, false);
-}
-// keep the latest message in view while the pinned charts open or close
-function stickBottom() { const th = chat && $('#thread', chat); if (!th) return; const go = () => th.scrollTo({ top: th.scrollHeight, behavior: 'auto' }); [60, 200, 360].forEach((t) => setTimeout(go, RM ? 0 : t)); }
-function setStageNote(html) { const n = chat && $('#snote', chat); if (n) n.innerHTML = html; }
-function unmountStage() { const el = chat && $('#pin', chat); if (!el) return; el.classList.remove('on'); stickBottom(); setTimeout(() => { if (!el.classList.contains('on')) el.innerHTML = ''; }, RM ? 0 : 320); }
-function tradeList() {
-  const f = F();
-  sheet(`<h3>Nifty trades on ${dayLabel(TODAY)}</h3><div class="tlist">${TODAY_IDS.map((id, i) => { const T = TR[id], st = story(id); const status = told(id) ? 'Told' : st && st.skipped ? 'Skipped' : id === f.cur ? 'Telling now' : 'Not told'; return `<button data-t="${id}" ${id === f.cur ? 'aria-current="true"' : ''}><span class="tn">${i + 1}</span><span class="tx">${tm(T.entry)} · ${T.optName}<small>${T.fills.length} fills · ${status}</small></span><b class="${T.won ? 'pos' : 'neg'}">${inr(T.pnl)}</b></button>`; }).join('')}</div>`);
-  $$('.tlist button', $('#sheet')).forEach((b) => b.onclick = () => { $('#sheet')._close(); const id = b.dataset.t; if (id === f.cur) return; if (told(id)) { openStory(id, 'list'); return; } if (f.cur && ['edge', 'replay', 'fill', 'takeaway'].includes(f.step)) { const st = ensureStory(f.cur); st.skipped = true; save(); push({ type: 'u', skip: true, text: `Jumped to trade ${TODAY_IDS.indexOf(id) + 1}` }); } unmountStage(); startTrade(id); });
-}
-
-/* ---------- 9. full-screen chart (S2): the payoff chart, interactive, with the pencil ---------- */
-function openFull(id, pencil) {
-  const T = TR[id], f = F(); const asking = !!chat && f.cur === id && f.step === 'edge';
-  const init = asking ? (S.drafts[id] || []) : ((story(id) || {}).edge || {}).strokes || [];
-  let pen = !!(pencil && asking), col = '#e42a99', n = init.length, fsVoice = 0, fsKey = null;
-  const hint = () => pen ? 'One finger draws · pencil off to move the chart' : 'Drag to scroll back · pinch to zoom · hold for the crosshair';
-  const el = h(`<section class="fs" aria-label="Full-screen chart"><div class="navh"><button id="fsx" aria-label="Close">${ic('x', 20, 2)}</button><b>${T.optName} · ${tm(T.entry)}</b>${asking ? '<div class="act"><button id="fsu">Undo</button><button id="fsc">Clear</button></div>' : ''}</div>
-    <div class="fsc">${chartFrame(T, { mode: 'full', end: f.cur === id && f.clock != null ? f.clock : T.entry, strokes: init })}<div class="fsnote" id="fsnote">${hint()}</div>
-    ${asking ? `<div class="tools" role="toolbar" aria-label="Drawing tools"><button id="tpen" aria-pressed="${pen}" aria-label="Pencil">${ic('pencil', 18, 1.9)}</button>${['#e42a99', '#f3b13c', '#ffffff'].map((c) => `<button class="swb" data-c="${c}" aria-pressed="${c === col}" aria-label="Colour"><i class="sw" style="background:${c}"></i></button>`).join('')}</div>` : ''}</div>
-    ${asking ? `<div class="cmp"><div class="cbox"><button class="plus" aria-label="Attach">${ic('plus', 25, 1.45)}</button><textarea id="fsta" rows="1" placeholder="Add a few words (optional)" aria-label="Add a few words"></textarea><button class="rc" id="fsmic" aria-label="Record voice">${ic('mic', 19)}</button><button class="rc fill" id="fssend" aria-label="Send" style="margin-left:0">${ic('up', 17, 2.1)}</button></div></div>` : '<div style="height:12px"></div>'}</section>`);
-  show(el, 'modal');
-  const fr = $('iframe', el), cid = fr.dataset.cid, note = $('#fsnote', el);
-  const sync = () => { const u = $('#fsu', el), c = $('#fsc', el); if (u) u.disabled = !n; if (c) c.disabled = !n; const sb = $('#fssend', el); if (sb) sb.disabled = !n && !$('#fsta', el).value.trim() && !fsVoice; };
-  const setPen = () => { chartCall(fr, { type: 'pen', on: pen, col }); note.textContent = hint(); };
-  CHART_ON[cid] = (m) => { if (m.type === 'ready') setPen(); else if (m.type === 'changed') { n = m.n; sync(); } else if (m.type === 'limit') note.textContent = 'Up to 20 strokes. Undo to draw more.'; };
-  sync();
-  el._onclose = () => { delete CHART_ON[cid]; };
-  $('#fsx', el).onclick = async () => { if (asking) { const r = await chartStrokes(fr, false); S.drafts[id] = r.strokes; save(); } back(); if (asking) setTimeout(() => mountStage(id), 330); };
-  if (!asking) return;
-  const tpen = $('#tpen', el);
-  tpen.onclick = () => { pen = !pen; tpen.setAttribute('aria-pressed', pen); setPen(); };
-  $$('.swb', el).forEach((b) => b.onclick = () => { col = b.dataset.c; pen = true; tpen.setAttribute('aria-pressed', 'true'); $$('.swb', el).forEach((x) => x.setAttribute('aria-pressed', x === b)); setPen(); });
-  $('#fsu', el).onclick = () => chartCall(fr, { type: 'undo' });
-  $('#fsc', el).onclick = () => chartCall(fr, { type: 'clear' });
-  $('#fsta', el).addEventListener('input', sync);
-  $('#fsmic', el).onclick = () => voiceFlow(false, (secs, key) => { fsVoice = secs; fsKey = key; const v = VOICE[id] && VOICE[id].edge; const ta = $('#fsta', el); ta.value = (ta.value ? ta.value + ' ' : '') + (v || ''); sync(); toast('Voice added'); });
-  $('#fssend', el).onclick = async () => {
-    const text = $('#fsta', el).value.trim(); if (!n && !text && !fsVoice) return;
-    const r = await chartStrokes(fr, true); log('drawing_sent', { strokes: r.strokes.length, with_text: !!text });
-    back(); answer({ text, voice: fsVoice, img: r.img, strokes: r.strokes, key: fsKey });
-  };
+// B1 Trade list: move to any of the day's trades. The one you leave keeps its answers
+function tradeList(on) {
+  const status = (id) => { const st = story(id) || {}; return told(id) ? 'Told' : telling() && id === F().cur ? 'Telling now' : st.skipped ? 'Skipped' : st.edge ? 'Started' : 'Not told'; };
+  sheet(`<h3>Nifty trades on ${dayLabel(TODAY)}</h3><div class="tlist">${TODAY_IDS.map((id, i) => { const T = TR[id]; return `<button data-t="${id}" ${id === on ? 'aria-current="true"' : ''}><span class="tn">${i + 1}</span><span class="tx">${tm(T.entry)} · ${T.optName}<small>${T.fills.length} fills · ${status(id)}</small></span><b class="${T.won ? 'pos' : 'neg'}">${inr(T.pnl)}</b></button>`; }).join('')}</div>`);
+  $$('.tlist button', $('#sheet')).forEach((b) => b.onclick = () => { $('#sheet')._close(); const id = b.dataset.t; if (id === on) return; if (told(id)) openStory(id, 'list'); else tell(id); });
 }
 
 /* ---------- 10. sheets ---------- */
@@ -647,19 +483,19 @@ function voiceFlow(hold, done) {
   if (!S.micAsked && !S.simMic) {
     const sh = sheet(`<h3>Tell it with your voice</h3><p>Say your edge or your reasons in any language. Kyro writes it down for you. Recordings are deleted once written down.</p><button class="btn pri" id="allow">Allow</button><button class="btn ter" id="notnow">Not now</button>`);
     log('mic_primer_shown');
-    $('#allow').onclick = async () => { S.micAsked = true; save(); sh.close(); try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach((t) => t.stop()); S.micDenied = false; log('mic_permission', { granted: true }); } catch (e) { S.simMic = true; log('mic_permission', { granted: false, simulated: true }); toast('No mic here: simulating the recording'); } save(); updatePrompt(); setTimeout(() => recordSheet(hold, done), 320); };
-    $('#notnow').onclick = () => { S.micAsked = true; S.micDenied = true; save(); sh.close(); updatePrompt(); };
+    $('#allow').onclick = async () => { S.micAsked = true; save(); sh.close(); try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach((t) => t.stop()); S.micDenied = false; log('mic_permission', { granted: true }); } catch (e) { S.simMic = true; log('mic_permission', { granted: false, simulated: true }); toast('No mic here: simulating the recording'); } save(); micHint(); setTimeout(() => recordSheet(hold, done), 320); };
+    $('#notnow').onclick = () => { S.micAsked = true; S.micDenied = true; save(); sh.close(); micHint(); };
     return;
   }
-  if (S.micDenied && !S.simMic) { sheet(`<h3>Mic is off for Sahi</h3><p>Turn on the microphone for Sahi in your phone's settings, or type or draw instead.</p><button class="btn pri" id="sim">Use a simulated recording</button><button class="btn ter" id="ok">OK</button>`); $('#ok').onclick = () => $('#sheet')._close(); $('#sim').onclick = () => { S.simMic = true; S.micDenied = false; save(); $('#sheet')._close(); updatePrompt(); setTimeout(() => recordSheet(hold, done), 320); }; return; }
+  if (S.micDenied && !S.simMic) { sheet(`<h3>Mic is off for Sahi</h3><p>Turn on the microphone for Sahi in your phone's settings, or type or draw instead.</p><button class="btn pri" id="sim">Use a simulated recording</button><button class="btn ter" id="ok">OK</button>`); $('#ok').onclick = () => $('#sheet')._close(); $('#sim').onclick = () => { S.simMic = true; S.micDenied = false; save(); $('#sheet')._close(); micHint(); setTimeout(() => recordSheet(hold, done), 320); }; return; }
   recordSheet(hold, done);
 }
 async function recordSheet(hold, done) {
   const sh = sheet(`<div class="rec-wave" id="rw">${'<i></i>'.repeat(28)}</div><div class="rec-time" id="rt">0:00 / 1:00</div><div class="rec-hint">${hold ? 'Release to send · speak in any language' : 'Speak in any language'}</div>
     <div class="recbtns"><button class="btn ter" id="rc2" style="width:auto;padding:0 12px;margin:0">Cancel</button><button class="stopb" id="rs" aria-label="Stop and send"><i></i></button><span style="width:70px"></span></div>`, () => stop(false));
-  let stream = null, mr = null, chunks = [], an = null, raf = 0, sent = false, ac = null; const t0 = performance.now();
+  let stream = null, an = null, raf = 0, sent = false, ac = null; const t0 = performance.now();
   if (!S.simMic) {
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaStreamSource(stream); an = ac.createAnalyser(); an.fftSize = 64; src.connect(an); if (window.MediaRecorder) { mr = new MediaRecorder(stream); mr.ondataavailable = (e) => chunks.push(e.data); mr.start(); } }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaStreamSource(stream); an = ac.createAnalyser(); an.fftSize = 64; src.connect(an); }
     catch (e) { S.simMic = true; save(); }
   }
   log('voice_started');
@@ -674,35 +510,22 @@ async function recordSheet(hold, done) {
   function stop(send) {
     if (sent) return; sent = true; cancelAnimationFrame(raf); recorder = null;
     const secs = Math.max(1, Math.round((performance.now() - t0) / 1000));
-    const finishUp = (url) => {
-      stream && stream.getTracks().forEach((t) => t.stop()); ac && ac.close();
-      if (!send) { log('voice_cancelled'); return; }
-      const key = 'v' + Date.now(); if (url) audio[key] = url;
-      log('voice_sent', { seconds: secs, simulated: !url });
-      if (done) { done(secs, key); return; }
-      transcribe(secs, key);
-    };
-    if (mr && mr.state !== 'inactive') { mr.onstop = () => finishUp(URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || 'audio/webm' }))); mr.stop(); } else finishUp(null);
+    stream && stream.getTracks().forEach((t) => t.stop()); ac && ac.close();
+    if (!send) { log('voice_cancelled'); return; }
+    log('voice_sent', { seconds: secs, simulated: !stream }); if (done) done(); else transcribe(secs);
   }
   function finish() { const s = $('#sheet'); s.classList.remove('on'); $('#dim').classList.remove('on'); stop(true); }
   recorder = { finish };
   $('#rs').onclick = finish; $('#rc2').onclick = () => sh.close();
 }
-function sampleAnswer() {
-  const f = F(), v = VOICE[f.cur] || {};
-  if (f.step === 'edge') return v.edge || 'It broke the level I was watching';
-  if (f.step === 'fill') return (v.notes && v.notes[f.fi]) || 'Plan ke hisaab se';
-  if (f.step === 'takeaway') return v.takeaway || 'Stick to the plan.';
-  return '';
-}
-async function transcribe(secs, key) {
-  if (!chat) return; const th = $('#thread', chat);
-  const tmp = h(`<div><div class="tgap"></div><div class="u"><div class="voice"><button aria-label="Play">${ic('play', 12)}</button><small>0:${String(secs).padStart(2, '0')} · Transcribing…</small></div></div></div>`); th.appendChild(tmp); scrollTo_(tmp, 'end');
-  await wait(1200); tmp.remove();
-  answer({ text: sampleAnswer() || 'Aaj ka din theek tha', voice: secs, key });
+// a voice message to Kyro in the chat (sample transcript: this prototype records nothing)
+async function transcribe(secs) {
+  if (!chat) return; const el = chat, th = $('#thread', chat);
+  const tmp = h(`<div><div class="tgap"></div><div class="u">0:${String(secs).padStart(2, '0')} · Transcribing…</div></div>`); th.appendChild(tmp); scrollTo_(tmp, 'end');
+  await wait(1200); tmp.remove(); if (chat === el) freeChat('Nifty ke trades dikhao');
 }
 // B4 Edit story text: the edge, its tags, the reason at each fill, the takeaway
-function editStory(id, focus) {
+function editStory(id) {
   const T = TR[id]; const st = JSON.parse(JSON.stringify(story(id) || ensureStory(id))); st.edge = st.edge && !st.edge.skipped ? st.edge : { text: '', tags: [] };
   let tags = (st.edge.tags || []).slice();
   const draw = () => {
@@ -714,7 +537,6 @@ function editStory(id, focus) {
       <div class="btnrow"><button class="btn" id="cn">Cancel</button><button class="btn pri" id="sv">Save</button></div>`);
     $$('#pl button').forEach((b) => b.onclick = () => { st.edge.text = $('#ed').value; tags.splice(+b.dataset.i, 1); draw(); });
     $('#cn').onclick = () => $('#sheet')._close();
-    if (focus === 'tags' && $('#add')) setTimeout(() => $('#add').focus(), 80);
     $('#sv').onclick = () => {
       const add = $('#add') && $('#add').value.trim(); if (add) tags.push(add.toLowerCase());
       const real = ensureStory(id), text = $('#ed').value.trim();
@@ -722,7 +544,7 @@ function editStory(id, focus) {
       $$('[data-note]').forEach((x) => { const k = +x.dataset.note; real.notes[k] = { ...(real.notes[k] || {}), text: x.value.trim() }; });
       real.takeaway = $('#tk').value.trim(); real.sample = false; save();
       $('#sheet')._close(); toast('Story updated'); log('story_edited', { trade: id });
-      if (chat) renderThread(); const sv = $('.sv-scr'); if (sv && sv._render) sv._render();
+      if (chat) renderThread(); refreshStory();
     };
   };
   draw();
@@ -732,70 +554,13 @@ function alertBox(title, body, okLabel, onOk) {
   $('#acn').onclick = () => d.classList.remove('on'); $('#aok').onclick = () => { d.classList.remove('on'); onOk(); }; $('#acn').focus();
 }
 
-/* ---------- 11. story (S3): the finished story, with the P&L scrub ---------- */
-function openStory(id, source) {
-  const T = TR[id]; log('story_viewed', { trade: id, source });
-  const el = h(`<section class="sv-scr" aria-label="Story">${navH('Story', `<button class="ib" id="more" aria-label="Story actions">${ic('dots', 22)}</button>`)}<div class="body sv" id="svb"></div><div class="svbar" id="svbar"></div></section>`);
-  const series = pnlSeries(T); let cursor = T.exit, frame = null;
-  const peak = series.reduce((a, b) => b.total > a.total ? b : a), low = series.reduce((a, b) => b.total < a.total ? b : a);
-  const b0 = $('#svb', el);
-  b0.innerHTML = `<div id="svh"></div><div class="svchart" id="svc"></div>
-    <div class="pnl" id="pnl"><div class="pr"><span class="pv" id="pv"></span><span class="pt" id="pt"></span></div><div class="ps" id="ps"></div><canvas id="pcv" aria-label="Your P&amp;L through the trade. Drag to see it at any minute." role="slider" tabindex="0"></canvas><div class="pk"><span>Peak <b class="pos">${inr(peak.total)}</b> at ${tm(peak.m)}</span><span>Low <b class="${low.total < 0 ? 'neg' : ''}">${inr(low.total)}</b> at ${tm(low.m)}</span></div><p class="hint">Drag the line, or hold the chart, to see your P&amp;L at any minute.</p></div>
-    <h2 class="svh">Your story</h2><ol class="tl" id="svt"></ol>`;
-  const st0 = story(id) || {}, e0 = st0.edge && !st0.edge.skipped ? st0.edge : null;
-  frame = h(chartFrame(T, { mode: 'story', end: 374, strokes: (e0 && e0.strokes) || [], fit: fitFor(T, (e0 && e0.strokes) || [], ['n', 'o']) }));
-  $('#svc', b0).appendChild(frame);
-  CHART_ON[frame.dataset.cid] = (m) => { if (m.type === 'cross') { if (m.t != null && m.t >= T.entry && m.t <= T.exit) setCursor(m.t, false); } else if (m.type === 'ready') chartCall(frame, { type: 'cursor', t: cursor }); };
-  const render = () => {
-    const st = story(id) || {};
-    const edge = st.edge && !st.edge.skipped ? st.edge : null;
-    $('#svh', el).innerHTML = `<div class="svhead"><h1>${esc(titleOf(id))}</h1><div class="meta">${T.optName} · ${dayLabel(T.day)} · ${tm(T.entry)} to ${tm(T.exit)}</div>
-        <div class="chips2">${st.shared && !st.shared.stopped ? `<span class="badge2 sh">${ic('link', 12, 2)}Shared</span>` : ''}${st.saved ? `<span class="badge2">${ic('check', 12, 2.2)}In Library</span>` : ''}<span class="badge2 ${T.won ? 'w' : 'l'}">${T.won ? 'Won' : 'Lost'} · ${inr(T.pnl)}</span></div></div>`;
-    $('#svt', el).innerHTML = `<li class="tle" data-m="${T.entry}"><span class="tt">${tm(T.entry, T.sec)}</span><div><b>Entry · your edge</b>${edge ? `<p>${esc(edge.text || 'Drawn on the chart')}</p>${edge.tags && edge.tags.length ? `<div class="tg2">${edge.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}` : '<p class="mut">No edge given</p>'}<span class="fl">B ${T.fills[0].p.toFixed(2)}</span></div></li>
-        ${T.fills.slice(1).map((fl, j) => { const n = (st.notes || {})[j + 1]; return `<li data-m="${fl.t}"><span class="tt">${tm(fl.t)}</span><div><b>${fl.lbl}</b>${n && n.text ? `<p>${esc(n.text)}</p>` : '<p class="mut">No reason added</p>'}<span class="fl">${fl.side === 'B' ? 'B' : 'S'} ${fl.p.toFixed(2)}</span></div></li>`; }).join('')}
-        ${st.takeaway ? `<li class="tlk"><span class="tt"></span><div><b>What you want to remember</b><p>${esc(st.takeaway)}</p></div></li>` : ''}`;
-    $$('.tl li[data-m]', el).forEach((li) => li.onclick = () => setCursor(+li.dataset.m, true));
-    drawStrip(); setCursor(cursor, false);
-    const bar = $('#svbar', el), ro = marketOpen();
-    bar.innerHTML = ro ? '<div class="rob">Saving, sharing and editing open after 3:30 pm</div>' : `<button class="btn" id="svsave" aria-pressed="${!!st.saved}">${st.saved ? ic('check', 15, 2.2) + 'Saved' : 'Save to Library'}</button><button class="btn pri" id="svshare">${ic('share', 15, 2)}Share</button>`;
-    if (!ro) { $('#svsave', bar).onclick = () => { toggleSave(id); render(); }; $('#svshare', bar).onclick = () => openShare(id, 'story'); }
-  };
-  const setCursor = (m, toChart) => {
-    cursor = clamp(m, T.entry, T.exit); const r = series[cursor - T.entry]; if (!r) return;
-    const pv = $('#pv', el), pt = $('#pt', el), ps = $('#ps', el); if (!pv) return;
-    pv.innerHTML = `<b class="${r.total >= 0 ? 'pos' : 'neg'}">${inr(r.total)}</b>`; pt.textContent = `at ${tm(r.m)}`;
-    ps.innerHTML = `Open <b>${inr(r.open)}</b> · Booked <b>${inr(r.booked)}</b> · <span class="nw">${r.held} lot${r.held === 1 ? '' : 's'} held</span> · <span class="nw">charges ${inr(-r.charges, false)}</span>`;
-    drawStrip(); chartCall(frame, { type: 'cursor', t: cursor });
-    $$('.tl li[data-m]', el).forEach((li) => li.classList.toggle('on', +li.dataset.m === cursor));
-  };
-  const drawStrip = () => {
-    const cv = $('#pcv', el); if (!cv) return; const w = cv.clientWidth || 360, hh = 64, dpr = Math.min(3, devicePixelRatio || 1);
-    cv.width = w * dpr; cv.height = hh * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, hh);
-    const lo = Math.min(0, ...series.map((r) => r.total)), hi = Math.max(0, ...series.map((r) => r.total)), pad = 6;
-    const X = (i) => pad + i / Math.max(1, series.length - 1) * (w - pad * 2), Y = (v) => pad + (hi - v) / (hi - lo || 1) * (hh - pad * 2);
-    x.strokeStyle = '#3a3a3a'; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(0, Y(0)); x.lineTo(w, Y(0)); x.stroke(); x.setLineDash([]);
-    const grad = (pos) => { x.save(); x.beginPath(); x.rect(0, pos ? 0 : Y(0), w, pos ? Y(0) : hh); x.clip(); x.beginPath(); x.moveTo(X(0), Y(0)); series.forEach((r, i) => x.lineTo(X(i), Y(r.total))); x.lineTo(X(series.length - 1), Y(0)); x.closePath(); x.fillStyle = pos ? 'rgba(87,223,161,.16)' : 'rgba(238,110,104,.18)'; x.fill(); x.beginPath(); series.forEach((r, i) => i ? x.lineTo(X(i), Y(r.total)) : x.moveTo(X(i), Y(r.total))); x.strokeStyle = pos ? '#57dfa1' : '#ee6e68'; x.lineWidth = 1.6; x.stroke(); x.restore(); };
-    grad(true); grad(false);
-    T.fills.forEach((fl) => { const i = fl.t - T.entry; x.fillStyle = fl.side === 'B' ? '#fff' : '#171717'; x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); x.arc(X(i), hh - 4, 2.6, 0, 7); x.fill(); x.stroke(); });
-    const pi = peak.m - T.entry, li = low.m - T.entry;
-    x.fillStyle = '#57dfa1'; x.beginPath(); x.moveTo(X(pi), Y(peak.total) - 3); x.lineTo(X(pi) - 4, Y(peak.total) - 9); x.lineTo(X(pi) + 4, Y(peak.total) - 9); x.fill();
-    if (low.total < 0) { x.fillStyle = '#ee6e68'; x.beginPath(); x.moveTo(X(li), Y(low.total) + 3); x.lineTo(X(li) - 4, Y(low.total) + 9); x.lineTo(X(li) + 4, Y(low.total) + 9); x.fill(); }
-    const ci = cursor - T.entry; x.strokeStyle = '#fff'; x.lineWidth = 1; x.beginPath(); x.moveTo(X(ci), 0); x.lineTo(X(ci), hh); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(X(ci), Y(series[ci].total), 3.5, 0, 7); x.fill();
-  };
-  show(el, 'push'); render(); el._render = render;
-  const cvDrag = (e) => { const cv = $('#pcv', el), r = cv.getBoundingClientRect(); const k = clamp((e.clientX - r.left - 6) / (r.width - 12), 0, 1); setCursor(T.entry + Math.round(k * (series.length - 1)), true); log('pnl_scrubbed', { trade: id }); };
-  el.addEventListener('pointerdown', (e) => { if (e.target.id !== 'pcv') return; e.preventDefault(); e.target.setPointerCapture(e.pointerId); cvDrag(e); const mv = (ev) => cvDrag(ev), up = () => { e.target.removeEventListener('pointermove', mv); e.target.removeEventListener('pointerup', up); }; e.target.addEventListener('pointermove', mv); e.target.addEventListener('pointerup', up); });
-  el.addEventListener('keydown', (e) => { if (e.target.id !== 'pcv') return; if (e.key === 'ArrowLeft') setCursor(cursor - 1, true); if (e.key === 'ArrowRight') setCursor(cursor + 1, true); });
-  $('#more', el).onclick = () => storyActions(id);
-  el._onclose = () => { if (frame) delete CHART_ON[frame.dataset.cid]; };
-}
 // B5 Story actions
 function storyActions(id) {
   const st = story(id) || {}, ro = marketOpen(), shared = st.shared && !st.shared.stopped;
-  const items = [];
+  const items = [['Read the whole story', () => { const t = stack[stack.length - 1].el; if (t._words) t._words(); }]];
   if (!ro) items.push(['Edit text', () => editStory(id)]);
   if (shared) { items.push(['Copy link', () => copyLink(id)]); items.push(['Stop sharing', () => stopSharing(id)]); }
-  if (st.saved && !ro) items.push(['Remove from Library', () => { toggleSave(id); const sv = $('.sv-scr'); sv && sv._render && sv._render(); }]);
+  if (st.saved && !ro) items.push(['Remove from Library', () => { toggleSave(id); refreshStory(); }]);
   items.push(['Delete story', () => deleteStory(id), 'dan']);
   sheet(`<h3>${esc(titleOf(id))}</h3><div class="list">${items.map(([t, , c], i) => `<button data-i="${i}" class="${c || ''}">${t}</button>`).join('')}</div>${ro ? '<p style="margin:10px 0 0;font-size:13px">It\'s market hours: editing and saving open after 3:30 pm. Stopping a share and deleting always work.</p>' : ''}`);
   $$('.list button', $('#sheet')).forEach((b) => b.onclick = () => { $('#sheet')._close(); setTimeout(items[+b.dataset.i][1], 200); });
@@ -803,14 +568,14 @@ function storyActions(id) {
 function stopSharing(id) {
   alertBox('Stop sharing this story?', 'People with the link will see “This story is no longer shared”. Your story stays here.', 'Stop sharing', () => {
     const st = ensureStory(id); st.shared = { ...(st.shared || {}), stopped: true }; save(); toast('Sharing stopped'); log('sharing_stopped', { trade: id });
-    const sv = $('.sv-scr'); sv && sv._render && sv._render();
+    refreshStory();
   });
 }
 function deleteStory(id) {
   alertBox('Delete this story?', `Your edge, reasons, drawing and takeaway are deleted${story(id) && story(id).shared && !story(id).shared.stopped ? ', and the link stops working' : ''}. Your trade isn't affected.`, 'Delete', () => {
-    S.stories[id] = { edge: null, notes: {}, takeaway: '', saved: false, done: false, shared: null, deleted: true }; delete S.snaps[id]; save();
+    S.stories[id] = { edge: null, notes: {}, takeaway: '', saved: false, done: false, shared: null, deleted: true }; delete S.snaps[id]; S.msgs = S.msgs.filter((m) => m.id !== id); if (F().cur === id) Object.assign(F(), { cur: null, step: 'none' }); save();
     toast('Story deleted'); log('story_deleted', { trade: id });
-    back(); if (chat) renderThread(); const lib = $('.lib-scr'); lib && lib._render && lib._render();
+    back(); const lib = $('.lib-scr'); lib && lib._render && lib._render();
   });
 }
 
@@ -870,7 +635,7 @@ function openShare(id, source) {
     fakeShareSheet(id, png, L);
   };
 }
-function markShared(id) { const st = ensureStory(id); st.shared = { code: codeOf(id), stopped: false }; save(); refreshStoryViews(id); const sv = $('.sv-scr'); sv && sv._render && sv._render(); }
+function markShared(id) { const st = ensureStory(id); st.shared = { code: codeOf(id), stopped: false }; save(); refreshStoryViews(id); refreshStory(); }
 // the OS share sheet, for browsers that can't share files: the image is attached and the link goes in the post text
 function fakeShareSheet(id, png, L) {
   sheet(`<h3>Share to</h3><div class="sharepv"><img src="${png.toDataURL('image/png')}" alt="Card"><div><b>Image + link</b><small>${esc(L.short)}</small></div></div>
@@ -959,12 +724,12 @@ function openOrder(id) {
   const T = TR[id];
   const el = h(`<section aria-label="Closed trade">${navH('Trade details')}<div class="body ord"></div></section>`);
   const render = () => {
-    const ok = !marketOpen(), has = told(id);
+    const ok = !marketOpen(), has = told(id), begun = !has && (story(id) || {}).edge;
     $('.ord', el).innerHTML = `<div class="oh"><b>${T.optLong}</b><small>Intraday · Option Scalper · ${dayLabel(T.day)}</small><span class="${T.won ? 'pos' : 'neg'}">${inr(T.pnl)}<small> after charges</small></span></div>
       <div class="ofills">${T.fills.map((f) => `<div><span>${tm(f.t)}</span><span>${f.side === 'B' ? 'Buy' : 'Sell'} ${f.lots} lot${f.lots > 1 ? 's' : ''}</span><span>₹${f.p.toFixed(2)}</span></div>`).join('')}</div>
-      <div class="ostory">${has ? `<button class="btn pri" id="ov">${ic('book', 15, 2)}View story</button>` : `<button class="btn pri" id="ot" ${ok ? '' : 'disabled'}>${ic('pencil', 15, 2)}Tell this trade's story</button>${ok ? '<small>Kyro shows your charts as they were at the entry and asks what your edge was.</small>' : '<small>Available after 3:30 pm</small>'}`}</div>`;
+      <div class="ostory">${has ? `<button class="btn pri" id="ov">${ic('book', 15, 2)}View story</button>` : `<button class="btn pri" id="ot" ${ok ? '' : 'disabled'}>${ic('pencil', 15, 2)}${begun ? 'Continue this story' : "Tell this trade's story"}</button>${ok ? '<small>Kyro shows your charts as they were at the entry and asks what your edge was.</small>' : '<small>Available after 3:30 pm</small>'}`}</div>`;
     const ov = $('#ov', el); if (ov) ov.onclick = () => openStory(id, 'orders');
-    const ot = $('#ot', el); if (ot) ot.onclick = () => openStories('orders', { tradeId: id });
+    const ot = $('#ot', el); if (ot) ot.onclick = () => tell(id, 'orders');
   };
   el._onback = render; show(el, 'push'); render();
 }
@@ -1010,7 +775,7 @@ function rail() {
   const d = $('#dev');
   d.innerHTML = `<h2>Sahi Trade Stories · prototype</h2><p>After the close, Kyro turns each closed trade into a story: your edge at the entry and your reason at each add and exit, replayed on your exact charts. Save the good and bad ones to your Library; share any as an image with a link. Real Kite prices; trades and answers are sample data.</p>
     <h3>Phone clock</h3><div class="seg" id="clk">${Object.entries(CLOCKS).map(([k, c]) => `<button class="opt" data-k="${k}" aria-pressed="${S.clock === k}">${c.label}<small>${c.sub}</small></button>`).join('')}</div>
-    <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Stories ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer for me<small>Types this trade's sample answer</small></button><button class="opt" id="dtell">Tell trade 1 for me<small>Runs the whole first story</small></button><button class="opt" id="dorder">Open a closed trade in Orders<small>OR-S1 · Tell this trade's story</small></button><button class="opt" id="dweb">Open a shared story page<small>S6 · opens in a new tab</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears stories and answers on this device</small></button></div>
+    <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Stories ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer for me<small>Types this trade's sample answer</small></button><button class="opt" id="dtell">Tell a trade for me<small>Runs the next untold story from start to finish</small></button><button class="opt" id="dorder">Open a closed trade in Orders<small>OR-S1 · Tell this trade's story</small></button><button class="opt" id="dweb">Open a shared story page<small>S6 · opens in a new tab</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears stories and answers on this device</small></button></div>
     <h3>Events</h3><div class="log" id="evlog" aria-label="Analytics events"></div>
     <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.0). Charts are the payoff prototype itself.</p>`;
   const setClock = () => { $('#sbclock').textContent = C().hm; };
@@ -1022,17 +787,17 @@ function rail() {
     p.onclick = () => { p.classList.remove('on'); home(); setTimeout(() => openStories('push'), 200); };
     setTimeout(() => p.classList.remove('on'), 6000);
   };
-  $('#dauto').onclick = () => { if (!chat || !['edge', 'fill', 'takeaway'].includes(F().step) || chat.classList.contains('gen')) { toast('Open a story and reach a question first'); return; } answer({ text: sampleAnswer() }); };
+  const topPB = () => { const t = stack[stack.length - 1].el; return t.classList.contains('pb') ? t : null; };
+  $('#dauto').onclick = () => { const t = topPB(); if (!t || !t._auto()) toast('Open a trade and reach a question first'); };
   $('#dtell').onclick = async () => {
     if (marketOpen()) { toast('Set the clock to after the close first'); return; }
-    home(); await wait(150); openStories('demo'); await wait(400);
-    let guard = 0; while (guard++ < 200 && chat && !$('[data-script="NIFTY"]', chat) && !['edge', 'fill', 'takeaway'].includes(F().step)) await wait(200);
-    if (!['edge', 'fill', 'takeaway', 'replay'].includes(F().step)) { const b = $('[data-script="NIFTY"]', chat); if (b) b.click(); }
-    guard = 0; while (guard++ < 300 && chat && F().step !== 'ready' && F().step !== 'scriptdone') { if (['edge', 'fill', 'takeaway'].includes(F().step) && !chat.classList.contains('gen')) { await answer({ text: sampleAnswer() }); } else await wait(250); }
+    const id = nextTold(''); if (!id) { toast("Today's trades are all told. Reset to start again"); return; }
+    home(); await wait(150); openStories('demo'); await wait(500); tell(id, 'kyro'); const t = topPB(); await wait(900);
+    while (t && t.isConnected && !t._done()) { t._auto(); await wait(500); }
   };
   $('#dorder').onclick = () => { home(); setTimeout(() => openOrder('n1'), 100); };
   $('#dweb').onclick = () => { const id = TODAY_IDS.find((x) => story(x) && story(x).shared && !story(x).shared.stopped) || 'l1'; const st = story(id) || ensureStory(id); window.open(linkFor(id, st).url, '_blank'); };
-  $('#dsim').onclick = (e) => { S.simMic = !S.simMic; if (S.simMic) S.micDenied = false; save(); e.currentTarget.setAttribute('aria-pressed', S.simMic); updatePrompt(); };
+  $('#dsim').onclick = (e) => { S.simMic = !S.simMic; if (S.simMic) S.micDenied = false; save(); e.currentTarget.setAttribute('aria-pressed', S.simMic); micHint(); };
   $('#dreset').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = fresh(); save(); location.reload(); };
   const tab = $('#devtab'); tab.onclick = () => { const o = d.classList.toggle('open'); tab.setAttribute('aria-expanded', o); };
 }
