@@ -1,14 +1,12 @@
 # Sahi Trade Stories (Mobile) PRD
 *Full PRD: Trade Stories. After the close, a trader turns a closed options trade into a story: their edge at the entry and their reason at each add and exit, replayed on the exact charts they traded. They save the good and bad ones to a Library of references, and can share any of them as an image with a link to the interactive chart. Use this to design the screens in Figma, to build the prototype, and to pitch the concept to Sahi.*
 
-**Product type:** Mobile app, AI feature, Chatbot, Website · **Depth:** Full PRD · **Version:** v1.1 · **Date:** 24 Dec 2026 · **Status:** Draft, stage 1 of 2 (sections 1 to 6)
+**Product type:** Mobile app, AI feature, Chatbot, Website · **Depth:** Full PRD · **Version:** v1.2 · **Date:** 24 Dec 2026 · **Status:** Draft for review
 
 **Owner:** Suhas · **Reviewers / sign-off:** Open item: Sahi product, design and engineering leads
 > Scope note: Trade Stories (T-09) is a separate concept from Replay (T-08, `docs/sahi-replay-mobile-prd.md`). It keeps two ideas from Replay: the trade comes back on the exact charts the trader saw at the entry, and the rest of the trade stays hidden until the trader says why they entered. It drops Replay's judgement: Kyro gives no verdicts, asks no SL question and writes no daily summary. The trader tells the story; Kyro asks, listens, transcribes and draws the fills.
 >
-> Stage note: this draft holds sections 1 to 6 for review. Shared components, build sheets, supporting surfaces, business rules, roles, release plan, open items and references follow once the surface list is agreed.
->
-> v1.1: a story is now told and opened on one screen, S2 Playback (decision in 1.4). C2 Edge question, C3 Fill pause, C4 Takeaway question and S3 Story are retired and their IDs are not reused; C8, B7 and B8 are new.
+> Changes: v1.2 added sections 7 to 14, and corrected what happens to a half-told trade at 9:00 am (kept as a draft that continues after 3:30 pm, as agreed on 21 Dec). v1.1 moved telling and viewing to one screen, S2 Playback (decision in 1.4) · C2, C3, C4 and S3 removed · C8, B7 and B8 added.
 >
 > IDs: S for screens and pages, C for Kyro conversation turns, B for bottom sheets, M for modals, N for notifications. Existing surfaces keep a prefix: KY-S1 Kyro chat (owned by Kyro), OS-S1 Option Scalper split chart (owned by the Option Scalper), OR-S1 Closed trade detail (owned by Orders).
 
@@ -57,7 +55,7 @@
 | The replayed chart doesn't match what the trader saw | The story feels wrong and trust collapses | Chart state saved at every change on the Option Scalper (dependency below); the card says "Your charts at {hh:mm:ss am}" |
 | Hindsight: the trader knows how the trade ended | The edge gets rewritten to fit the result | Everything after the entry stays hidden until the edge is given or skipped (Section 10) |
 | Posts with links get less reach on X (R5) | Fewer link visits | The image is attached to the post and prints a short link, so the link still works from the image or a reply |
-| Telling takes too long after a busy day | Stories started and not finished | Fill reasons and the takeaway are optional, with one tap to play on; the edge can be skipped; Kyro keeps the trader's place until 9:00 am the next trading day |
+| Telling takes too long after a busy day | Stories started and not finished | Fill reasons and the takeaway are optional, with one tap to play on; the edge can be skipped; Kyro keeps the trader's place, and at 9:00 am it becomes a draft that continues after 3:30 pm |
 | Text the trader writes (edge, reasons, takeaway, display name) is public on a Sahi-hosted page | Abusive or misleading text under Sahi's name | Open item: report link and moderation on S6. The trader can stop sharing at any time |
 | A link spreads further than the trader meant | Privacy | No account details on S6; no name unless the trader adds one; Stop sharing turns the link off; Assumption: links can't be guessed |
 | Voice transcription mishears Hinglish or trading terms | Wrong edge text or tags | The transcript goes in the answer field, where the trader can change it before playing on, or later (B4) |
@@ -158,7 +156,7 @@ Trade Stories uses Kyro's navigation and the Orders area. It adds no tab.
 - If the trader taps ⋮ › Skip this trade (B7), system moves to the next trade and leaves this one untold.
 - When the trader closes S2, Kyro posts C5 Story ready for each story finished since they left the chat. If a trade is half told, Kyro posts C8 Trade paused with Continue, Skip this trade and Back to scripts.
 - After the script's last trade, system posts C6 Script done with the scripts still untold.
-- System keeps a half-told trade until 9:00 am the next trading day.
+- If the trade is still half told at 9:00 am the next trading day, system keeps it as a draft. The trader can continue it after 3:30 pm, from C8 Trade paused or OR-S1.
 - If it's between 9:00 am and 3:30 pm on a trading day, system posts C7 Nothing to tell with "Trade stories open after 3:30 pm" and Open Library.
 
 ### Flow 3: Tell one trade's story from order history
@@ -208,7 +206,7 @@ Trade Stories uses Kyro's navigation and the Orders area. It adds no tab.
 **Actor:** Trader · **Starts:** any question on S2 · **Ends:** the same question with the transcript in its field
 - Trader taps the mic for the first time; system opens B3 Microphone Permission.
 - Trader taps Allow; External: OS permission prompt.
-- If granted, system opens B2 Voice Recorder. If denied, system closes B3 and the trader types or draws instead; the next tap on the mic explains how to turn it on
+- If granted, system opens B2 Voice Recorder. If denied, system closes B3 and the trader types or draws instead; the next tap on the mic explains how to turn it on.
 
 ## 5. Surface List
 | ID | Name | Type | Platform | Purpose | Release |
@@ -218,11 +216,15 @@ Trade Stories uses Kyro's navigation and the Orders area. It adds no tab.
 | OR-S1 | Closed trade detail | Screen (existing, new action) | iOS and Android | Tell or view one trade's story. Assumption: Sahi's closed-trade or order detail screen; exact screen an Open item | MVP |
 | S1 | Stories chat | Screen (Kyro conversation) | iOS and Android | Pick a script, see finished stories, carry on with a paused trade | MVP |
 | C1 | Script picker | Bot turn with cards | iOS and Android | Pick a script from the last session | MVP |
+| C2 | Edge question | Bot turn | iOS and Android | Now a state of S2 | Removed in v1.1 |
+| C3 | Fill pause | Bot turn | iOS and Android | Now a state of S2 | Removed in v1.1 |
+| C4 | Takeaway question | Bot turn | iOS and Android | Now a state of S2 | Removed in v1.1 |
 | C5 | Story ready | Bot turn with story card | iOS and Android | Open, save or share the story; go to the next trade | MVP |
 | C6 | Script done | Bot turn with cards | iOS and Android | Offer the scripts still untold | MVP |
 | C7 | Nothing to tell | Bot turn | iOS and Android | Explain market hours or no closed trades; offer the Library | MVP |
 | C8 | Trade paused | Bot turn | iOS and Android | Offer to carry on with a trade left half told | MVP |
 | S2 | Playback | Screen (modal presentation; pushed when opened from the Library, a story card or OR-S1) | iOS and Android | Tell a trade's story, then open it later: charts, timeline, P&L scrub, save, share. States: edge question, drawing, playing, fill question, takeaway question, finished, read-only in market hours | MVP |
+| S3 | Story | Screen | iOS and Android | Now the finished state of S2 | Removed in v1.1 |
 | S4 | Share Preview | Screen (modal presentation) | iOS and Android | Preview the card, choose what shows, share | MVP |
 | S5 | Library | Screen (pushed) | iOS and Android | Saved stories as a grid of references | MVP |
 | S6 | Shared story page | Page template | Web, responsive (Sahicharts) | Let anyone explore a shared story. Example URLs (Assumption): sahi.com/s/7kq2xw, sahi.com/s/p4m9td | MVP |
@@ -309,6 +311,7 @@ Trade Stories uses Kyro's navigation and the Orders area. It adds no tab.
 | External: post on X | Link tap, or the short link on the image | S6 | |
 | S6 | Explore on Sahicharts | External: Sahicharts with that instrument | |
 | S6 | Get Sahi | External: Sahi sign-up or app store | |
+| System | 9:00 am on a trading day with S2 open on a half-told trade | S1, C7; or OR-S1 | Trade kept as a draft |
 | System | No connection | N3 on S1, S2 or S5 | |
 
 ```mermaid
@@ -333,3 +336,990 @@ flowchart LR
     B5 --> M2[M2 Delete Story]
     B5 --> B4[B4 Edit Story Text]
 ```
+
+## 7. Shared Components
+| Component | Used on | Contents | Behaviour and variants |
+|---|---|---|---|
+| Kyro header | KY-S1, S1 | Kyro logo and name (left); ⋮ overflow, hand (existing), new chat (existing), close (right) | Existing Kyro header, unchanged. The ⋮ overflow gains one item: Library |
+| Kyro composer | KY-S1, S1 | + (attach, existing), text field, mic (right). Below: "AI generated information should be double-checked. T&Cs Apply." (existing) | Placeholder "Ask Kyro" on KY-S1, "Reply to Kyro" on S1. Send replaces the mic once text is entered. Tap or hold the mic opens B2 |
+| Kyro turn | C1, C5 to C8 | Text, optional cards | Working state first: a pink dot or ring with a status line, a divider and three shimmer bars; then the turn appears. Uses the trader's language |
+| Quick replies | S1 | 1 to 3 pill buttons above the composer. The likeliest next step comes first and is Primary (white) when there is one | Replaced by each new Kyro turn; removed once one is tapped |
+| Script card | C1, C6 | Script name, "{n} trades · {w} won", plus "· {k} told" once a story is told; the day's net P&L, green or red; chevron | Tap opens the script. Private: never on a shared surface |
+| Story charts | S2, S4 (Nifty only), S6 (underlying only) | The Option Scalper's two chart cards, underlying on top and option below, rendered by the same chart component with the trader's timeframe, indicators, settings and drawings. Header of each card: instrument, last price, change, link timeframes, timeframe menu | Drag to scroll, pinch to zoom, hold for the crosshair, drag the handle between the cards to resize them, tap the timeframe to change it. Changes here never touch the live Option Scalper. No Payoff button: the trade is closed |
+| Fill label | S2, S4, S6 | On the underlying chart: "Entry", "Added {n}%", "Booked {n}%", "Exit". White for buys, below the candle; outlined for sells, above it. On the option chart (S2 only): a B or S badge at the fill's price, and the SL as a dashed red line with each move | Labels never cover each other or the chart's own high, low and indicator labels. They move to the other side, then sideways, and if there is still no room an older one shrinks to a B or S badge. The newest fill always keeps its label |
+| Timeline | S2 | Play or pause (left), a line from entry to exit with one dot per fill (filled for buys, outlined for sells), a round handle, the time at the handle (right) | See S2. Never on a shared surface |
+| Answer field | S2 | Text field with a mic inside (right). Its label is the question above it | Two lines at rest, with "…" if there's more; grows to four lines while in use. Limits: edge 600 characters, reasons and takeaway 300 (Assumption). Voice adds to what is already there |
+| Toast | S1, S2, S4, S5 | One line of text | N2. Sits above the timeline on S2, so it never covers the question |
+
+## 8. Build Sheets
+
+**8.1 Existing surfaces that change**
+
+### KY-S1 Kyro chat: empty state
+**Type:** Screen (existing, new starters) · **Platform:** iOS and Android, portrait · **Opened from:** Kyro entry points (existing) · **Roles:** Trader
+**Purpose:** Let the trader start telling the day's trades, or open their Library, from the place they already talk to Kyro.
+**Layout (top to bottom):** Kyro header · dotted background (existing) · starter list, bottom-aligned: **Summarise my trades** (new, first), **My Library** (new, second), Review my scalping trades, Manage my discipline Signals, Quiz me on scalping discipline, More Suggestions · Kyro composer · AI disclaimer line.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Summarise my trades | Starter · first in the list | Open S1 with C1, or with C8 if a trade is half told | 1 or more closed Option Scalper trades in the last session; 3:30 pm to 9:00 am the next trading day, weekends and holidays |
+| My Library | Starter · second in the list | Open S5 | 1 or more saved stories; any time |
+| ⋮ › Library | Header overflow item | Open S5 | Always |
+| Type "summarise my trades" or similar | Composer | Open S1 with C1, C7 or C8 | Always |
+| Other starters | Starter | Existing behaviour | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Summarise starter icon | Image | A small chart, 24×24 pt, drawn from the trader's own first trade of the session | Show that this is about their charts |
+| Summarise starter label | Text | "Summarise my trades". Subtitle: "{n} scripts · {m} trades on {Day, d Mon}", plus "· {k} told" once a story is told | Say what there is to tell |
+| Summarise starter badge | Status dot | Pink dot until S1 is opened for that session | Signal something new |
+| My Library starter | Starter | "My Library". Subtitle: "{n} saved stories" | Way back to the references |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Starter | Hidden: market hours | 9:00 am to 3:30 pm on a trading day | Summarise my trades not shown; My Library stays |
+| Starter | Hidden: no trades | No closed Option Scalper trades in the last session | Summarise my trades not shown |
+| Starter | Preparing | 3:30 pm until the session's trades are ready (up to 3:45 pm) | Subtitle "Getting your charts ready", not tappable (Assumption) |
+| Starter | Ready | Trades ready | As in Components |
+| Starter | Library empty | No saved stories | My Library not shown; ⋮ › Library still opens S5 |
+| Screen | Offline | No connection | N3 |
+
+#### Workflow
+- Trader opens Kyro after the close and sees Summarise my trades first in the list.
+- Trader taps it and lands on S1.
+
+#### Notes
+- **Analytics:** stories_opened (source = starter, typed, push), library_opened (source, market_hours).
+- **Ownership / dependencies:** the screen belongs to Kyro; Trade Stories adds two starters and one overflow item.
+
+### OS-S1 Option Scalper split chart
+**Type:** Screen (existing) · **Platform:** iOS and Android · **Opened from:** existing · **Roles:** Trader
+**Purpose:** No visible change. The Option Scalper saves what a story needs: the state of both charts, and every fill.
+**Layout (top to bottom):** unchanged: underlying chart, option chart, order controls.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Any chart change (timeframe, indicator, drawing, scroll, zoom, option) | Existing interactions | Existing result; the system also saves that chart's new state with a timestamp | Always |
+| Place an order, move or cancel an SL, exit | Existing | Existing result; the system also keeps each fill and each SL change with its time, price and quantity | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| None new | N/A | Nothing new is shown | Trade Stories is invisible during market hours |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Screen | All states | Existing | Unchanged. N/A: saving is silent. A failed save is retried in the background and never blocks an order |
+
+#### Workflow
+- Trader trades as usual; the system saves quietly.
+
+#### Notes
+- **Ownership / dependencies:** Sahi engineering; the same dependency as Replay. Saving must never slow order placement.
+
+### OR-S1 Closed trade detail
+**Type:** Screen (existing, new action) · **Platform:** iOS and Android · **Opened from:** order history (existing) · **Roles:** Trader
+**Purpose:** Tell or open the story of the one trade the trader is looking at.
+**Layout (top to bottom):** Nav bar with Back and "Trade details" · existing trade summary (option, product, day, P&L after charges) · existing list of fills · story action (new).
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Tell this trade's story | Primary · below the fills | Open S2 at the edge question | No story yet; eligible trade of the last 30 days. Enabled 3:30 pm to 9:00 am, weekends and holidays |
+| Continue this story | Primary · replaces Tell this trade's story | Open S2 where the trader left off | The edge was given or skipped and the story isn't finished; same hours |
+| View story | Primary · replaces Tell this trade's story | Open S2, finished | Story told; any time |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Helper text | Inline helper | "Kyro shows your charts as they were at the entry and asks what your edge was." During market hours: "Available after 3:30 pm" | Say what will happen, or why it can't yet |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Action | Not told, enabled | Closed hours | Tell this trade's story |
+| Action | Not told, disabled | Market hours | Button disabled, "Available after 3:30 pm" |
+| Action | Half told | A draft exists | Continue this story |
+| Action | Told | Story finished | View story |
+| Action | Not eligible | Carry-forward position, equity, futures, not from the Option Scalper, or older than 30 days | No story action |
+| Action | Open position | Trade not closed yet | No story action |
+
+#### Workflow
+- Trader opens a closed trade and taps the story action.
+- Trader tells the story on S2 and comes back here with Done.
+
+#### Notes
+- **Ownership / dependencies:** Orders owns this screen. Open item: Sahi's real closed-trade screen; the prototype uses a stand-in.
+- **Analytics:** edge_question_shown, story_viewed (source = orders).
+
+**8.2 Kyro**
+
+### S1 Stories chat
+**Type:** Screen (Kyro conversation) · **Platform:** iOS and Android, portrait · **Opened from:** KY-S1, N1 · **Roles:** Trader
+**Purpose:** Pick a script, collect the stories told from it, and carry on where the trader left off. The telling itself happens on S2.
+**Layout (top to bottom):**
+1. Kyro header (shared)
+2. Context strip: "Trade stories" (left), the session's date, for example "Tue, 13 Oct" (right)
+3. Chat thread: turns C1 and C5 to C8 and the trader's messages, newest at the bottom
+4. Scroll to the latest button, above the quick replies, when the trader has scrolled up
+5. Quick replies (shared)
+6. Kyro composer (shared), with the AI disclaimer line
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Script card | Card tap · C1, C6 | Post the script's name as the trader's message, show the working state "Loading your charts...", then open S2 on the script's paused, next untold, or skipped trade, in that order | Closed hours |
+| Quick reply | Quick replies | See C1, C5 to C8 | With the turn that offers it |
+| Type a message | Composer | A script's name opens that script. Anything else gets one of the replies under AI behaviour | Closed hours |
+| Mic | Composer · tap or hold | Open B2; the transcript is sent as a message | Closed hours, online |
+| Scroll to the latest | Floating button | Scroll to the newest turn | Scrolled up more than about one turn |
+| Close | Header button | Return to KY-S1 | Always |
+| Android back, iOS swipe back | System gesture | Return to KY-S1 | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Trader message | Chat bubble | Typed text or a voice transcript, right-aligned | Existing Kyro bubble |
+| Transcribing bubble | Chat bubble | "0:{ss} · Transcribing…" until the transcript replaces it | Show the voice message was received |
+
+#### AI behaviour
+- Kyro replies to a script's name, to a request to see trades, and to questions about advice. It never judges a trade and never suggests one.
+- Asked what to do, or whether to trade: "I can help you tell what happened in your trades, but I can't suggest what to do next."
+- Anything else it doesn't handle here: "Pick a script above to tell its trades, or open your Library." Quick reply: Open Library. The same reply repeats; there is no hand-off to a person.
+- Bad output, never allowed: "Good entry, but you exited too early." It is a verdict (FR-24).
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Thread | Working | Kyro is preparing a turn | Status line, divider, shimmer bars; header icons dimmed; the mic becomes Stop |
+| Thread | First open of a session | No messages yet | C1 |
+| Thread | Return with a trade half told | S2 closed before Finish | C8 as the last turn, never more than one |
+| Thread | Return with a finished story | S2 closed after Finish | C5 for each story finished since the trader left the chat |
+| Thread | All told or skipped | No untold trade left in the script | C6 |
+| Screen | Market hours | 9:00 am to 3:30 pm on a trading day | C7; the composer is replaced by "Telling and sharing open at 3:30 pm" |
+| Composer | Mic off | Mic permission declined | "Mic is off. You can type instead." above the field |
+| Screen | Offline | No connection | N3 above the composer |
+| Thread | Load error | The session's trades can't be loaded | "I couldn't load your trades. Try again?" with a Try again quick reply (Assumption) |
+
+#### Workflow
+- Trader opens the chat and picks a script; S2 opens over it.
+- Trader comes back from S2 to a story card, or to where they paused.
+- Trader takes the next trade, another script, or the Library.
+
+#### Notes
+- **Ownership / dependencies:** Kyro owns the chat. Trade Stories adds this conversation type.
+- **Platform:** a story told from OR-S1 adds no card here.
+- **Analytics:** stories_opened (source), script_picker_shown, script_picked (script), nothing_to_tell (reason).
+
+### C1 Script picker
+**Type:** Bot turn with cards · **Platform:** iOS and Android · **Opened from:** S1, first open of a session; Back to scripts · **Roles:** Trader
+**Purpose:** Show what was traded in the last session and let the trader pick where to start.
+**Layout (top to bottom):** two paragraphs · one script card per script, in the order first traded · quick replies.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Script card | Card tap | Open S2 on that script's trade (rules in S1) | Closed hours |
+| Open Library | Quick reply | Open S5 | Always |
+| Done | Quick reply | Return to KY-S1 | When the trader returns to this turn later |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Working state | Status line | "Finding your trades...", then "Grouping them by script..." | Cover the load |
+| Copy | Text | "**You traded {n} scripts on {Day, d Mon}.** Pick one and we'll go through its trades one at a time." Then, in secondary text: "For each trade I'll show your charts as they were when you entered and ask what your edge was. Then we replay it together." | Say what will happen |
+| Short copy | Text | "Which script next?" | When the trader taps Back to scripts |
+| Script cards | Card (shared) | 1 to 10 cards. Example: "Nifty 50, 5 trades · 3 won, +₹28,380" | Pick a script |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Turn | One script | One script traded | "**You traded one script on {Day, d Mon}.**" with one card (Assumption) |
+| Turn | Some told | Stories told already | Card shows "· {k} told" |
+| Card | Net loss | Net P&L below zero | Amount in red with a minus sign |
+
+#### Workflow
+- Trader reads the scripts and taps one.
+
+#### Notes
+- **Analytics:** script_picker_shown.
+
+### C5 Story ready
+**Type:** Bot turn with story card · **Platform:** iOS and Android · **Opened from:** S1, when the trader closes S2 after finishing a story · **Roles:** Trader
+**Purpose:** Leave the finished story in the chat, ready to open, save or share.
+**Layout (top to bottom):** one paragraph · story card: chart picture, title, details, P&L, three buttons · quick replies.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Chart picture, or Open story | Card tap, Secondary · card button | Open S2, finished | Always |
+| Save to Library | Secondary · card button | Save, stay on S1, N2 "Saved to Library"; the button reads "✓ Saved" | Closed hours |
+| Saved | Secondary, pressed · card button | Remove from the Library, stay on S1, N2 "Removed from Library" | Story saved; closed hours |
+| Share | Primary · card button | Open S4 | Closed hours |
+| Next trade | Primary · quick reply | Open S2 on the next untold trade | An untold trade is left |
+| Back to scripts | Quick reply | Post C1's short copy | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Copy | Text | "**Your story is ready.** Open it to see your P&L at any minute, save it to your Library, or share it." | Say what they can do |
+| Chart picture | Image | The underlying chart from S2 with every fill label and the trader's drawing | Recognise the trade |
+| Title | Text | The first phrase of the edge, up to 44 characters, for example "Classic flag and pole". With no edge: "{Option} · {entry time}" | Name the story in the trader's words |
+| Details | Text | "{Option} · {entry time} to {exit time} · {n} fills" | Place it |
+| P&L | Read-only value | "{+₹15,489} after charges", green or red | Private result |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Card | Saved | In the Library | "✓ Saved" in green |
+| Card | Picture missing | S2 closed before the picture was made | A simple candle drawing of the same trade |
+| Card | Story edited | Text changed in B4 | New title |
+| Card | Story deleted | M2 confirmed | Turn removed from the thread |
+
+#### Workflow
+- Trader closes S2 and finds the card.
+- Trader saves, shares, or moves to the next trade.
+
+#### Notes
+- **Analytics:** story_viewed (source = chat), story_saved, story_unsaved.
+
+### C6 Script done
+**Type:** Bot turn with cards · **Platform:** iOS and Android · **Opened from:** S1, when every trade of the script is told or skipped · **Roles:** Trader
+**Purpose:** Close the script and offer the others.
+**Layout (top to bottom):** two paragraphs · script cards for the other scripts · quick replies.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Script card | Card tap | Open S2 on that script's trade | Closed hours |
+| Open Library | Quick reply | Open S5 | Always |
+| Done | Quick reply | Return to KY-S1 | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Copy | Text | "**That's your {script} trades: {k} of {n} told, {s} saved to your Library.** Want to go through another script?" The saved part is left out when s = 0 | Sum up without judging |
+| Script cards | Card (shared) | The session's other scripts | Carry on |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Turn | Only script | No other scripts in the session | The first sentence only, no cards |
+| Turn | Some skipped | Skipped trades exist | The count says so, for example "4 of 5 told"; picking the script again reopens a skipped one |
+
+#### Workflow
+- Trader picks another script, opens the Library or leaves.
+
+#### Notes
+- No total P&L, streak or praise here: the count is the only number.
+
+### C7 Nothing to tell
+**Type:** Bot turn · **Platform:** iOS and Android · **Opened from:** S1 during market hours, or with no closed trades · **Roles:** Trader
+**Purpose:** Say why there is nothing to tell now, and point to the Library.
+**Layout (top to bottom):** two paragraphs · quick reply.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Open Library | Primary · quick reply | Open S5 | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Copy: market hours | Text | "**Trade stories open after 3:30 pm.** It's market hours, so today's trades stay out of sight until the close. Your Library is open any time to look at, but not to change." | Explain the wait |
+| Copy: no trades | Text | "**You had no closed Option Scalper trades on {Day, d Mon}.** Your Library is here if you want to look back." (Assumption: wording) | Explain the empty day |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Turn | Market hours | 9:00 am to 3:30 pm on a trading day | Market hours copy; no composer |
+| Turn | No trades | Closed hours, no eligible trades in the last session | No trades copy; composer stays |
+| Turn | Library empty | No saved stories | Same copy; S5 opens on its empty state |
+
+#### Workflow
+- Trader reads why, and opens the Library or leaves.
+
+#### Notes
+- **Analytics:** nothing_to_tell (reason = market_hours, no_trades).
+
+### C8 Trade paused
+**Type:** Bot turn · **Platform:** iOS and Android · **Opened from:** S1, when a trade is half told · **Roles:** Trader
+**Purpose:** Pick a half-told trade up exactly where it was left.
+**Layout (top to bottom):** one paragraph · quick replies.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Continue | Primary · quick reply | Open S2 at the same question, with the words already given | Closed hours |
+| Skip this trade | Quick reply | Mark the trade skipped, then offer the next step (Next trade, or C6) | Always |
+| Back to scripts | Quick reply | Post C1's short copy; the trade stays paused | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Copy: started | Text | "**Trade {n} of {total} is paused at {time}.** Your answers so far are kept." | Show nothing is lost |
+| Copy: edge not given | Text | "**Trade {n} of {total} is waiting for your edge.** Its charts are at the entry, with the rest still hidden." | Same, before the first answer |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Turn | Same session | Trader closed S2 | As above |
+| Turn | Draft from an earlier session | Half told at 9:00 am, opened after 3:30 pm | "**Your {Day, d Mon} trade is paused at {time}.**" (Assumption: wording), shown after C1 for the new session |
+
+#### Workflow
+- Trader comes back to the chat and continues, skips or switches script.
+
+#### Notes
+- Only one paused trade shows at a time: the last one opened. Others are marked "Started" in B1 and keep their answers.
+
+**8.3 Telling, viewing and sharing**
+
+### S2 Playback
+**Type:** Screen (modal presentation from S1 and OR-S1; pushed from S5, a story card or View story) · **Platform:** iOS and Android, portrait · **Opened from:** C1, C5, C6, C8, OR-S1, S5 · **Roles:** Trader
+**Purpose:** Tell a trade's story by playing it forward on the trader's own charts, and open the finished story later on the same screen.
+**Layout (top to bottom):**
+1. Nav bar: Close or Back (left); title and subtitle (centre); ⋮ (right)
+2. Story charts (shared): underlying chart, handle, option chart. They take all the height the rest leaves
+3. Timeline (shared): play or pause, line, time
+4. Dock, fixed height: a question, a caption, or the finished story
+
+**What each state shows in the dock**
+| State | Dock, top to bottom |
+|---|---|
+| Edge question | "What was your edge here?" with Draw it and No edge on the same line · answer field and play button |
+| Drawing | "Circle what you saw, on either chart" · Undo, Clear (left), Done (right) |
+| Playing | The last fill's label and time · the trader's words as a caption, or "No words here yet" |
+| Fill question | The fill's label and a question on one line · answer field and play button |
+| Takeaway question | "Anything you want to remember from this one?" · answer field and Finish |
+| Finished | P&L at the handle's time, with Next or Done on the right · the words at that time, with a chevron · Save to Library and Share |
+| Finished, market hours | P&L, words · "Saving, sharing and editing open after 3:30 pm" |
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Play | Primary · round button by the answer field | Save the words, play forward to the next fill, stop there and ask. After the exit's question: go to the takeaway question | Edge question: enabled once there are words or a drawing. Other questions: always, words are optional |
+| No edge | Tertiary · edge question | Record that there was no edge, play forward | Edge question |
+| Draw it | Tertiary · edge question. Reads "Edit" once something is drawn | Dock switches to Drawing; one finger draws on either chart, in pink | Edge question |
+| Undo, Clear | Tertiary · Drawing | Remove the last stroke, or all of them | Drawing |
+| Done | Primary · Drawing | Back to the edge question; the drawing stays on the charts | Drawing |
+| Mic | Inline action · in the field | Open B2, or B3 the first time; the transcript is added to the field | Online |
+| Return on a hardware keyboard | Keyboard shortcut | Same as Play or Finish. On a phone's keyboard, Return adds a line | A question is showing |
+| Play or Pause | Inline action · left of the timeline | While telling: play to the next fill, or pause. Finished: play the whole trade from entry to exit in 1.4 to 5.6 s, or pause | After the edge is given or skipped |
+| Drag the timeline | Gesture · handle or line | While telling: the candles wind back and forward with the finger, and lifting on a fill reopens its question. Finished: the cursor, P&L and words follow the finger | After the edge is given or skipped |
+| Drag past the last fill reached | Gesture | The handle resists and springs back; nothing later shows | While telling |
+| Tap a fill's label or badge | Tap · chart | While telling: reopen that fill's question. Finished: move to that minute | Fills already reached |
+| Hold and drag on a chart | Gesture | Crosshair. Finished: the P&L and words follow it | Always |
+| Finish | Primary · takeaway question | The story is finished: S2 changes to Finished, toast "Story ready. Drag the line to see your P&L" | Takeaway question |
+| Words with the chevron | Tap · dock | Open B8 | Finished |
+| Save to Library, or Saved | Secondary · dock | Save or remove, stay on S2, N2 | Finished, closed hours |
+| Share | Primary · dock | Open S4 | Finished, closed hours |
+| Next, {time} | Tertiary · dock | Open S2 on the next untold trade of the day | Finished, started from Kyro, an untold trade is left |
+| Continue {time} | Tertiary · dock, replaces Next | Open S2 on the half-told trade | A told trade opened from B1 while another is half told |
+| Done | Tertiary · dock, replaces Next | Return to S1 or OR-S1 | Finished; started from OR-S1, or no trade left |
+| Trade {n} of {total} | Nav bar · centre | Open B1 | Trades of the current session, when telling or opened from B1 |
+| ⋮ | Nav bar right | Open B7 while telling, B5 when finished | Always |
+| Close (✕) | Nav bar left | Return to S1 or OR-S1; a half-told trade is paused | Presented as a modal |
+| Back (‹), Android back, iOS swipe back | Nav bar left, system gesture | Return to where it was opened from | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Title | Text | While telling: the option, for example "Nifty 22500 CE". Finished: the story's title (C5) | Know which trade this is |
+| Subtitle | Text | "Trade {n} of {total}" with a chevron; or, opened from the Library, a card or OR-S1, "{Option} · {Day, d Mon}", plus "· Shared" while a link is live | Place it |
+| Story charts, while telling | Chart (shared) | Both charts end at the handle's minute. The last price shown is the last candle's close | Nothing from the future is visible |
+| Story charts, finished | Chart (shared) | Opens on about 24 candles before the entry to 6 after the exit, stretched to include the drawing. A white cursor marks the handle's minute on both charts | See the whole trade |
+| Locked timeline | Read-only text | "The rest stays hidden until you answer", in place of the line; no dots, no time | Not even the number of fills gives the outcome away |
+| Fill question | Text | Adds: "What made you add?", "Why add here?", "What did you see that made you add?" Partial exits: "Why book here?", "What made you take some off?" Exit: "What told you to get out?", "Why exit here?", "What made you close it?" The wording rotates by fill | Ask, without judging |
+| Answer field | Multi-line text input | Placeholder "What did you see?" for the edge, "A few words (optional)" elsewhere | The trader's words |
+| P&L | Read-only value | Total after charges at that minute: booked plus open, less charges so far. Beside it "{n} lots held", or "after charges" once flat | Private. Never shared |
+| Words at the handle | Read-only text, 2 lines | "{Label}: {words}", or "{Label}: no reason added" | The story as it unfolds |
+
+#### AI behaviour (tags)
+- When the edge is saved, the system suggests up to 4 tags from its words, in the order they appear, for example "Classic flag and pole, volume was good" gives "flag and pole", "volume". It works in Hindi, English and Hinglish.
+- Tags name what the trader said. They never add an idea the trader didn't mention, and never say whether the edge was good.
+- A drawing with no words gets the tag "drawn on the chart". No edge gets no tags.
+- The trader sees and changes tags in B8 and B4. Tags they have edited are kept if they replay the trade without changing the words.
+- If tagging fails, the story carries on with no tags; the trader can add them in B4. Nothing waits for it.
+- Good: "bounced off 22,540 near the EMA" gives "support", "EMA". Bad: the same words giving "risky", or "breakout".
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Charts | Loading | S2 opens | Two card-shaped placeholders, then the charts fade in. The question is already readable |
+| Charts | Load error | The chart data can't be loaded | "Couldn't load your charts" with Try again in the chart area; the words given are kept (Assumption) |
+| Charts | Saved state missing or old | No chart state within 60 s before the entry | The charts open with the trader's latest saved indicators, and "Your charts may look different from when you traded" under the nav bar (Assumption) |
+| Screen | Edge question | First open, or a draft before the edge | Locked timeline, play disabled until there are words or a drawing |
+| Screen | Playing | After Play | Candles print one minute at a time; the button shows Pause |
+| Screen | Paused between fills | Pause, or the handle dropped between two fills | Caption for the last fill; Play carries on |
+| Screen | Fill question | Playback reaches a fill, or the handle is dropped on one | Haptic tick; the question fades in |
+| Screen | Finished | Finish, or opened as a story | P&L, words, buttons |
+| Screen | Finished, no words | Nothing was written | "Exit: no reason added"; the title is the option and time |
+| Screen | Read-only | Market hours | Buttons replaced by the line above; playing, dragging and B8 still work |
+| Screen | 9:00 am reached while telling | The trading day starts | "Trade stories are closed until 3:30 pm. Your answers are saved." with OK, then return to S1 or OR-S1. The trade becomes a draft (Assumption: wording) |
+| Field | Limit reached | 600 or 300 characters | No more text is accepted |
+| Drawing | Limit reached | 20 strokes | Toast "Up to 20 strokes. Undo to draw more" |
+| Story | Saved, Shared | Saved or shared | "✓ Saved" on the button; "· Shared" in the subtitle |
+| Screen | Offline | No connection | N3 while telling, answers kept on the phone. A cached story opens and plays; Share is disabled |
+
+#### Workflow
+- Trader sees the charts as they were at the entry and gives their edge, or taps No edge.
+- Trader taps play; the trade runs to the next fill and asks. They answer or just tap play again.
+- Trader drags back if they want to change something.
+- After the exit they add a takeaway or not, and tap Finish.
+- On the same screen they look at the P&L, save, share, or go to the next trade.
+
+#### Notes
+- **Platform:** play speed, snapping and motion values are in 1.4. Haptics: a light tick at each fill, when the handle snaps to one, and on Finish. With Reduce Motion on, playback jumps to the next fill and questions fade without moving.
+- **Accessibility:** the timeline is a slider; it reads "{time}, {label}" and moves one minute per arrow key or swipe. Each question is announced when it appears. The charts have a text equivalent: the fills with time and label, and the P&L at the handle.
+- **Text scaling:** at 200% the dock grows and the charts shrink, down to 200 pt for both; below that the screen scrolls (Assumption).
+- **Keyboard:** the field stays above the keyboard; the question stays visible.
+- **Analytics:** edge_question_shown, edge_answered (modes, tags), edge_skipped, fill_paused (fill, label), fill_reason_given (fill), takeaway_asked, takeaway_given, takeaway_skipped, story_ready, trade_skipped, story_viewed (source), pnl_scrubbed, story_saved, story_unsaved.
+- **Ownership / dependencies:** the chart component belongs to the Option Scalper and Sahicharts teams.
+
+### S4 Share Preview
+**Type:** Screen (modal presentation) · **Platform:** iOS and Android, portrait · **Opened from:** Share on S2 or C5 · **Roles:** Trader
+**Purpose:** Show exactly what others will see, let the trader choose what's on it, and share it.
+**Layout (top to bottom):** Nav bar with Close and "Share story" · card preview, 4:5 · switches: Your drawing, Your takeaway, Display name (with a name field when on) · line "The card and the link never show your P&L, option prices or quantity." · footer: Copy link, Share.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Your drawing | Toggle | Show or hide the drawing on the card and on S6; the card updates | The trader drew on the underlying chart. Default on |
+| Your takeaway | Toggle | Show or hide the takeaway on the card and on S6 | A takeaway was written. Default on |
+| Display name | Toggle | Show the name field; the name appears on the card and on S6 | Always. Default off |
+| Share | Primary · Footer button | Create the link, mark the story Shared, open External: OS share sheet with the image attached and "{edge}, {link}" as the text | Card ready, online |
+| Copy link | Secondary · Footer button | Create the link, mark the story Shared, copy it, stay on S4, N2 "Link copied: {short link}" | Online |
+| Close, or swipe down | Nav bar left, gesture | Return to S2 or C5; the switches are remembered for this story | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Card: header | Text | Underlying's name, for example "NIFTY 50"; "{timeframe} · {Day, d Mon yyyy} · Traded the 22500 CE"; display name on the right when on | What and when |
+| Card: chart | Chart (shared, underlying only) | The underlying chart with fill labels, the trader's indicators and lines, and the drawing when on. Price axis is the index or stock's, never the option's | The setup |
+| Card: words | Text | "MY EDGE" with the edge, cut with "…" to fit. With a takeaway on: "WHAT I'LL REMEMBER", up to 2 lines. With no edge: "HOW IT WENT" and the fills, for example "Entry → Added 50% → Exit" | The story |
+| Card: footer | Text | Sahi mark and "Sahi · Trade Stories" (left); short link, for example "sahi.com/s/bmrtzt" (right) | Where it comes from, and a way in if the link is lost |
+| Name to show | Text input | Placeholder "Name to show, like @yourhandle". Up to 30 characters. Remembered for next time | The trader's choice of name |
+| Switch helper text | Inline helper | Drawing: "What you drew on the Nifty chart" or "No drawing on the Nifty chart". Takeaway: the text, or "You didn't add one". Name: "Off: the card and page show no name" or "Shown on the card and the story page" | Say what each switch does |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Card | Making | On open, and after a drawing change | "Making your card…" over the card area |
+| Card | Ready | Done | The card; Share enabled |
+| Card | Failed | The picture can't be made | "Couldn't make your card" with Try again (Assumption) |
+| Switch | Not available | No drawing, or no takeaway | Off and disabled, with the helper text |
+| Field | Empty name | Switch on, no name typed | The card and S6 show no name |
+| Action | Share cancelled | Trader closes the OS sheet | Back to S4. The link exists, so the story is marked Shared; Stop sharing turns it off (Assumption) |
+| Action | Already shared | Story shared before | Same link; the page shows the latest version |
+| Screen | Offline | No connection | Share and Copy link disabled, N3 |
+| Screen | Market hours | 9:00 am to 3:30 pm on a trading day | Not reachable; if it's open at 9:00 am it closes with "Sharing opens after 3:30 pm" |
+
+#### Workflow
+- Trader checks the card, switches parts on or off, and taps Share.
+- Trader picks an app and posts; the image is attached and the link is in the text.
+
+#### Notes
+- **Card size:** 1080 × 1350 px, PNG, dark in both app themes.
+- **Why the link is printed:** posts with links can get less reach on X (R5), so the image must work alone.
+- **Analytics:** share_preview_opened (source), shared (app, when the OS reports it), link_copied.
+
+### S5 Library
+**Type:** Screen (pushed) · **Platform:** iOS and Android, portrait · **Opened from:** KY-S1, S1, ⋮ › Library · **Roles:** Trader
+**Purpose:** Keep the stories the trader chose to save, wins and losses together, as references to look back at.
+**Layout (top to bottom):** Nav bar with Back and "Library" · filter row: All scripts, one chip per script, Tags · segmented control: All, Won, Lost · 2-column grid of story cards.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Story card | Card tap | Open S2, finished | Always |
+| All scripts, or a script | Filter chip, one at a time | Filter the grid | One chip per script that has a saved story |
+| Tags | Filter chip | Open B6. Reads "Tags · {n}" when on | 1 or more tags saved |
+| All, Won, Lost | Segmented control | Filter the grid | Always |
+| Clear filters | Inline link · no-results state | Reset every filter | No results |
+| Back | Nav bar left, system gesture | Return to where it was opened from | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Story card | Card | Picture of the setup: the underlying's candles around the trade, the trader's lines and a dot for each fill · title, up to 2 lines · won (green) or lost (red) dot, "22500 CE · 13 Oct" · first tag, with "+{n}" for the rest | Recognise a setup at a glance |
+| Grid | Card grid, 2 columns | 0 to any number of cards, newest trade first | Browse |
+
+Filters work together: script and result and any of the chosen tags. They reset when the Library closes (Assumption). There is no search in the MVP.
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Screen | Loading | First open | Card-shaped placeholders (Assumption) |
+| Screen | Empty | Nothing saved | "Save a story to start your Library. Your good trades and your bad ones both belong here." |
+| Screen | No results | Filters match nothing | "No stories match these filters." and Clear filters |
+| Screen | Market hours | 9:00 am to 3:30 pm on a trading day | Banner "It's market hours: your Library is read-only until 3:30 pm." Cards still open |
+| Screen | Offline | No connection | N3; cached stories open |
+| Card | No edge | Story told without an edge | Title is the option and time; no tag |
+| Card | Won, lost | Net P&L above zero, or not | Green or red dot, with a spoken label "Won" or "Lost" |
+
+#### Workflow
+- Trader opens the Library, filters if they want, and opens a story.
+- Trader comes back to the same place in the grid.
+
+#### Notes
+- No P&L amounts, win rates or counts per tag on this screen: it holds only what the trader chose to save, so any statistic would mislead.
+- **Analytics:** library_opened (source, market_hours), story_viewed (source = library).
+
+**8.4 Web (Sahicharts)**
+
+### S6 Shared story page
+**Type:** Page template · **Platform:** Web, responsive (Sahicharts) · **URL:** sahi.com/s/{code} (Assumption) · **Opened from:** a shared link, or the short link printed on the card · **Roles:** Viewer, no login
+**Purpose:** Let anyone see how the trade unfolded on a live chart, and get them to explore Sahicharts.
+**Examples:** sahi.com/s/7kq2xw, sahi.com/s/p4m9td
+
+#### Sections (top to bottom)
+| # | Section | Purpose | Content | Components & behaviour |
+|---|---|---|---|---|
+| 1 | Header | Say whose page this is | Sahi mark, "Sahi Charts" (left); Get Sahi (right) | Global header, sticky; Get Sahi secondary |
+| 2 | Chart | Show the trade | The underlying chart (Dynamic) with fill labels, the trader's indicators, lines and drawing. The rest of that day's candles after the exit are included. Under it: "Drag to scroll back · pinch or scroll to zoom · hold for the crosshair · tap a marker" | Story charts (shared), underlying only; sticky on desktop while the story scrolls |
+| 3 | Title | Name the story | "{display name or 'A Sahi trader'} · {Day, d Mon yyyy}". H1: the story's title, or "A Nifty 22500 CE trade" with no edge. "{Underlying} · {timeframe} chart · Traded the 22500 CE" | Section header |
+| 4 | My edge | The reason for the trade | H2 "My edge". The edge, up to 600 characters; 0 to 5 tags (Dynamic) | Rich text, status chips. Hidden with no edge |
+| 5 | How it went | The fills | H2 "How it went". One row per fill: time, label, and the reason when given (Dynamic, 2 to any number) | Timeline list; tapping a row or a label on the chart highlights both |
+| 6 | What I'll remember | The lesson | H2 "What I'll remember". The takeaway, up to 300 characters | Hidden when there is none or it was switched off |
+| 7 | Actions | Move on | Explore on Sahicharts, Get Sahi | CTA band |
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Explore on Sahicharts | Primary · Actions | External: Sahicharts with that underlying, same tab | Always |
+| Get Sahi | Secondary · Header, Actions | External: the app store on a phone, Sahi sign-up on desktop | Always |
+| Fill row | Row tap · How it went | Highlight the row and move the chart's cursor to that minute | Always |
+| Fill label | Tap · chart | Highlight the row and scroll to it | Always |
+| Scroll, zoom, crosshair, timeframe | Gesture · chart | The chart responds; nothing is saved | Always |
+
+#### Components & content
+Covered by the Sections table. There are no forms on this page.
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Page | Loading | Opening | Header and story text first, then the chart |
+| Page | Story live | Shared | As above, always the latest version of the text |
+| Page | Stopped or deleted | M1 or M2 confirmed | H1 "This story is no longer shared", "The trader who shared it has turned the link off.", Explore Sahicharts |
+| Page | Not found | Unknown code | Same as Stopped, so a guess learns nothing |
+| Chart | Load error | Chart data can't be loaded | "The chart couldn't load" with Try again; the story text stays (Assumption) |
+| Section | No edge, no takeaway | Not given or switched off | Section hidden |
+| Page | Market hours | Any time | No change: the page is always open |
+
+#### Workflow
+- Viewer opens the link, sees the chart and reads the story.
+- Viewer taps a fill to see where it happened.
+- Viewer explores the chart on Sahicharts, or gets Sahi.
+
+#### Notes
+- **Never on the page:** the option chart, option prices, P&L, quantity, SL, account details, or a name the trader didn't add.
+- **Page meta:** Title "{Story title} | Sahi Charts" · Meta description: the edge, up to 155 characters · one H1 · no breadcrumb · link preview image: the share card · not indexed by search engines (Assumption).
+- **Responsive:** Desktop 1440: chart left (560 px wide, sticky), story right (440 px). Mobile 390 and Tablet 768: chart on top, 460 px high, story below.
+- **Accessibility:** the How it went list is the chart's text equivalent; rows can be reached and opened by keyboard.
+- **Analytics (proposed, needed for 1.1):** story_page_viewed (device, referrer), story_fill_tapped, explore_tapped, get_sahi_tapped.
+- **Ownership / dependencies:** Sahi web team. Open item: a way to report a story, and who moderates.
+
+**8.5 Bottom sheets**
+
+### B1 Trade List
+**Type:** Bottom sheet · **Platform:** iOS and Android · **Opened from:** "Trade {n} of {total}" on S2 · **Roles:** Trader
+**Purpose:** Move to any of the script's trades in the session.
+**Layout (top to bottom):** grabber · "{Script} trades on {Day, d Mon}" · one row per trade, in time order.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Trade row | Row tap | Told: open S2, finished. The paused trade: open S2 where it was left. Not told, started or skipped: open S2 at its edge question with any answers filled in. The current trade: close the sheet | Always |
+| Swipe down, or tap outside | Gesture | Close, stay on S2 | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Trade row | List item | Number in a circle, white for the current trade · "{entry time} · {option}" · "{n} fills · {status}" · net P&L, green or red | Find a trade |
+| Status | Status text | Told, Telling now, Started, Skipped, Not told | Know what's left |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Sheet | Default | 1 to 8 trades | Rows |
+| Sheet | Many trades | More rows than fit | The sheet scrolls, up to 80% of the screen |
+
+#### Workflow
+- Trader picks a trade; S2 changes to it. The one they leave keeps its answers.
+
+#### Notes
+- Each row shows the trade's P&L and number of fills, which gives away part of the outcome before the edge is asked (10.1, rule 1). Open item: hide both for trades not told yet?
+
+### B2 Voice Recorder
+**Type:** Bottom sheet · **Platform:** iOS and Android · **Opened from:** the mic on S2 or in the Kyro composer · **Roles:** Trader
+**Purpose:** Answer by speaking, in Hindi, English or Hinglish.
+**Layout (top to bottom):** grabber · live waveform · timer "0:12 / 1:00" · hint · Cancel (left), Stop (centre, primary).
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Stop | Primary · centre | Stop and transcribe. On S2 the text is added to the answer field; in the chat it is sent as a message | Recording |
+| Release | Gesture · after holding the composer's mic | Same as Stop | Started by holding |
+| Cancel, or swipe down | Tertiary · left, gesture | Discard and close | Always |
+| Auto-stop | System | Same as Stop | 60 s reached |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Waveform | Progress indicator | Live input level | Show it's listening |
+| Hint | Inline helper | "Speak in any language". When held: "Release to send · speak in any language" | Say what to do |
+
+#### AI behaviour (transcription)
+- Output: the trader's words as said, in the script they'd type (Hinglish in Latin letters), with trading terms and numbers written as traders write them: "22,540 support", "EMA", "SL".
+- It never summarises, corrects or adds. The trader edits it in the field before it's used.
+- Quality bar: Open item, a Hinglish trading test set and a threshold.
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Sheet | Recording | Open | Waveform and timer |
+| Sheet | Interrupted | A call or another app takes the mic | Recording stops; what was said so far is transcribed (Assumption) |
+| Field | Transcribing | After Stop | "Transcribing…" in the field, up to 3 s (Assumption) |
+| Field | Nothing heard, or failed | No speech, or an error | Toast "I didn't catch that. Try again or type it." (Assumption) |
+| Mic | Offline | No connection | B2 doesn't open; toast "Voice needs a connection" |
+
+#### Workflow
+- Trader taps the mic, speaks, taps Stop, and checks the text.
+
+#### Notes
+- **Privacy:** audio is deleted once transcribed (Assumption) and is never shared.
+- **Analytics:** voice_started, voice_sent (seconds), voice_cancelled.
+
+### B3 Microphone Permission
+**Type:** Bottom sheet - primer · **Platform:** iOS and Android · **Opened from:** the first tap on any mic · **Roles:** Trader
+**Purpose:** Explain the mic before the phone asks.
+**Layout (top to bottom):** grabber · title · one paragraph · two buttons.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Allow | Primary | External: OS permission prompt; if granted, open B2 | First time |
+| Not now | Tertiary | Close, stay where the trader was | First time |
+| Open settings | Primary | External: Sahi's page in the phone's settings | Permission denied before |
+| OK | Tertiary | Close | Permission denied before |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| First time | Text | "Tell it with your voice". "Say your edge or your reasons in any language. Kyro writes it down for you. Recordings are deleted once written down." | Trust |
+| Denied | Text | "Mic is off for Sahi". "Turn on the microphone for Sahi in your phone's settings, or type or draw instead." | A way out |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Sheet | First time | Never asked | First-time copy |
+| Sheet | Denied | Declined here or in the OS prompt | Denied copy |
+
+#### Workflow
+- Trader allows or declines once; typing and drawing always work.
+
+#### Notes
+- **Analytics:** mic_primer_shown, mic_permission (granted).
+
+### B4 Edit Story Text
+**Type:** Bottom sheet - form · **Platform:** iOS and Android · **Opened from:** Edit on B8, Edit text on B5 · **Roles:** Trader
+**Purpose:** Change any of the story's words and tags after it's finished.
+**Layout (top to bottom):** grabber · "Edit your story" · Your edge · Tags, with Add a tag · one field per fill after the entry · What you want to remember · Cancel, Save.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Save | Primary · Footer button | Save, close, return to S2 with the new title and words, N2 "Story updated". A live link shows the new text | Closed hours |
+| Cancel, or swipe down | Secondary · Footer button, gesture | Close without saving, return to S2 | Always |
+| ✕ on a tag | Inline action | Remove the tag | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Your edge | Multi-line text input | Optional, up to 600 characters. Placeholder "What did you see?" | The edge |
+| Tags | Status chips with remove | 0 to 5 tags | Find it later |
+| Add a tag | Text input | Up to 30 characters, saved in lower case. Hidden at 5 tags | The trader's own tag |
+| {time} · {label} | Text input, one per fill | Optional, up to 300 characters. Placeholder "Why? (optional)" | Reasons |
+| What you want to remember | Multi-line text input | Optional, up to 300 characters | Takeaway |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Form | Default | Open | Current text |
+| Field | Limit reached | At the limit | No more text is accepted |
+| Form | Edge emptied | No words and no drawing | Saved as no edge; the title becomes the option and time |
+| Form | Unsaved changes | Cancel or swipe down after a change | Closes and discards. Open item: ask first? |
+| Form | Save failed | No connection | Sheet stays open, N2 "Couldn't save. Try again." (Assumption) |
+
+#### Workflow
+- Trader edits, saves, and sees the change at once on S2.
+
+#### Notes
+- The drawing and the fills can't be changed here. To draw again, delete the story and tell it again (Assumption).
+- **Analytics:** story_edited.
+
+### B5 Story Actions
+**Type:** Bottom sheet - action sheet · **Platform:** iOS and Android · **Opened from:** ⋮ on S2, finished · **Roles:** Trader
+**Purpose:** Everything else the trader can do with a finished story.
+**Layout (top to bottom):** grabber · the story's title · list of actions · market-hours line when it applies.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Read the whole story | List item tap | Open B8 | Always |
+| Edit text | List item tap | Open B4 | Closed hours |
+| Copy link | List item tap | Copy the link, stay on S2, N2 "Link copied: {short link}" | Story shared |
+| Stop sharing | List item tap | Open M1 | Story shared; any time |
+| Remove from Library | List item tap | Remove, stay on S2, N2 "Removed from Library" | Story saved; closed hours |
+| Delete story | Danger · last item | Open M2 | Any time |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Market-hours line | Inline helper | "It's market hours: editing and saving open after 3:30 pm. Stopping a share and deleting always work." | Explain what's missing |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Sheet | Private | Not shared | No Copy link or Stop sharing |
+| Sheet | Shared | Link live | Both shown |
+| Sheet | Market hours | 9:00 am to 3:30 pm on a trading day | Read, Copy link, Stop sharing, Delete, and the line above |
+
+#### Workflow
+- Trader opens the sheet and picks one action.
+
+#### Notes
+- **Analytics:** link_copied, sharing_stopped, story_deleted.
+
+### B6 Tag Filter
+**Type:** Bottom sheet - multi-select · **Platform:** iOS and Android · **Opened from:** Tags on S5 · **Roles:** Trader
+**Purpose:** Narrow the Library to one or more tags.
+**Layout (top to bottom):** grabber · "Filter by tag" · list of tags with counts · Clear, Apply.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| Tag | List item tap | Select or clear it | Always |
+| Apply | Primary · Footer button | Close, filter S5 to stories with any of the chosen tags | Always |
+| Clear | Secondary · Footer button | Close and remove the tag filter | Always |
+| Swipe down | Gesture | Close without changing the filter | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Tag list | List, multi-select | Every tag in the Library with the number of stories, most used first | Choose |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Item | Selected | Tapped | Highlighted |
+| Sheet | Many tags | More than fit | The list scrolls |
+
+#### Workflow
+- Trader picks tags and taps Apply.
+
+#### Notes
+- The count is how many saved stories have the tag, not how they did.
+
+### B8 Story in Words
+**Type:** Bottom sheet · **Platform:** iOS and Android · **Opened from:** the words on S2, finished; Read the whole story on B5 · **Roles:** Trader
+**Purpose:** Read the whole story at once, and jump to any moment of it.
+**Layout (top to bottom):** grabber · title · details line · timeline list · Edit.
+
+#### Actions & interactions
+| Action | Type / placement | Result | Shown / enabled when |
+|---|---|---|---|
+| A moment | Row tap | Close; S2 moves to that minute | Always |
+| Edit | Secondary · bottom | Open B4 | Closed hours |
+| Swipe down | Gesture | Close, stay on S2 | Always |
+
+#### Components & content
+| Component / field | Type | Content | Purpose |
+|---|---|---|---|
+| Details line | Read-only text | "{Option} · {Day, d Mon} · Highest {+₹17,452} at 9:57 am · Lowest {−₹291} at 9:26 am" | Facts from the trader's own fills |
+| Entry row | List item | Entry time to the second · "Entry · your edge" · the full edge, or "No edge given" · tags | The reason in full |
+| Fill rows | List item, one per fill | Time · label · the reason, or "No reason added" | The rest |
+| Takeaway row | List item | "What you want to remember" · the takeaway | Hidden when there is none |
+
+#### States
+| Scope | State | When | What the user sees |
+|---|---|---|---|
+| Sheet | Default | Finished story | As above |
+| Sheet | Long story | More than fits | Scrolls, up to 80% of the screen |
+| Sheet | Market hours | 9:00 am to 3:30 pm on a trading day | No Edit |
+
+#### Workflow
+- Trader reads, taps a moment, and sees it on the charts.
+
+#### Notes
+- Private: highest and lowest P&L never appear on S4 or S6.
+
+## 9. Supporting Surfaces
+| ID | Surface | Parent | Trigger | Contains | Exit |
+|---|---|---|---|---|---|
+| B7 | Trade Actions | S2, while telling | ⋮ | Title "{Option} · {entry time}". Skip this trade. Start again, "Clears your answers and drawing for this trade" | Skip this trade: S2 on the next untold trade, or S1 after the last. Start again: S2 at the edge question. Swipe down: S2 |
+| M1 | Stop Sharing | B5 | Stop sharing | Title "Stop sharing this story?" Body "People with the link will see “This story is no longer shared”. Your story stays here." Buttons: Cancel, Stop sharing (danger) | Stop sharing: S2 with N2 "Sharing stopped"; the link stops at once. Cancel: S2 |
+| M2 | Delete Story | B5 | Delete story | Title "Delete this story?" Body "Your edge, reasons, drawing and takeaway are deleted. Your trade isn't affected." When shared, "…are deleted, and the link stops working." Buttons: Cancel, Delete (danger) | Delete: S1, S5 or OR-S1, where it was opened from, with N2 "Story deleted". The trade can be told again. Cancel: S2 |
+| N1 | Stories ready (push) | System | The last session's trades are ready, after 3:30 pm, 1 or more closed Option Scalper trades | Title "Your trades are ready to tell". Body "{Script, script and script} from {Day, d Mon}." No P&L, no result. One per trading day at most. Not sent when every trade is already told, or when the trader has turned it off in Sahi's notification settings | Opens S1 with C1, or C7 after 9:00 am. Expires at 9:00 am the next trading day |
+| N2 | Result toasts | S1, S2, S4, S5 | Save, remove, edit, copy, stop, delete, finish, limits, errors | "Saved to Library" · "Removed from Library" · "Story updated" · "Link copied: {short link}" · "Sharing stopped" · "Story deleted" · "Story ready. Drag the line to see your P&L" · "Up to 20 strokes. Undo to draw more" · "Voice needs a connection" · "Couldn't save. Try again." (Assumption) | Disappears after 2.8 s |
+| N3 | Offline (banner) | S1, S2, S4, S5 | No connection | "You're offline. Telling a story needs a connection; your Library still opens." On S2 while telling: "You're offline. Your answers are kept on this phone." (Assumption) | Clears on reconnect; kept answers are sent |
+
+## 10. Business Rules
+
+### 10.1 Principles
+1. **The outcome stays hidden until the edge is given or skipped.** Nothing after the entry shows: no candles, no fills, no times, no count of fills.
+2. **No verdicts.** Kyro never says a trade, entry, add or exit was right or wrong, and never suggests a trade. The only numbers shown are facts from the trader's own fills.
+3. **Losing trades are told, saved and shared exactly like winning ones.** Nothing nudges the trader to share a win.
+4. **Saving is always deliberate.** Nothing enters the Library on its own.
+5. **Every answer can be skipped,** including the edge.
+
+### 10.2 What a story is
+- One story is one closed round trip in one option contract: from the first fill that opens the position to the fill that brings it back to zero, with every add and partial exit between.
+- Eligible: intraday trades in index and stock options, placed from the Option Scalper. Not eligible: carry-forward positions, equity, futures, and trades placed elsewhere in Sahi.
+- A trade with two contracts, such as a straddle, is two stories.
+- Trades are listed and offered in the order of their entry times.
+
+### 10.3 When
+- **Closed hours:** 3:30 pm to 9:00 am the next trading day, and all day on weekends and market holidays. Stories can be told, edited, saved and shared.
+- **Market hours:** 9:00 am to 3:30 pm on a trading day. The Library and told stories can be opened and played. Nothing can be told, edited, saved or shared. Stop sharing and Delete story always work. S6 is always open.
+- **Kyro** offers the last session's trades. **Order history** offers any eligible trade of the last 30 days.
+- A trade still half told at 9:00 am becomes a draft. It continues after 3:30 pm with its place and answers kept, for 30 days from the trade (Assumption).
+- A told story that isn't saved stays on the trade in order history for 30 days, then is deleted. A saved story stays until the trader removes or deletes it.
+- Times come from the server, in IST; the app checks when it returns to the foreground.
+
+### 10.4 Labels
+- First fill: "Entry". Last fill, back to zero: "Exit".
+- An add is a percentage of what was held just before it: holding 2 lots and buying 1 is "Added 50%"; buying 3 while holding 3 is "Added 100%".
+- A partial exit is a percentage of what was held just before it: selling 3 of 6 is "Booked 50%".
+- Percentages are rounded to whole numbers.
+- A trade opened by selling reads "Sold" for the entry and "Bought back" for the exit.
+- Lots appear only to the trader, on S2 and in OR-S1. Shared surfaces show percentages only.
+- Assumption: fills of one order that arrive within the same minute count as one fill.
+
+### 10.5 P&L (private)
+- P&L at a minute = booked P&L + open P&L − charges so far.
+- Booked P&L uses the average price of the position held. Open P&L uses the option's close for that minute. At the minute of a fill, the fill's own price is used for the quantity traded.
+- Highest and lowest are the highest and lowest of that total between the entry and the exit.
+- Won means the total after charges is above zero.
+- The figure at the exit must equal the net P&L shown in OR-S1.
+
+### 10.6 Words, drawing and tags
+- Limits: edge 600 characters; each reason and the takeaway 300; display name 30; a tag 30; 5 tags; 20 strokes per trade; 60 s per recording. All are Assumptions.
+- A drawing alone counts as an edge. Strokes stay tied to time and price, so they move with the chart.
+- The system suggests up to 4 tags; the trader's own changes always win.
+- The title is the first phrase of the edge, up to 44 characters, or the option and entry time.
+- Words are saved as they are typed. Playing the trade again never clears them; only Start again and Delete story do.
+
+### 10.7 Sharing
+- One link per story, made the first time the trader taps Share or Copy link. Sharing again uses the same link.
+- The image is a picture taken at that moment. The page always shows the latest text.
+- Never on the card or the page: ₹ P&L, option prices, quantity or lots, the SL, the option chart, account details, or whether the trade won.
+- No name unless the trader adds one.
+- Stop sharing and Delete story turn the link off at once. Sharing again after Stop sharing brings the same link back (Assumption).
+- No rewards, points or referral credit for sharing.
+
+### 10.8 Library
+- Holds only saved stories, wins and losses together, newest trade first.
+- Shows no P&L amounts, win rates or results per tag.
+
+### 10.9 Data and privacy
+- Stories, drawings and tags are visible only to the trader until they share, and then only what S4 shows.
+- Audio is deleted once transcribed (Assumption).
+- Deleting a story deletes its words, drawing, tags, picture and link.
+- Open item: whether answers may be used to train Sahi's models.
+
+## 11. Roles and Permissions
+| Action or data | Trader | Viewer (shared link) |
+|---|---|---|
+| Tell, edit, save, delete a story | Can do, own trades only | Hidden |
+| Share, stop sharing | Can do | Hidden |
+| Underlying chart, fill labels, indicators, lines | Can do | View only, can explore |
+| Drawing, takeaway, display name | Can do | View only, if the trader left them on |
+| Edge, reasons, tags | Can do | View only |
+| Option chart, option prices, SL, lots | View only | Hidden |
+| P&L, highest and lowest, won or lost | View only | Hidden |
+| Library | Can do; read-only in market hours | Hidden |
+
+Assumption: Sahi support staff can't read a trader's private stories.
+
+## 12. Release Plan
+- **MVP:** every surface in Section 5 marked MVP. Intraday index and stock options from the Option Scalper; iOS and Android, portrait; S6 on phone and desktop. English and Hindi labels; answers in Hindi, English and Hinglish.
+- **Later:** carry-forward positions; equity and futures; trades placed outside the Option Scalper; a short replay video as a second share format; Library search; a desktop version; more than one story in a share.
+- **Not planned:** verdicts from Kyro, statistics in the Library, public profiles, likes, comments, or rewards for sharing.
+- **Order of work:** chart-state and SL history saving on OS-S1 ship first, at least 2 weeks before the beta (Assumption), because a story can only show what was saved.
+- **Rollout (proposed):** remote feature flag; a beta with active Option Scalper traders, whose first 2 weeks set the baselines in 1.1; then everyone.
+- **Launch criteria (proposed):**
+  - The charts on S2 match the trader's live charts on a recorded test set: same candles, indicators, lines and visible range.
+  - The P&L at the exit equals OR-S1's net P&L on every trade in the test set.
+  - Before the edge is given or skipped, nothing about the rest of the trade can be seen, heard by a screen reader, or read from the network traffic.
+  - No card or page contains P&L, option prices, quantity or SL, including in the page's source and the link preview.
+  - Nothing can be told, edited or shared from 9:00 am to 3:30 pm, even with the phone's clock changed.
+  - Stop sharing and Delete story turn the link off within a minute (Assumption).
+  - A trader using VoiceOver or TalkBack can tell and share a story without drawing or speaking.
+- **Measured after launch:** the metrics in 1.1, plus how many stories are started but not finished, and at which question.
+- **Prototype:** `prototype/trade-stories/index.html` covers every surface. It differs from this PRD in these ways: only Nifty trades play; voice adds a sample answer; C7's no-trades copy, the 9:00 am close, drafts across days, the "Couldn't load" states and the offline text on S2 are not built; charges are a simple estimate.
+
+## 13. Open Items
+Rows 1 to 5 are design decisions for Suhas. Rows 6 to 16 need Sahi. The rest are assumptions to confirm.
+
+| # | Where | Open item / assumption |
+|---|---|---|
+| 1 | B1, 10.1 | Open item: B1 Trade List shows each trade's P&L and number of fills before its edge is asked, which gives part of the outcome away. Proposed: hide both for trades not told yet |
+| 2 | S2, FR-13, 10.5 | Open item: the finished story shows one total P&L with the lots held. The 21 Dec decision was open and booked P&L shown separately. Proposed: keep the one total, now that Playback was chosen |
+| 3 | B4 | Open item: ask before discarding changes on Cancel or swipe down? Proposed: ask only when something changed |
+| 4 | 1.3 | Open item: whether showing P&L on a share ever comes back as an option |
+| 5 | 1 Overview | Open item: no trader research yet; the evidence plan is left out of this pitch version |
+| 6 | Header | Open item: reviewers and sign-off owners at Sahi |
+| 7 | 1.1 | Open item: targets for all six goals and the guardrail threshold; baselines come from beta weeks 1 to 2 |
+| 8 | OR-S1 | Open item: which Sahi screen is the closed-trade detail; the prototype uses a stand-in |
+| 9 | S6, 1.3 | Open item: a way to report a shared story, and who moderates it |
+| 10 | 10.9 | Open item: whether trader answers may be used to train Sahi's models |
+| 11 | B2 | Open item: speech-to-text vendor, a Hinglish trading test set, and the accuracy threshold |
+| 12 | OS-S1, 1.3 | Open item: confirm that Sahi stores each SL change with its time and price today |
+| 13 | S6, 1.3 | Open item: confirm that Sahicharts can open a chart with a trader's indicators, drawings and markers at a public link |
+| 14 | S1, 1.3 | Open item: confirm that Kyro supports cards in a turn and opening a full screen from the chat |
+| 15 | N1 | Open item: where the push is turned off in Sahi's notification settings |
+| 16 | 10.7, 1.3 | Open item: compliance review of the card and the page. Left out of this pitch version on purpose; needed before any launch, since Sahi hosts the page |
+| 17 | NFR-01, KY-S1 | Assumption: trades are ready by 3:45 pm; "Getting your charts ready" shows until then |
+| 18 | NFR-02 | Assumption: charts render in under 1.5 s on a mid-range Android phone over 4G; S6 in under 3 s |
+| 19 | NFR-03, B2 | Assumption: transcript within 3 s of stopping |
+| 20 | NFR-04, 1.3, S6 | Assumption: links can't be guessed, and S6 is not indexed by search engines |
+| 21 | NFR-04, B2, 10.9 | Assumption: audio is deleted once transcribed |
+| 22 | NFR-05 | Assumption: S6 is in English |
+| 23 | NFR-06, S2 | Assumption: WCAG 2.1 AA; at 200% text size the S2 charts shrink to no less than 200 pt, then the screen scrolls |
+| 24 | 3, KY-S1 | Assumption: My Library is a second starter as well as an overflow item |
+| 25 | S6 | Assumption: the address is sahi.com/s/{code} |
+| 26 | 10.6 | Assumption: limits of 600 and 300 characters, 30 for a name or tag, 5 tags, 20 strokes, 60 s |
+| 27 | S2, C8, 10.3 | Assumption: at 9:00 am S2 closes with a message and the trade becomes a draft, kept for 30 days from the trade; wording to confirm |
+| 28 | S2 | Assumption: a chart state older than 60 s before the entry, or missing, opens with the latest saved indicators and a warning line |
+| 29 | S1, S2, S4, S6, B2, B4, N2, N3 | Assumption: wording of the error, retry and offline messages |
+| 30 | C1, C7 | Assumption: wording for one script and for a day with no closed trades |
+| 31 | S4 | Assumption: a story counts as shared once its link is made, even if the trader closes the share sheet |
+| 32 | S5 | Assumption: filters reset when the Library closes; card placeholders while it loads |
+| 33 | B4 | Assumption: a drawing can't be changed after the story is finished |
+| 34 | 10.4 | Assumption: fills of one order within the same minute count as one fill |
+| 35 | 10.7 | Assumption: sharing again after Stop sharing brings the same link back |
+| 36 | 11 | Assumption: Sahi support staff can't read private stories |
+| 37 | 12 | Assumption: chart-state saving ships at least 2 weeks before the beta; links turn off within a minute |
+
+## 14. References
+| Reference | Relates to |
+|---|---|
+| Grilling rounds 1 to 4 with Suhas, 20 to 21 Dec 2026 | Whole PRD |
+| Choice of Playback over Chat and Storyboard, Suhas, 24 Dec 2026 | 1.4, S2 |
+| `prototype/trade-stories/index.html`: working prototype of every surface | Whole PRD |
+| R1 `docs/img/trade-stories/ky-s1-kyro.jpg` | KY-S1 |
+| R2 `docs/img/trade-stories/s1-c1-script-picker.jpg`, `s1-c5-c8-story-ready.jpg` | S1, C1, C5, C8 |
+| R3 `docs/img/trade-stories/s2-edge-question.jpg`, `s2-fill-question.jpg`, `s2-finished.jpg` | S2 |
+| R4 `docs/img/trade-stories/b8-story-in-words.jpg`, `s4-share-preview.jpg`, `s5-library.jpg`, `s6-story-page.jpg` | B8, S4, S5, S6 |
+| R5 [Buffer: Do posts with links affect content performance on X?](https://buffer.com/resources/links-on-x/) | 1.3, S4 |
+| R6 [Sahi: Charts](https://sahi.com/charts), Sahi's free charting site | S6 |
+| R7 [SEBI circular, 29 Jan 2025, on association with people who make claims about returns](https://www.sebi.gov.in/legal/circulars/jan-2025/details-clarifications-on-provisions-related-to-association-of-persons-regulated-by-the-board-miis-and-their-agents-with-persons-engaged-in-prohibited-activities_91356.html) | FR-19, 10.7, row 16 of Section 13 |
+| Sahi Replay (Mobile) PRD, `docs/sahi-replay-mobile-prd.md` | Kyro patterns, OS-S1 chart state |
+| Sahi Payoff (Mobile) PRD and `prototype/payoff-mobile/`: the Option Scalper charts used here | Story charts |
+| `prototype/payoff/data/`: real 1-minute Kite prices behind the prototype | Prototype |

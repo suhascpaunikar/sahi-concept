@@ -80,6 +80,7 @@ function emaArr(cs, n) { const k = 2 / (n + 1); let e = null; return cs.map((c) 
 
 /* ---------- 3. trades and stories (sample orders on real prices) ---------- */
 const LOT = 65, TODAY = '2026-10-13';
+const LIMIT = { edge: 600, words: 300 };   // characters: the edge; each reason and the takeaway
 const SCRIPTS = { NIFTY: { name: 'Nifty 50', short: 'Nifty' }, RELIANCE: { name: 'Reliance', short: 'Reliance' }, BANKNIFTY: { name: 'Bank Nifty', short: 'Bank Nifty' } };
 // fills: ['hh:mm', lots, 'B' or 'S'], or ['SL', lots, 'S'] for an exit at the SL. Today's Nifty trades, then the Library's earlier ones.
 const DEFS = [
@@ -529,11 +530,11 @@ function editStory(id) {
   const T = TR[id]; const st = JSON.parse(JSON.stringify(story(id) || ensureStory(id))); st.edge = st.edge && !st.edge.skipped ? st.edge : { text: '', tags: [] };
   let tags = (st.edge.tags || []).slice();
   const draw = () => {
-    sheet(`<h3>Edit your story</h3><div class="flabel">Your edge</div><textarea class="field" id="ed" maxlength="400" placeholder="What did you see?">${esc(st.edge.text || '')}</textarea>
+    sheet(`<h3>Edit your story</h3><div class="flabel">Your edge</div><textarea class="field" id="ed" maxlength="${LIMIT.edge}" placeholder="What did you see?">${esc(st.edge.text || '')}</textarea>
       <div class="flabel">Tags</div><div class="pills" id="pl">${tags.map((r, i) => `<span class="pill">${esc(r)}<button data-i="${i}" aria-label="Remove ${esc(r)}">✕</button></span>`).join('')}</div>
       ${tags.length < 5 ? '<input class="field" id="add" maxlength="30" placeholder="Add a tag">' : ''}
-      ${T.fills.slice(1).map((fl, j) => `<div class="flabel">${tm(fl.t)} · ${fl.lbl}</div><input class="field" data-note="${j + 1}" maxlength="160" placeholder="Why? (optional)" value="${esc((st.notes[j + 1] || {}).text || '')}">`).join('')}
-      <div class="flabel">What you want to remember</div><textarea class="field" id="tk" maxlength="200" placeholder="Optional">${esc(st.takeaway || '')}</textarea>
+      ${T.fills.slice(1).map((fl, j) => `<div class="flabel">${tm(fl.t)} · ${fl.lbl}</div><input class="field" data-note="${j + 1}" maxlength="${LIMIT.words}" placeholder="Why? (optional)" value="${esc((st.notes[j + 1] || {}).text || '')}">`).join('')}
+      <div class="flabel">What you want to remember</div><textarea class="field" id="tk" maxlength="${LIMIT.words}" placeholder="Optional">${esc(st.takeaway || '')}</textarea>
       <div class="btnrow"><button class="btn" id="cn">Cancel</button><button class="btn pri" id="sv">Save</button></div>`);
     $$('#pl button').forEach((b) => b.onclick = () => { st.edge.text = $('#ed').value; tags.splice(+b.dataset.i, 1); draw(); });
     $('#cn').onclick = () => $('#sheet')._close();

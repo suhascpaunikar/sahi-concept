@@ -58,7 +58,7 @@ function storyWords(id, seek) {
 }
 
 // an answer field: labelled by its question, grows to four lines while it's in use, two at rest. Enter sends on a keyboard; on a phone Return is a new line
-const fieldHTML = (key, value, ph) => `<div class="fld"><textarea id="f-${key}" rows="1" maxlength="600" placeholder="${ph}">${esc(value || '')}</textarea><button type="button" data-mic aria-label="Answer by voice">${ic('mic', 19)}</button></div>`;
+const fieldHTML = (key, value, ph) => `<div class="fld"><textarea id="f-${key}" rows="1" maxlength="${key === 0 ? LIMIT.edge : LIMIT.words}" placeholder="${ph}">${esc(value || '')}</textarea><button type="button" data-mic aria-label="Answer by voice">${ic('mic', 19)}</button></div>`;
 function wireField(box, sample, onInput, onEnter) {
   const REST = 71, FULL = 117, ta = $('textarea', box);
   const size = () => { ta.style.height = 'auto'; const need = ta.scrollHeight + 25, on = document.activeElement === ta; ta.style.height = Math.min(on ? FULL : REST, need) + 'px'; if (!on) ta.scrollTop = 0; $('.fld', box).classList.toggle('more', !on && need > REST); };
