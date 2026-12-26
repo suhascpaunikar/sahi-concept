@@ -205,7 +205,7 @@ function chartFrame(T, o) {
 const chartCall = (fr, msg) => { try { fr.contentWindow.postMessage({ dst: 'story-chart', ...msg }, '*'); } catch (e) { /* frame gone */ } };
 async function chartSnap(fr, which, mime, q) { const req = 'r' + (++seq); const p = waitFor(fr.dataset.cid, 'snap', req, 5000); chartCall(fr, { type: 'snap', req, which, mime, q }); const r = await p; return r ? r.img : ''; }
 async function chartStrokes(fr, img) { const req = 'r' + (++seq); const p = waitFor(fr.dataset.cid, 'strokes', req, 2500); chartCall(fr, { type: 'get', req, img }); const r = await p; return r || { strokes: [], img: '' }; }
-// a small chart of the setup for Library cards and starters: Nifty candles around the trade, the trader's lines, the fills
+// a small chart of the setup for Kyro's starter, and for a story card whose picture isn't there: Nifty candles around the trade, the trader's lines, the fills
 function drawSetup(canvas, T, w, hgt, opts = {}) {
   const dpr = Math.min(3, devicePixelRatio || 1); canvas.width = w * dpr; canvas.height = hgt * dpr; canvas.style.width = w + 'px'; canvas.style.height = hgt + 'px';
   const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -219,6 +219,47 @@ function drawSetup(canvas, T, w, hgt, opts = {}) {
   cs.forEach((c, i) => { const x = pad + (i + .5) * bw; ctx.fillStyle = c.c >= c.o ? '#089981' : '#f23645'; ctx.fillRect(x - .5, Y(c.h), 1, Math.max(1, Y(c.l) - Y(c.h))); ctx.fillRect(x - bw * .32, Y(Math.max(c.o, c.c)), Math.max(1, bw * .64), Math.max(1, Y(Math.min(c.o, c.c)) - Y(Math.max(c.o, c.c)))); });
   T.fills.forEach((f) => { const c = cs.find((q) => q.t === Math.floor(f.t / tf) * tf); if (!c) return; const x = X(c.t), y = f.side === 'B' ? Y(c.l) + 6 : Y(c.h) - 6; ctx.fillStyle = f.side === 'B' ? '#fff' : '#171717'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); ctx.stroke(); });
 }
+
+// a Library card's chart, drawn like Sahi's breakout cards (measured from the app): the underlying as a line with a soft fill, volume
+// along the bottom, the day marked where it opens, a marker at the entry, and a dot at the exit with a dashed line after it.
+// An index has no volume of its own, so for Nifty the bars are the traded option's
+const CARD = { up: '#459782', dn: '#df494b', volUp: '#1f3d37', volDn: '#532226', rule: '#303030', text: '#a3a3a3', points: 51 };
+const PREV_DAY = (d) => { const all = Object.keys(DATA).sort(), i = all.indexOf(d); return i > 0 ? all[i - 1] : null; };
+function drawCard(canvas, T, w, hgt) {
+  const dpr = Math.min(3, devicePixelRatio || 1); canvas.width = Math.round(w * dpr); canvas.height = Math.round(hgt * dpr); canvas.style.width = w + 'px'; canvas.style.height = hgt + 'px';
+  const x = canvas.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, hgt);
+  // one price per step, ending at the exit. Minutes before the open are the previous session's, counted back from its close
+  const span = (T.exit - T.entry) / .62, tf = [1, 2, 3, 5, 10].find((t) => CARD.points * t >= span) || 15, prev = PREV_DAY(T.day);
+  const row = (k, m) => m >= 0 ? DATA[T.day][k].by[m] : prev && DATA[prev][k].by[375 + m], pts = [];
+  for (let i = 0; i < CARD.points; i++) {
+    const end = T.exit - (CARD.points - 1 - i) * tf; let c = null, o = null, v = 0;
+    for (let m = end - tf + 1; m <= end; m++) { const r = row('N', m), q = row(T.k, m); if (r) { if (o == null) o = r[1]; c = r[4]; } if (q) v += q[5]; }
+    if (c == null && pts.length) { c = o = pts[pts.length - 1].c; } if (c != null) pts.push({ i, end, o, c, v });
+  }
+  const base = hgt - 20.5, top = 16, low = base - 19.5, x1 = w * .866, step = (x1 - 1.5) / (CARD.points - 1), X = (i) => 1.5 + i * step;
+  const lo = Math.min(...pts.map((p) => p.c)), hi = Math.max(...pts.map((p) => p.c)), Y = (c) => low - (c - lo) / (hi - lo || 1) * (low - top), vMax = Math.max(1, ...pts.map((p) => p.v));
+  // green when it ends higher than it starts: the card shows no day change that would explain any other rule
+  const last = pts[pts.length - 1], col = last.c >= pts[0].c ? CARD.up : CARD.dn;
+  // fill, volume, line
+  const path = () => pts.forEach((p, k) => k ? x.lineTo(X(p.i), Y(p.c)) : x.moveTo(X(p.i), Y(p.c)));
+  const g = x.createLinearGradient(0, top, 0, base); g.addColorStop(0, col + '3d'); g.addColorStop(1, col + '00'); x.beginPath(); path(); x.lineTo(X(last.i), base); x.lineTo(X(pts[0].i), base); x.closePath(); x.fillStyle = g; x.fill();
+  const bw = step * .61; pts.forEach((p) => { const bh = p.v / vMax * 30; if (bh < .2) return; x.fillStyle = p.c >= p.o ? CARD.volUp : CARD.volDn; x.fillRect(X(p.i) - bw / 2, base - bh, bw, bh); });
+  x.fillStyle = CARD.rule; x.fillRect(0, base, w, 1 / dpr);
+  x.beginPath(); path(); x.strokeStyle = col; x.lineWidth = 1.5; x.lineJoin = 'round'; x.lineCap = 'round'; x.stroke();
+  // the exit, and the level it happened at
+  const ex = X(last.i), ey = Y(last.c); x.globalAlpha = .55; x.lineWidth = 1; x.lineCap = 'butt'; x.setLineDash([5.3, 5.3]); x.lineDashOffset = 2; x.beginPath(); x.moveTo(ex + 3, ey); x.lineTo(w, ey); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+  x.fillStyle = col; x.beginPath(); x.arc(ex, ey, 2.9, 0, 7); x.fill();
+  // the entry: a white dot on the line, led to Sahi's marker
+  const e = pts.reduce((a, p) => Math.abs(p.end - T.entry) < Math.abs(a.end - T.entry) ? p : a), nx = X(e.i), ny = Y(e.c), up = ny - 9.9 > 8.5 ? -1 : 1, mx = nx + 21.6, my = ny + 9.9 * up;
+  x.strokeStyle = '#fff'; x.lineWidth = .9; x.beginPath(); x.moveTo(nx, ny); x.lineTo(nx + 7.4, my); x.lineTo(mx - 8, my); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(nx, ny, 1.9, 0, 7); x.fill();
+  x.fillStyle = '#404040'; x.beginPath(); x.arc(mx, my, 8, 0, 7); x.fill(); x.lineWidth = .85; x.beginPath(); x.arc(mx, my, 4.2, 0, 7); [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([a, b]) => { x.moveTo(mx + a * 3, my + b * 3); x.lineTo(mx + a * 5.4, my + b * 5.4); }); x.stroke();
+  // the day where it opens, then a round time; a card that starts after the open gets two times
+  const at_ = (m) => X((m - (T.exit - (CARD.points - 1) * tf)) / tf), near = (want, from) => { let best = null; for (let m = 0; m <= T.exit; m += tf < 3 ? 15 : 30) { const p = at_(m); if (p > from && p < w - 18 && (best == null || Math.abs(p - want) < Math.abs(at_(best) - want))) best = m; } return best; };
+  const open = at_(0) > 17 && at_(0) < w * .75 ? 0 : null, a = open == null ? near(w * .21, 17) : 0, z = near(Math.max(w * .62, at_(a) + 60), at_(a) + 42);
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = CARD.text;
+  [[a, open != null], [z]].forEach(([m, day]) => { if (m == null) return; x.fillStyle = CARD.rule; x.fillRect(at_(m), base, 1 / dpr, 3.5); x.fillStyle = CARD.text; x.font = `${day ? 500 : 400} 10px SahiSans, system-ui, sans-serif`; x.fillText(day ? dayShort(T.day) : clock24(m), at_(m), base + 13); });
+}
+const clock24 = (m) => { const t = 555 + m; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
 
 // the opening window for a story's chart: some candles before the entry, a few after the exit, and the trader's drawing
 function fitFor(T, strokes, panes, before = 24, after = 6) {
@@ -700,8 +741,8 @@ function openLibrary(source) {
       <div class="seg3" role="group" aria-label="Result">${[['all', 'All'], ['won', 'Won'], ['lost', 'Lost']].map(([k, t]) => `<button data-r="${k}" aria-pressed="${res === k}">${t}</button>`).join('')}</div>`;
     const b = $('#lb', el);
     b.innerHTML = `${marketOpen() ? '<div class="robanner">It\'s market hours: your Library is read-only until 3:30 pm.</div>' : ''}
-      ${!ids.length ? '<div class="empty">Save a story to start your Library. Your good trades and your bad ones both belong here.</div>' : !list.length ? '<div class="empty">No stories match these filters.<br><button class="lnk" id="clr">Clear filters</button></div>' : `<div class="lgrid">${list.map(({ id, T, st }) => `<button class="lcard" data-id="${id}"><canvas aria-hidden="true"></canvas><span class="lt">${esc(titleOf(id))}</span><span class="lm"><i class="${T.won ? 'w' : 'l'}" aria-label="${T.won ? 'Won' : 'Lost'}"></i>${T.optName.replace('Nifty ', '')} · ${dayShort(T.day)}</span>${st.edge && st.edge.tags && st.edge.tags.length ? `<span class="ltag">${esc(st.edge.tags[0])}${st.edge.tags.length > 1 ? ` +${st.edge.tags.length - 1}` : ''}</span>` : ''}</button>`).join('')}</div>`}`;
-    $$('.lcard', b).forEach((c) => { drawSetup($('canvas', c), TR[c.dataset.id], (b.clientWidth - 12) / 2 || 182, 112, { before: 24 }); c.onclick = () => openStory(c.dataset.id, 'library'); });
+      ${!ids.length ? '<div class="empty">Save a story to start your Library. Your good trades and your bad ones both belong here.</div>' : !list.length ? '<div class="empty">No stories match these filters.<br><button class="lnk" id="clr">Clear filters</button></div>' : `<div class="lgrid">${list.map(({ id, T, st }) => `<button class="lcard" data-id="${id}"><span class="lt">${esc(titleOf(id))}</span><span class="lm"><i class="${T.won ? 'w' : 'l'}" aria-label="${T.won ? 'Won' : 'Lost'}"></i>${T.optName.replace('Nifty ', '')} · ${dayShort(T.day)}</span>${st.edge && st.edge.tags && st.edge.tags.length ? `<span class="ltag">${esc(st.edge.tags[0])}${st.edge.tags.length > 1 ? ` +${st.edge.tags.length - 1}` : ''}</span>` : ''}<canvas aria-hidden="true"></canvas></button>`).join('')}</div>`}`;
+    $$('.lcard', b).forEach((c) => { drawCard($('canvas', c), TR[c.dataset.id], c.clientWidth || 183, 137); c.onclick = () => openStory(c.dataset.id, 'library'); });
     $$('[data-sc]', el).forEach((x) => x.onclick = () => { script = x.dataset.sc; render(); });
     $$('[data-r]', el).forEach((x) => x.onclick = () => { res = x.dataset.r; render(); });
     const ft = $('#ftags', el); if (ft) ft.onclick = () => tagFilter(all, tags, (t) => { tags = t; render(); });

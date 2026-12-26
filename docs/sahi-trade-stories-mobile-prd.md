@@ -1,12 +1,12 @@
 # Sahi Trade Stories (Mobile) PRD
 *Full PRD: Trade Stories. After the close, a trader turns a closed options trade into a story: their edge at the entry and their reason at each add and exit, replayed on the exact charts they traded. They save the good and bad ones to a Library of references, and can share any of them as an image with a link to the interactive chart. Use this to design the screens in Figma, to build the prototype, and to pitch the concept to Sahi.*
 
-**Product type:** Mobile app, AI feature, Chatbot, Website · **Depth:** Full PRD · **Version:** v1.3 · **Date:** 26 Dec 2026 · **Status:** Draft for review
+**Product type:** Mobile app, AI feature, Chatbot, Website · **Depth:** Full PRD · **Version:** v1.4 · **Date:** 26 Dec 2026 · **Status:** Draft for review
 
 **Owner:** Suhas · **Reviewers / sign-off:** Open item: Sahi product, design and engineering leads
 > Scope note: Trade Stories (T-09) is a separate concept from Replay (T-08, `docs/sahi-replay-mobile-prd.md`). It keeps two ideas from Replay: the trade comes back on the exact charts the trader saw at the entry, and the rest of the trade stays hidden until the trader says why they entered. It drops Replay's judgement: Kyro gives no verdicts, asks no SL question and writes no daily summary. The trader tells the story; Kyro asks, listens, transcribes and draws the fills.
 >
-> Changes: v1.3 moved the trader's words from under the timeline onto the chart, in Sahi's white callout by the fill they belong to (Note, Section 7). v1.2 added sections 7 to 14, and corrected what happens to a half-told trade at 9:00 am (kept as a draft that continues after 3:30 pm, as agreed on 21 Dec). v1.1 moved telling and viewing to one screen, S2 Playback (decision in 1.4) · C2, C3, C4 and S3 removed · C8, B7 and B8 added.
+> Changes: v1.4 redrew the Library cards in the style of Sahi's breakout cards: a line with volume instead of candles (S5). v1.3 moved the trader's words from under the timeline onto the chart, in Sahi's white callout by the fill they belong to (Note, Section 7). v1.2 added sections 7 to 14, and corrected what happens to a half-told trade at 9:00 am (kept as a draft that continues after 3:30 pm, as agreed on 21 Dec). v1.1 moved telling and viewing to one screen, S2 Playback (decision in 1.4) · C2, C3, C4 and S3 removed · C8, B7 and B8 added.
 >
 > IDs: S for screens and pages, C for Kyro conversation turns, B for bottom sheets, M for modals, N for notifications. Existing surfaces keep a prefix: KY-S1 Kyro chat (owned by Kyro), OS-S1 Option Scalper split chart (owned by the Option Scalper), OR-S1 Closed trade detail (owned by Orders).
 
@@ -849,7 +849,10 @@ flowchart LR
 #### Components & content
 | Component / field | Type | Content | Purpose |
 |---|---|---|---|
-| Story card | Card | Picture of the setup: the underlying's candles around the trade, the trader's lines and a dot for each fill · title, up to 2 lines · won (green) or lost (red) dot, "22500 CE · 13 Oct" · first tag, with "+{n}" for the rest | Recognise a setup at a glance |
+| Story card | Card, outlined, in the style of Sahi's breakout cards | Title, up to 2 lines · won (green) or lost (red) dot, "22500 CE · 13 Oct" · first tag, with "+{n}" for the rest · the card chart | Recognise a setup at a glance |
+| Card chart | Chart, not interactive | The underlying as a line with a soft fill, ending at the exit: a dot there, then a dashed line at that level. 51 points, so the trade takes up to about 60% of the width and the rest is what came before, including the previous session when the trade was early. Sahi's marker, led from a white dot on the line, is the entry. Volume bars along the bottom, green or red by that step's move. Axis: the day where it opens, for example "13 Oct", and a round time; two times when the open is out of view | See how the setup looked before the entry, and what followed |
+| Card chart: colour | Rule | The line is green when it ends higher than it starts, red when lower. It says which way the underlying went, not whether the trade won: a winning put has a red line and a green dot | Two different facts, kept apart |
+| Card chart: volume | Rule | The underlying's own volume. An index has none, so for Nifty and Bank Nifty the bars are the traded option's volume | Real numbers only |
 | Grid | Card grid, 2 columns | 0 to any number of cards, newest trade first | Browse |
 
 Filters work together: script and result and any of the chosen tags. They reset when the Library closes (Assumption). There is no search in the MVP.
@@ -1316,6 +1319,7 @@ Rows 1 to 5 are design decisions for Suhas. Rows 6 to 16 need Sahi. The rest are
 | Grilling rounds 1 to 4 with Suhas, 20 to 21 Dec 2026 | Whole PRD |
 | Choice of Playback over Chat and Storyboard, Suhas, 24 Dec 2026 | 1.4, S2 |
 | `prototype/trade-stories/index.html`: working prototype of every surface | Whole PRD |
+| Sahi app screenshot from Suhas, 26 Dec 2026: the Price Volume Breakout cards on the Stocks tab | S5 |
 | Sahi app screenshot from Suhas, 26 Dec 2026: the "Price Volume Breakout detected" callout on the BSE chart | Note, S2, S6 |
 | R1 `docs/img/trade-stories/ky-s1-kyro.jpg` | KY-S1 |
 | R2 `docs/img/trade-stories/s1-c1-script-picker.jpg`, `s1-c5-c8-story-ready.jpg` | S1, C1, C5, C8 |

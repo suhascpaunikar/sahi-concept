@@ -13,7 +13,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(D, 'src')
 DATA = os.path.join(D, '..', 'payoff', 'data')
 FONTS = os.path.join(D, '..', 'payoff-mobile', 'src', 'fonts')
-DAYS = ['2026-10-01', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-12', '2026-10-13']
+DAYS = ['2026-09-30', '2026-10-01', '2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-12', '2026-10-13']
 FILES = {'N': 'nifty50_1min.csv', 'CE': 'nifty_26O1922500CE_1min.csv', 'PE': 'nifty_26O1922500PE_1min.csv'}
 
 

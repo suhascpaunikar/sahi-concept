@@ -374,15 +374,15 @@ textarea.field{min-height:88px;resize:none;line-height:22px}
 .fch svg{width:13px;height:13px}
 .fch[aria-pressed="true"],.fch.on{background:#fff;color:#000;font-weight:500}
 .lfil .seg3{margin:0}
-.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.lcard{display:flex;flex-direction:column;text-align:left;background:#1f1f1f;border-radius:16px;overflow:hidden;padding:0 0 12px;min-width:0}
-.lcard:active{background:#262626}
-.lcard canvas{display:block;width:100%;height:112px}
-.lt{font-size:14px;font-weight:500;line-height:19px;padding:10px 12px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;letter-spacing:-.1px}
-.lm{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tx2);padding:5px 12px 0;white-space:nowrap}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:8.8px}
+.lcard{display:flex;flex-direction:column;text-align:left;background:#171717;border:1px solid #333;border-radius:12px;overflow:hidden;padding:15px 0 0;min-width:0}
+.lcard:active{background:#1c1c1c}
+.lcard canvas{display:block;margin-top:auto}
+.lt{font-size:14px;font-weight:500;line-height:18px;padding:0 13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:pretty}
+.lm{display:flex;align-items:center;gap:6px;font-size:12.5px;line-height:16px;padding:1px 13px 0;white-space:nowrap;font-feature-settings:"tnum"}
 .lm i{width:7px;height:7px;border-radius:50%;display:block;flex:none}
 .lm i.w{background:var(--up)}.lm i.l{background:var(--dn)}
-.ltag{align-self:flex-start;margin:8px 12px 0;height:22px;display:inline-flex;align-items:center;padding:0 9px;border-radius:11px;background:#2c2c2c;font-size:11.5px;color:#ddd;max-width:calc(100% - 24px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ltag{font-size:12px;line-height:16px;color:var(--tx2);padding:0 13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .robanner{font-size:13px;color:#ffd58a;background:#3a2c12;border-radius:12px;padding:10px 12px;margin:0 0 12px;line-height:18px}
 .lnk{color:#fff;text-decoration:underline;text-underline-offset:2px;margin-top:10px;padding:6px}
 .tagl{display:flex;flex-direction:column;margin-bottom:8px}
