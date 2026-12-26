@@ -73,6 +73,7 @@ Three working versions were built and compared on the same trades on 22 Dec 2026
 - **Rejected: Chat** (Kyro asks in the chat, with the charts pinned above). The charts were 165 px a card, and changing an earlier answer meant going back through the chat.
 - **Rejected: Storyboard** (a page of moments under the charts; scrolling moves time). The charts were 183 px a card, and scrolling to move time has to be learned.
 - **Values:** 95 ms of playback for each market minute between two fills, never under 700 ms or over 2.8 s; a finished story plays from start to end in 1.4 to 5.6 s; a new question fades in over 220 ms and rises 8 px, `cubic-bezier(0.19, 1, 0.22, 1)`; the timeline snaps to a fill within 7 px and gives a haptic tick.
+- **Where the words sit** (Suhas, 26 Dec 2026): in a white note on the underlying chart, not the option chart. The edge is read there, the fill labels are there, and it is the only chart on the shared page.
 - **What the choice removed:** the pinned charts in the chat, the separate full-screen drawing page (the trader now draws on the charts in place) and the separate story page. The trader's words in full, their tags and the highest and lowest P&L moved to B8 Story in Words.
 
 ## 2. Requirements
