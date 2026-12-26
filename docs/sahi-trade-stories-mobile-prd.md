@@ -1,12 +1,12 @@
 # Sahi Trade Stories (Mobile) PRD
 *Full PRD: Trade Stories. After the close, a trader turns a closed options trade into a story: their edge at the entry and their reason at each add and exit, replayed on the exact charts they traded. They save the good and bad ones to a Library of references, and can share any of them as an image with a link to the interactive chart. Use this to design the screens in Figma, to build the prototype, and to pitch the concept to Sahi.*
 
-**Product type:** Mobile app, AI feature, Chatbot, Website · **Depth:** Full PRD · **Version:** v1.4 · **Date:** 26 Dec 2026 · **Status:** Draft for review
+**Product type:** Mobile app, AI feature, Chatbot, Website · **Depth:** Full PRD · **Version:** v1.5 · **Date:** 26 Dec 2026 · **Status:** Draft for review
 
 **Owner:** Suhas · **Reviewers / sign-off:** Open item: Sahi product, design and engineering leads
 > Scope note: Trade Stories (T-09) is a separate concept from Replay (T-08, `docs/sahi-replay-mobile-prd.md`). It keeps two ideas from Replay: the trade comes back on the exact charts the trader saw at the entry, and the rest of the trade stays hidden until the trader says why they entered. It drops Replay's judgement: Kyro gives no verdicts, asks no SL question and writes no daily summary. The trader tells the story; Kyro asks, listens, transcribes and draws the fills.
 >
-> Changes: v1.4 redrew the Library cards in the style of Sahi's breakout cards: a line with volume instead of candles (S5). v1.3 moved the trader's words from under the timeline onto the chart, in Sahi's white callout by the fill they belong to (Note, Section 7). v1.2 added sections 7 to 14, and corrected what happens to a half-told trade at 9:00 am (kept as a draft that continues after 3:30 pm, as agreed on 21 Dec). v1.1 moved telling and viewing to one screen, S2 Playback (decision in 1.4) · C2, C3, C4 and S3 removed · C8, B7 and B8 added.
+> Changes: v1.5 coloured the timeline green where the trade was in profit and red where it was in loss (Timeline, Section 7; S2), and replaced the drawn Kyro logo with the real one. v1.4 redrew the Library cards in the style of Sahi's breakout cards: a line with volume instead of candles (S5). v1.3 moved the trader's words from under the timeline onto the chart, in Sahi's white callout by the fill they belong to (Note, Section 7). v1.2 added sections 7 to 14, and corrected what happens to a half-told trade at 9:00 am (kept as a draft that continues after 3:30 pm, as agreed on 21 Dec). v1.1 moved telling and viewing to one screen, S2 Playback (decision in 1.4) · C2, C3, C4 and S3 removed · C8, B7 and B8 added.
 >
 > IDs: S for screens and pages, C for Kyro conversation turns, B for bottom sheets, M for modals, N for notifications. Existing surfaces keep a prefix: KY-S1 Kyro chat (owned by Kyro), OS-S1 Option Scalper split chart (owned by the Option Scalper), OR-S1 Closed trade detail (owned by Orders).
 
@@ -341,7 +341,7 @@ flowchart LR
 ## 7. Shared Components
 | Component | Used on | Contents | Behaviour and variants |
 |---|---|---|---|
-| Kyro header | KY-S1, S1 | Kyro logo and name (left); ⋮ overflow, hand (existing), new chat (existing), close (right) | Existing Kyro header, unchanged. The ⋮ overflow gains one item: Library |
+| Kyro header | KY-S1, S1 | Kyro logo and name (left); ⋮ overflow, hand (existing), new chat (existing), close (right) | Existing Kyro header, unchanged. The ⋮ overflow gains one item: Library. The logo is 19.4 × 19.4 at 412 wide, in the pinks the app uses on dark: `#d53a9c` on the left to `#e76ac5` on the right |
 | Kyro composer | KY-S1, S1 | + (attach, existing), text field, mic (right). Below: "AI generated information should be double-checked. T&Cs Apply." (existing) | Placeholder "Ask Kyro" on KY-S1, "Reply to Kyro" on S1. Send replaces the mic once text is entered. Tap or hold the mic opens B2 |
 | Kyro turn | C1, C5 to C8 | Text, optional cards | Working state first: a pink dot or ring with a status line, a divider and three shimmer bars; then the turn appears. Uses the trader's language |
 | Quick replies | S1 | 1 to 3 pill buttons above the composer. The likeliest next step comes first and is Primary (white) when there is one | Replaced by each new Kyro turn; removed once one is tapped |
@@ -349,7 +349,7 @@ flowchart LR
 | Story charts | S2, S4 (Nifty only), S6 (underlying only) | The Option Scalper's two chart cards, underlying on top and option below, rendered by the same chart component with the trader's timeframe, indicators, settings and drawings. Header of each card: instrument, last price, change, link timeframes, timeframe menu | Drag to scroll, pinch to zoom, hold for the crosshair, drag the handle between the cards to resize them, tap the timeframe to change it. Changes here never touch the live Option Scalper. No Payoff button: the trade is closed |
 | Fill label | S2, S4, S6 | On the underlying chart: "Entry", "Added {n}%", "Booked {n}%", "Exit". White for buys, below the candle; outlined for sells, above it. On the option chart (S2 only): a B or S badge at the fill's price, and the SL as a dashed red line with each move | Labels never cover each other or the chart's own high, low and indicator labels. They move to the other side, then sideways, and if there is still no room an older one shrinks to a B or S badge. The newest fill always keeps its label |
 | Note | S2, S6 | The trader's words at one fill, in Sahi's white chart callout: the words (up to 3 lines, then "…"), under them "{label} · {time}" in grey, and ✕ on the right. An arrow points at that fill's label on the underlying chart | One note at a time, only where there are words. It moves with the chart, sits above or below its label wherever it hides the fewest candles and labels, and hides when the fill is scrolled off. ✕ closes it; moving to another fill, or tapping the fill's label, brings notes back. Up to 257 pt wide |
-| Timeline | S2 | Play or pause (left), a line from entry to exit with one dot per fill (filled for buys, outlined for sells), a round handle, the time at the handle (right) | See S2. Never on a shared surface |
+| Timeline | S2 | Play or pause (left), a line from entry to exit with one dot per fill (filled for buys, outlined for sells), a round handle, the time at the handle (right). The line is green for the minutes the trade was in profit after charges and red for the minutes it was in loss: full strength up to the handle, dimmed after it, grey where the trader hasn't been yet | See S2. Private: never on a shared surface, since the colours give away the result |
 | Answer field | S2 | Text field with a mic inside (right). Its label is the question above it | Two lines at rest, with "…" if there's more; grows to four lines while in use. Limits: edge 600 characters, reasons and takeaway 300 (Assumption). Voice adds to what is already there |
 | Toast | S1, S2, S4, S5 | One line of text | N2. Sits above the timeline on S2, so it never covers the question |
 
@@ -736,6 +736,7 @@ flowchart LR
 | Subtitle | Text | "Trade {n} of {total}" with a chevron; or, opened from the Library, a card or OR-S1, "{Option} · {Day, d Mon}", plus "· Shared" while a link is live | Place it |
 | Story charts, while telling | Chart (shared) | Both charts end at the handle's minute. The last price shown is the last candle's close | Nothing from the future is visible |
 | Story charts, finished | Chart (shared) | Opens on about 24 candles before the entry to 6 after the exit, stretched to include the drawing. A white cursor marks the handle's minute on both charts | See the whole trade |
+| Line colour | Read-only | Each minute takes the colour of the P&L at that minute: green at zero or above, red below, the same figure and the same colours as the P&L value. While telling, only the part the trader has been through is coloured | Shows where the trade was up or down without dragging. The part ahead stays grey, so it gives nothing away |
 | Locked timeline | Read-only text | "The rest stays hidden until you answer", in place of the line; no dots, no time | Not even the number of fills gives the outcome away |
 | Fill question | Text | Adds: "What made you add?", "Why add here?", "What did you see that made you add?" Partial exits: "Why book here?", "What made you take some off?" Exit: "What told you to get out?", "Why exit here?", "What made you close it?" The wording rotates by fill | Ask, without judging |
 | Answer field | Multi-line text input | Placeholder "What did you see?" for the edge, "A few words (optional)" elsewhere | The trader's words |
@@ -778,7 +779,7 @@ flowchart LR
 
 #### Notes
 - **Platform:** play speed, snapping and motion values are in 1.4. Haptics: a light tick at each fill, when the handle snaps to one, and on Finish. With Reduce Motion on, playback jumps to the next fill and questions fade without moving.
-- **Accessibility:** the timeline is a slider; it reads "{time}, {label}" and moves one minute per arrow key or swipe. Each question is announced when it appears. The charts have a text equivalent: the fills with time and label, and the P&L at the handle.
+- **Accessibility:** the timeline is a slider; it reads "{time}, {label}, in profit" or "in loss", so the colours are never the only sign, and moves one minute per arrow key or swipe. Each question is announced when it appears. The charts have a text equivalent: the fills with time and label, and the P&L at the handle.
 - **Text scaling:** at 200% the dock grows and the charts shrink, down to 200 pt for both; below that the screen scrolls (Assumption).
 - **Keyboard:** the field stays above the keyboard; the question stays visible.
 - **Analytics:** edge_question_shown, edge_answered (modes, tags), edge_skipped, fill_paused (fill, label), fill_reason_given (fill), takeaway_asked, takeaway_given, takeaway_skipped, story_ready, trade_skipped, story_viewed (source), pnl_scrubbed, story_saved, story_unsaved.

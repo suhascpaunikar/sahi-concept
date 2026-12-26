@@ -59,7 +59,7 @@ svg.i{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;st
 
 /* Kyro header: 56 tall, logo at 16, title at 52.6, icon centres at 278, 314, 350, 386 */
 .khead{flex:none;position:relative;height:56px}
-.khead .logo{position:absolute;left:16px;top:18.3px;width:20.6px;height:20px}
+.khead .logo{position:absolute;left:16px;top:18.3px;width:19.4px;height:19.4px}
 .khead .kt{position:absolute;left:52.6px;top:17px;font-size:16.5px;font-weight:500;line-height:22px;letter-spacing:-.2px}
 .khead .kt small{display:block;font-size:12px;font-weight:400;color:var(--tx2);line-height:14px;margin-top:-1px}
 .khead.sub .kt{top:11px}

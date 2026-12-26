@@ -50,7 +50,10 @@ const PATH = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
 };
 const ic = (name, size, sw = 1.75) => `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" stroke-width="${sw}" aria-hidden="true">${PATH[name]}</svg>`;
-const LOGO = '<svg class="logo" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="#e42a99" stroke-linecap="round" stroke-width="2.6"><path d="M10 1.6v5M10 13.4v5M1.6 10h5M13.4 10h5"/><path d="M7.4 8.6 8.6 7.4M11.4 7.4l1.2 1.2M12.6 11.4l-1.2 1.2M8.6 12.6 7.4 11.4" stroke-width="2"/></svg>';
+// the Kyro mark, traced from the logo itself: one arm turned four times, in the pinks it has on the app's dark screens. Each copy names its own gradient
+let marks = 0;
+const kyroMark = (attrs = 'class="logo"') => { const g = 'km' + ++marks; return `<svg ${attrs} viewBox="0 0 20 20" aria-hidden="true"><linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="20" y2="10"><stop stop-color="#d53a9c"/><stop offset="1" stop-color="#e76ac5"/></linearGradient><path fill="url(#${g})" d="${KYRO}"/></svg>`; };
+const KYRO = 'M8.92 7.68L8.69 1.23A1.19 1.19 0 1 1 11.06 1.35L10.36 6.57C10.2 7.78 8.97 9.22 7.01 8.88L5.34 8.58A1.19 1.19 0 1 1 6.05 6.34ZM12.32 8.92L18.77 8.69A1.19 1.19 0 1 1 18.65 11.06L13.43 10.36C12.22 10.2 10.78 8.97 11.12 7.01L11.42 5.34A1.19 1.19 0 1 1 13.66 6.05ZM11.08 12.32L11.31 18.77A1.19 1.19 0 1 1 8.94 18.65L9.64 13.43C9.8 12.22 11.03 10.78 12.99 11.12L14.66 11.42A1.19 1.19 0 1 1 13.95 13.66ZM7.68 11.08L1.23 11.31A1.19 1.19 0 1 1 1.35 8.94L6.57 9.64C7.78 9.8 9.22 11.03 8.88 12.99L8.58 14.66A1.19 1.19 0 1 1 6.34 13.95Z';
 // the Sahi mark, as the payoff chart uses it for its watermark
 const SAHI_PATHS = ['M12.4 1.2h7.3l-1.6 3.4h-7.3z', 'M3.8 5.3h7.3L9.5 8.7H2.2z', 'M11.6 5.3h7.3l-1.6 3.4H10z', 'M3.1 9.3h7.3l-1.6 3.4H1.5z', 'M10.9 9.3h7.3l-1.6 3.4H9.3z', 'M2.4 13.3h7.3l-1.6 3.4H.8z'];
 const SAHI_MARK = (w = 21) => `<svg viewBox="0 0 21 18" width="${w}" height="${Math.round(w * 18 / 21)}" aria-hidden="true"><g fill="#ececec">${SAHI_PATHS.map((d) => `<path d="${d}"/>`).join('')}</g></svg>`;
@@ -311,7 +314,7 @@ function back() {
   setTimeout(() => top.el.remove(), RM ? 0 : 320); top.el._onclose && top.el._onclose(); prev.el._onback && prev.el._onback();
 }
 function home() { while (stack.length > 1) { const t = stack.pop(); t.el._onclose && t.el._onclose(); t.el.remove(); } chat = null; stack[0].el.classList.remove('under'); stack[0].el._onback && stack[0].el._onback(); }
-const kHead = (closeAttr = 'data-close') => `<div class="khead">${LOGO}<div class="kt">Kyro</div><div class="kic"><button class="dimable" data-menu aria-label="More" aria-haspopup="menu">${ic('dots', 22, 1.75)}</button><button aria-label="Discipline">${ic('pointer', 19.5, 1.65)}</button><button class="dimable" aria-label="New chat">${ic('msgplus', 19.5, 1.65)}</button><button ${closeAttr} aria-label="Close">${ic('x', 19.5, 1.9)}</button></div></div>`;
+const kHead = (closeAttr = 'data-close') => `<div class="khead">${kyroMark()}<div class="kt">Kyro</div><div class="kic"><button class="dimable" data-menu aria-label="More" aria-haspopup="menu">${ic('dots', 22, 1.75)}</button><button aria-label="Discipline">${ic('pointer', 19.5, 1.65)}</button><button class="dimable" aria-label="New chat">${ic('msgplus', 19.5, 1.65)}</button><button ${closeAttr} aria-label="Close">${ic('x', 19.5, 1.9)}</button></div></div>`;
 const navH = (title, right = '') => `<div class="navh"><button data-back aria-label="Back">${ic('back', 22)}</button><b>${esc(title)}</b>${right ? `<div class="act">${right}</div>` : ''}</div>`;
 document.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) back(); const m = e.target.closest('[data-menu]'); if (m) { e.stopPropagation(); openMenu(); } });
 
@@ -818,13 +821,13 @@ function rail() {
     <h3>Phone clock</h3><div class="seg" id="clk">${Object.entries(CLOCKS).map(([k, c]) => `<button class="opt" data-k="${k}" aria-pressed="${S.clock === k}">${c.label}<small>${c.sub}</small></button>`).join('')}</div>
     <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Stories ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer for me<small>Types this trade's sample answer</small></button><button class="opt" id="dtell">Tell a trade for me<small>Runs the next untold story from start to finish</small></button><button class="opt" id="dorder">Open a closed trade in Orders<small>OR-S1 · Tell this trade's story</small></button><button class="opt" id="dweb">Open a shared story page<small>S6 · opens in a new tab</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears stories and answers on this device</small></button></div>
     <h3>Events</h3><div class="log" id="evlog" aria-label="Analytics events"></div>
-    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.0). Charts are the payoff prototype itself.</p>`;
+    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.5). Charts are the payoff prototype itself.</p>`;
   const setClock = () => { $('#sbclock').textContent = C().hm; };
   setClock();
   $$('#clk button', d).forEach((b) => b.onclick = () => { S.clock = b.dataset.k; save(); $$('#clk button', d).forEach((x) => x.setAttribute('aria-pressed', x === b)); setClock(); home(); log('clock', { at: C().label }); });
   $('#dpush').onclick = () => {
     if (marketOpen()) { toast('Blocked: nothing is pushed during market hours'); log('push_blocked', { reason: 'market_hours' }); return; }
-    const p = $('#push'); p.innerHTML = `<span class="pi">${LOGO.replace('class="logo"', 'width="20" height="20"')}</span><span><b>Your trades are ready to tell</b><small>Nifty, Reliance and Bank Nifty from ${dayLabel(TODAY)}.</small></span>`; p.classList.add('on'); log('push_sent');
+    const p = $('#push'); p.innerHTML = `<span class="pi">${kyroMark('width="20" height="20"')}</span><span><b>Your trades are ready to tell</b><small>Nifty, Reliance and Bank Nifty from ${dayLabel(TODAY)}.</small></span>`; p.classList.add('on'); log('push_sent');
     p.onclick = () => { p.classList.remove('on'); home(); setTimeout(() => openStories('push'), 200); };
     setTimeout(() => p.classList.remove('on'), 6000);
   };

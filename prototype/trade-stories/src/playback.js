@@ -94,10 +94,18 @@ function playback(id, o) {
 
   // ---- the line ----
   const frac = (m) => (m - T.entry) / span, W = () => trk.clientWidth - 16;
+  // green for the minutes the trade was in profit after charges, red for the minutes it was in loss: the same figure the finished story shows at the handle
+  const tone = (() => {
+    const at = (i) => (i / span * 100).toFixed(3) + '%', stops = []; let from = 0;
+    for (let i = 1; i <= span; i++) { const up = series[i].total >= 0; if (i < span && series[i + 1].total >= 0 === up) continue; stops.push(`var(--${up ? 'up' : 'dn'}) ${at(from)} ${at(i)}`); from = i; }
+    return `linear-gradient(90deg,${stops.join(',')})`;
+  })();
+  q('.run').style.background = q('.far').style.background = tone;
+  const upTo = (s, m) => { q(s).style.clipPath = `inset(0 ${(100 - clamp(frac(m), 0, 1) * 100).toFixed(3)}% 0 0)`; };
   function paint(vis = pos) {
-    knob.style.transform = `translateX(${frac(vis) * W()}px)`; q('.run').style.transform = `scaleX(${clamp(frac(vis), 0, 1)})`; q('.far').style.transform = `scaleX(${frac(reach())})`;
+    knob.style.transform = `translateX(${frac(vis) * W()}px)`; upTo('.run', vis); upTo('.far', reach());
     q('.tp-t').textContent = tm(Math.round(pos)); range.value = Math.round(pos);
-    const hit = T.fills.find((x) => x.t === Math.round(pos)); range.setAttribute('aria-valuetext', tm(Math.round(pos)) + (hit ? ', ' + hit.lbl : ''));
+    const hit = T.fills.find((x) => x.t === Math.round(pos)); range.setAttribute('aria-valuetext', tm(Math.round(pos)) + (hit ? ', ' + hit.lbl : '') + (f.step === 'edge' ? '' : series[Math.round(pos) - T.entry].total >= 0 ? ', in profit' : ', in loss'));
   }
   function dots() { q('.dts').innerHTML = f.step === 'edge' && !f.max ? '' : T.fills.map((x, i) => `<i class="dot ${x.side === 'S' ? 's' : ''} ${done() || i <= (f.max || 0) ? '' : 'no'}" style="left:calc(8px + ${frac(x.t)} * (100% - 16px))"></i>`).join(''); }
   // move time. While it's being told the candles themselves wind back and forward; once finished a cursor moves over the whole trade
