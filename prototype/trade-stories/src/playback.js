@@ -1,7 +1,7 @@
 
 /* ---------- 18. Playback (S2): the one screen for telling a trade's story and for opening it later ---------- */
 // The trade's charts fill the screen above a timeline. While it's being told, the trade plays forward from the entry and stops at
-// each add and exit for a reason; the trader can drag back to any of them and change the words, which play back as captions.
+// each add and exit for a reason; the trader can drag back to any of them and change the words, which show on the chart, by that fill.
 // Once finished, the same line shows the P&L at any minute.
 const STEPS = ['edge', 'replay', 'fill', 'takeaway'];
 const telling = () => !!F().cur && STEPS.includes(F().step);
@@ -74,7 +74,7 @@ function playback(id, o) {
   // a story being viewed keeps its own place, so a trade left half told stays where it was
   const f = o.view ? { cur: id, step: 'ready', fi: n, max: n, clock: T.exit } : F(), keep = () => { if (!o.view) save(); };
   if (f.step === 'replay') { f.step = 'fill'; f.clock = T.fills[f.fi].t; }
-  let pos = f.clock == null ? T.entry : f.clock, sent = null, raf = 0, fr = null, mode = '', at = 0, penOn = false, dragging = false, draft = '';
+  let pos = f.clock == null ? T.entry : f.clock, sent = null, raf = 0, fr = null, mode = '', at = 0, penOn = false, dragging = false, draft = '', noted = '', closed = -1;
   const done = () => f.step === 'ready', reach = () => done() ? T.exit : T.fills[f.max || 0].t;
   const el = h(`<section class="pb" aria-label="${o.view ? 'Story' : "Tell this trade's story"}"><header class="tb"></header><div class="ch"></div><div class="pb-b">
     <div class="tp"><button class="tp-p" aria-label="Play"></button><div class="trk"><i class="rail"></i><i class="far"></i><i class="run"></i><span class="dts"></span><i class="head"></i>
@@ -104,7 +104,15 @@ function playback(id, o) {
   function seek(m, vis) {
     pos = clamp(m, T.entry, T.exit); const k = Math.round(pos); paint(vis);
     if (k !== sent && fr) { sent = k; chartCall(fr, done() ? { type: 'cursor', t: k } : { type: 'clock', end: k }); if (done()) readout(); }
-    if (!done()) f.clock = k;
+    if (!done()) f.clock = k; note();
+  }
+  // the words at the handle's fill sit on the chart, in a white callout by that fill's label. While they're being typed the chart
+  // stays clear, so the trader can see what they're describing; the callout lands when they finish. Closing it hides that fill's words until the handle moves to another fill, or its label is tapped
+  function note() {
+    const i = chapterAt(pos); if (i !== closed) closed = -1; if (!fr || !fr._ready) return;
+    const field = mode === 'ask' && at === i ? $('.dk:not(.out) textarea', dock) : null, st = story(id) || {};
+    const w = i === closed || field && field === document.activeElement ? '' : (field ? field.value : i ? words(id, i) : st.edge && !st.edge.skipped ? st.edge.text || '' : '').trim(), key = i + w; if (key === noted) return;
+    noted = key; chartCall(fr, { type: 'note', i, text: w, sub: `${T.fills[i].lbl} · ${tm(T.fills[i].t)}` });
   }
   const chapterAt = (m) => { let i = 0; T.fills.forEach((x, k) => { if (x.t <= m + .01) i = k; }); return i; };
   const fillAt = (m) => T.fills.findIndex((x) => x.t === Math.round(m));
@@ -123,7 +131,7 @@ function playback(id, o) {
   }
   playB.onclick = () => { if (raf) { stop(); if (!done()) caption(); } else playOn(); };
 
-  // ---- under the line: a question, a caption, or the finished story ----
+  // ---- under the line: a question, what's happening, or the finished story ----
   function swap(html, cls = '') {
     const had = dock.contains(document.activeElement), old = $('.dk:not(.out)', dock), d = h(`<div class="dk ${cls}">${html}</div>`);
     if (old) { old.classList.add('out'); old.inert = true; setTimeout(() => old.remove(), 110); } dock.appendChild(d);
@@ -138,8 +146,8 @@ function playback(id, o) {
     const d = swap(`<div class="qh">${tk || edge ? '' : mark(x)}<label class="qq" for="f-${i}">${question}</label>${edge ? `<button class="pbtn txt" data-draw>${ic('pencil', 15, 1.9)}${strokes ? 'Edit' : 'Draw it'}</button><button class="pbtn txt" data-none>No edge</button>` : ''}</div>
       <div class="ar">${fieldHTML(i, val === 'Drawn on the chart' ? '' : val, edge ? 'What did you see?' : 'A few words (optional)')}<button class="pbtn pri go ${tk ? 't' : ''}" data-go ${tk ? '' : `aria-label="${i === n ? 'Continue' : 'Play to the next fill'}"`}>${tk ? 'Finish' : i === n ? ic('chevR', 20, 2.2) : `<span style="margin-left:3px;display:grid">${ic('play', 18)}</span>`}</button></div>`);
     say(`${tk || edge ? '' : x.lbl + ' at ' + tm(x.t) + '. '}${question}`); log(tk ? 'takeaway_asked' : edge ? 'edge_question_shown' : 'fill_paused', tk || edge ? { trade: id } : { trade: id, fill: i, label: x.lbl });
-    const go = $('[data-go]', d), typed = (t) => { if (tk) { st.takeaway = t.trim(); save(); } else if (edge) go.disabled = !t.trim() && !strokes; else { st.notes[i] = { text: t.trim() }; save(); } };
-    const ta = wireField(d, () => sampleWords(id, i), typed, () => go.click()); if (edge) { if (draft) { ta.value = draft; ta.dispatchEvent(new Event('input')); draft = ''; } typed(ta.value); }
+    const go = $('[data-go]', d), typed = (t) => { note(); if (tk) { st.takeaway = t.trim(); save(); } else if (edge) go.disabled = !t.trim() && !strokes; else { st.notes[i] = { text: t.trim() }; save(); } };
+    const ta = wireField(d, () => sampleWords(id, i), typed, () => go.click()); ta.addEventListener('focus', note); ta.addEventListener('blur', note); if (edge) { if (draft) { ta.value = draft; ta.dispatchEvent(new Event('input')); draft = ''; } typed(ta.value); }
     go.onclick = () => {
       if (tk) { log(st.takeaway ? 'takeaway_given' : 'takeaway_skipped', { trade: id }); end(); return; }
       if (edge) giveEdge(ta.value); else if (ta.value.trim()) log('fill_reason_given', { trade: id, fill: i });
@@ -155,8 +163,8 @@ function playback(id, o) {
     delete S.drafts[id]; save(); log(st.edge.skipped ? 'edge_skipped' : 'edge_answered', { trade: id, modes: [t && 'text', strokes.length && 'draw'].filter(Boolean), tags: st.edge.tags });
   }
   function caption() {
-    mode = 'cap'; const x = T.fills[chapterAt(pos)], w = words(id, chapterAt(pos)); lock(); dots();
-    swap(`<div class="eb">${mark(x)}${tm(x.t)}</div><p class="cap ${w ? '' : 'none'}">${w ? '“' + esc(w) + '”' : 'No words here yet'}</p>`);
+    mode = 'cap'; const x = T.fills[chapterAt(pos)]; lock(); dots(); note();
+    swap(`<div class="eb">${mark(x)}${tm(x.t)}</div><p class="cap">${raf || f.step === 'replay' ? 'Playing on to the next fill' : dragging ? '' : 'Paused. Tap play to carry on'}</p>`);
   }
   // until the edge is given or skipped, nothing about the rest of the trade shows: no fills on the line, no times
   function lock() { const l = f.step === 'edge' && !(story(id) || {}).edge; q('.lock').hidden = !l; trk.toggleAttribute('data-locked', l); playB.disabled = l; range.disabled = l; q('.tp-t').style.visibility = l ? 'hidden' : ''; }
@@ -169,9 +177,8 @@ function playback(id, o) {
 
   // ---- finished: the same screen is the story ----
   function readout() {
-    const d = $('.dk.fin:not(.out)', dock); if (!d) return; const r = series[clamp(Math.round(pos) - T.entry, 0, series.length - 1)], i = chapterAt(pos), w = words(id, i);
+    const d = $('.dk.fin:not(.out)', dock); if (!d) return; const r = series[clamp(Math.round(pos) - T.entry, 0, series.length - 1)];
     $('.pl', d).innerHTML = `<b class="${r.total >= 0 ? 'pos' : 'neg'}">${inr(r.total)}</b><span>${r.held ? `${r.held} lot${r.held > 1 ? 's' : ''} held` : 'after charges'}</span>`;
-    const c = $('.cap span', d), t = `${T.fills[i].lbl}: ${w || 'no reason added'}`; if (c.textContent !== t) { c.textContent = t; c.parentNode.classList.toggle('none', !w); }
   }
   // what comes after this story: the trade left half told, the next one, or back. A story opened from the Library, Orders or a card has none
   function after() {
@@ -186,9 +193,9 @@ function playback(id, o) {
     $('[data-save]', r).onclick = () => { toggleSave(id); buttons(); }; $('[data-share]', r).onclick = () => openShare(id, 'story');
   }
   function fin() {
-    mode = 'fin'; lock(); dots(); const nx = after();
-    const d = swap(`<div class="top"><div class="pl"></div>${nx ? `<button class="pbtn txt nx">${nx[0]}${ic('chevR', 14, 2)}</button>` : ''}</div><button class="cap" aria-label="Read the whole story"><span></span>${ic('chevU', 16, 2)}</button><div class="row"></div>`, 'fin');
-    $('.cap', d).onclick = () => { stop(); storyWords(id, seek); }; if (nx) $('.nx', d).onclick = nx[1]; buttons(); readout();
+    mode = 'fin'; el.classList.add('done'); lock(); dots(); note(); const nx = after();
+    const d = swap(`<div class="top"><div class="pl"></div>${nx ? `<button class="pbtn txt nx">${nx[0]}${ic('chevR', 14, 2)}</button>` : ''}</div><div class="row"></div>`, 'fin');
+    if (nx) $('.nx', d).onclick = nx[1]; buttons(); readout();
   }
   async function end() {
     haptic(); const st = ensureStory(id); st.done = true; st.skipped = false; st.deleted = false; f.step = 'ready'; if (f.from !== 'orders') S.ready.push(id); save(); log('story_ready', { trade: id });
@@ -196,7 +203,7 @@ function playback(id, o) {
     chartCall(fr, { type: 'clock', end: 374 }); await wait(90); const w = fitFor(T, drawn(id), ['n', 'o']); chartCall(fr, { type: 'fit', from: w.from, to: w.to }); await wait(90);
     const img = await chartSnap(fr, 'idx-plot', 'image/jpeg', .8); if (img) { S.snaps[id] = img; save(); } if (!el.isConnected) return; sent = null; seek(T.exit);
   }
-  el._render = () => { if (!done() || !told(id)) return; header(); buttons(); readout(); };
+  el._render = () => { if (!done() || !told(id)) return; header(); buttons(); readout(); note(); };
   el._onback = el._render;
 
   // ---- dragging: 1:1 under the finger, sticky at each fill, elastic past what's been told ----
@@ -221,11 +228,13 @@ function playback(id, o) {
     // card-shaped placeholders until the charts have drawn, then they fade in
     const box = q('.ch'); box.innerHTML = '<i class="sk"></i><i class="sk"></i>'; fr = h(chartFrame(T, { mode: 'stage', strokes, ...(done() ? { end: 374, fit: fitFor(T, strokes, ['n', 'o']) } : { end: f.clock }) })); box.appendChild(fr);
     CHART_ON[fr.dataset.cid] = (m) => {
-      if (m.type === 'ready') { fr.classList.add('ok'); sent = null; seek(pos); }
+      if (m.type === 'ready') { fr.classList.add('ok'); fr._ready = true; sent = null; seek(pos); }
       else if (m.type === 'changed') chartStrokes(fr, false).then((r) => { if (penOn) { S.drafts[id] = r.strokes; save(); } });
       else if (m.type === 'limit') toast('Up to 20 strokes. Undo to draw more');
       else if (m.type === 'cross' && done() && !raf && !dragging && m.t != null && m.t >= T.entry && m.t <= T.exit) seek(m.t);
-      else if (m.type === 'marker' && !raf && !penOn) { if (done()) seek(T.fills[m.i].t); else if (m.i <= f.max) ask(m.i); }
+      else if (m.type === 'marker' && !raf && !penOn) { closed = -1; noted = ''; if (done()) seek(T.fills[m.i].t); else if (m.i <= f.max) ask(m.i); note(); }
+      else if (m.type === 'noteClose') closed = m.i;
+      else if (m.type === 'noteTap' && !raf && !penOn) { if (done()) storyWords(id, seek); else if (mode !== 'ask') ask(m.i); }
     };
     header(); stop(); if (done()) { pos = T.exit; fin(); paint(); } else ask(f.step === 'edge' ? 0 : f.step === 'takeaway' ? 'tk' : f.fi);
   };

@@ -6,6 +6,7 @@
    - the fills, drawn through payoff's own payoffOver hook: story labels on the Nifty chart ("Entry", "Added 50%",
      "Booked 50%", "Exit") and B/S price tags with the SL on the option chart;
    - solo modes (share card, web page) show the Nifty chart alone; the option chart and its prices never show;
+   - the trader's words at a fill, in a white callout by its label;
    - the pencil, a P&L cursor line, the crosshair time, marker taps and snapshots, over postMessage.
    Modes: card (in a scrolling list), stage (pinned in the chat), full (full screen with the pencil),
    story (S3), share (the share card, Nifty only), web (S6 page, Nifty only). */
@@ -18,7 +19,7 @@ const STORY = (() => {
   const fromCal = (t) => t - base();
   const solo = P.mode === 'share' || P.mode === 'web';
   const fills = P.fills || [];
-  const st = { pen: false, col: '#e42a99', strokes: (P.strokes || []).map((s) => ({ ...s })), cur: null, showStrokes: P.showStrokes !== false, cursor: null, hits: [], crossT: undefined };
+  const st = { pen: false, col: '#e42a99', strokes: (P.strokes || []).map((s) => ({ ...s })), cur: null, showStrokes: P.showStrokes !== false, cursor: null, hits: [], crossT: undefined, note: null, mctx: document.createElement('canvas').getContext('2d') };
   let endMin = P.end != null ? P.end : 374, end = E.OPEN + endMin + 1, playing = 0;
   const SLC = '#f2545f';
   const send = (msg) => { try { parent.postMessage({ src: 'story-chart', id: P.id, ...msg }, '*'); } catch (e) { /* not embedded */ } };
@@ -136,7 +137,7 @@ const STORY = (() => {
       }
     });
     // badges first, so a label is never written over
-    put.filter((r) => !r.text).forEach((r) => badge(ctx, r.x + 7, r.y + 7, r.buy)); put.filter((r) => r.text).forEach((r) => pill(ctx, r)); if (id === 'idx') st.hits = put;
+    put.filter((r) => !r.text).forEach((r) => badge(ctx, r.x + 7, r.y + 7, r.buy)); put.filter((r) => r.text).forEach((r) => pill(ctx, r)); if (id === 'idx') { st.hits = put; placeNote(g); }
     // the pencil
     const pane = id === 'idx' ? 'n' : 'o';
     if (st.showStrokes) st.strokes.filter((s) => s.pane === pane).forEach((s) => { ctx.strokeStyle = s.col; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); s.pts.forEach((p, j) => { const x = X(p[0]), y = Y(p[1]); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); });
@@ -197,6 +198,39 @@ const STORY = (() => {
     ctx.fillText(text, xx + 6, yy + hh / 2 + .5);
   }
 
+  // the trader's note: their words at one fill, in a white callout pointing at that fill's label. It moves with the chart
+  function setNote(m) {
+    if (st.note) { st.note.el.remove(); st.note = null; }
+    if (!m.text) return;
+    const el = document.createElement('div'); el.className = 'snote'; el.hidden = true;
+    el.innerHTML = '<div class="in"><i class="ar"></i><button class="tx"><b></b><span></span></button><button class="cl" aria-label="Close note"><svg viewBox="0 0 9 9"><path d="M.8.8l7.4 7.4M8.2.8.8 8.2"/></svg></button></div>';
+    el.querySelector('b').textContent = m.text; el.querySelector('.tx span').textContent = m.sub;
+    el.querySelector('.tx').onclick = () => send({ type: 'noteTap', i: m.i }); el.querySelector('.cl').onclick = () => { setNote({}); send({ type: 'noteClose', i: m.i }); };
+    app.appendChild(el); st.note = { el, i: m.i, at: null }; redraw('idx');
+  }
+  // the same note with new words: no new entrance
+  function noteText(text) { const n = st.note; n.el.querySelector('b').textContent = text; n.w = 0; redraw('idx'); }
+  function placeNote(g) {
+    const n = st.note; if (!n) return; const el = n.el, c = L.cards.idx, r = st.hits.find((q) => q.i === n.i), cx = r ? r.x + r.w / 2 : -1;
+    const show = r && !st.pen && cx > 4 && cx < g.paneR - 2; if (el.hidden === !!show) el.hidden = !show; if (!show) return;
+    if (!n.w) { n.w = el.offsetWidth; n.h = el.offsetHeight; }
+    const { w, h } = n, GAP = 10.5, last = g.bars.length ? timeToX(g, g.bars[g.bars.length - 1].t) : 0, others = [...st.hits.filter((q) => q !== r), ...taken(st.mctx, g)];
+    // each way it could sit, below or above its label: the one that hides the fewest candles and labels wins, and it stays put unless another is clearly better
+    const ways = [];
+    for (const up of [false, true]) for (const k of [.5, .8, .2, .92, .08]) {
+      const x = clamp(cx - w * k, 6, c.w - 6 - w), ax = cx - x, y = up ? r.y - GAP - h : r.y + r.h + GAP; if (ax < 20 || ax > w - 20) continue;
+      let cost = Math.abs(k - .5) + (up ? Math.max(0, g.pT - 2 - y) * 2 : Math.max(0, y + h - (c.h - 4)) * .25) + Math.max(0, x + w - g.paneR) * .04;
+      for (let i = Math.max(0, g.i0); i <= Math.min(g.bars.length - 1, g.i1); i++) { const b = g.bars[i]; if (!b || b.e) continue; const bx = timeToX(g, b.t); if (bx > x - 2 && bx < x + w + 2 && g.p2y(b.l) > y && g.p2y(b.h) < y + h) cost += 1; }
+      others.forEach((q) => { if (q.x < x + w && q.x + q.w > x && q.y < y + h && q.y + q.h > y) cost += 5; });
+      if (endMin < 374 && x + w > last + 24) cost += 3;   // more candles are about to print there
+      ways.push({ key: up + '' + k, up, x, y, ax, cost });
+    }
+    if (!ways.length) { el.hidden = true; return; }
+    const best = ways.reduce((a, b) => b.cost < a.cost ? b : a), now = ways.find((q) => q.key === n.at), use = now && now.cost < best.cost + 6 ? now : best; n.at = use.key;
+    el.classList.toggle('up', use.up); el.style.transform = `translate(${(c.x + use.x).toFixed(1)}px,${(c.y + use.y).toFixed(1)}px)`;
+    const inn = el.firstChild; inn.style.transformOrigin = `${use.ax.toFixed(1)}px ${use.up ? h + 7 : -7}px`; inn.firstChild.style.left = use.ax.toFixed(1) + 'px';
+  }
+
   // open zoomed so minutes from..to fill the chart, with a little room on the right
   function fitRange(from, to) {
     for (const id of CHART_IDS) {
@@ -245,7 +279,7 @@ const STORY = (() => {
   // a tap on a Nifty marker tells the page which fill it is
   function bindTaps() {
     let d0 = null;
-    window.addEventListener('pointerdown', (e) => { d0 = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+    window.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('.snote')) { d0 = null; return; } d0 = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
     window.addEventListener('pointerup', (e) => {
       if (!d0 || st.pen) return; const moved = Math.hypot(e.clientX - d0.x, e.clientY - d0.y), dt = performance.now() - d0.t; d0 = null;
       if (moved > 8 || dt > 400) return;
@@ -270,13 +304,14 @@ const STORY = (() => {
   }
   window.addEventListener('message', (e) => {
     const m = e.data; if (!m || m.dst !== 'story-chart') return;
-    if (m.type === 'pen') { st.pen = !!m.on; if (m.col) st.col = m.col; }
+    if (m.type === 'pen') { st.pen = !!m.on; if (m.col) st.col = m.col; redraw('idx'); }
     else if (m.type === 'undo') { st.strokes.pop(); redraw(); send({ type: 'changed', n: st.strokes.length }); }
     else if (m.type === 'clear') { st.strokes.length = 0; redraw(); send({ type: 'changed', n: 0 }); }
     else if (m.type === 'get') send({ type: 'strokes', req: m.req, strokes: st.strokes.map((s) => ({ pane: s.pane, col: s.col, pts: s.pts, w: s.w, h: s.h })), img: m.img && st.strokes.length ? snapshot('both') : '' });
     else if (m.type === 'clock') { playing++; setEnd(m.end); }
     else if (m.type === 'play') play(m.to, m.ms || 1200);
     else if (m.type === 'cursor') { st.cursor = m.t; redraw(); }
+    else if (m.type === 'note') { if (st.note && m.text && st.note.i === m.i) noteText(m.text); else setNote(m); }
     else if (m.type === 'strokesVis') { st.showStrokes = !!m.on; redraw(); requestAnimationFrame(() => requestAnimationFrame(() => send({ type: 'redrawn', req: m.req }))); }
     else if (m.type === 'fit') { fitRange(m.from, m.to); }
     else if (m.type === 'snap') whenDrawn(() => requestAnimationFrame(() => send({ type: 'snap', req: m.req, img: snapshot(m.which || 'both', m.mime, m.q) })));

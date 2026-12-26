@@ -1,0 +1,19 @@
+/* Styles for the payoff prototype when it is embedded as a Trade Stories chart: what's hidden, and the trader's note */
+html.story,html.story body{background:#000!important;overflow:hidden}
+html.story .dev,html.story #dev,html.story .devtab,html.story .tb,html.story .dock,html.story .cornerglyph,html.story .coach,html.story .pobtn,html.story-solo .lnk,html.story #zones,html.story .study,html.story #opanel{display:none!important}
+html.story-scroll .app{touch-action:pan-y!important}
+html.story-solo #card-opt,html.story-solo #divider{visibility:hidden!important}
+
+/* the trader's words at a fill, in Sahi's white chart callout. Measured from the app: 13.5 and 11.5 px type, 14 px corners, 16 px sides */
+.snote{position:absolute;left:0;top:0;z-index:20;width:max-content;max-width:257px;font-family:SahiSansQW,system-ui,sans-serif;color:#000}
+.snote[hidden]{display:none}
+.snote .in{position:relative;display:flex;align-items:center;border-radius:14px;background:#fff;filter:drop-shadow(0 8px 18px rgba(0,0,0,.38));transition:opacity 160ms cubic-bezier(.19,1,.22,1),transform 160ms cubic-bezier(.19,1,.22,1)}
+@starting-style{.snote .in{opacity:0;transform:scale(.95)}}
+.snote .ar{position:absolute;left:0;top:-7.5px;width:16px;height:8px;margin-left:-8px;background:#fff;clip-path:path("M0 8 L7.6 .3 Q8 -.05 8.4 .3 L16 8 Z")}
+.snote.up .ar{top:auto;bottom:-7.5px;transform:rotate(180deg)}
+.snote .tx{flex:1;min-width:0;padding:10px 0 10px 16px;text-align:left}
+.snote b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:18.5px;font-weight:500;letter-spacing:-.1px;overflow-wrap:anywhere;text-wrap:pretty}
+.snote .tx span{display:block;margin-top:1px;font-size:11.5px;line-height:15.5px;color:#5c5c5c;font-feature-settings:"tnum"}
+.snote .cl{flex:none;width:44px;height:44px;margin-left:-4px;display:grid;place-items:center;color:#000}
+.snote .cl svg{width:9px;height:9px;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;fill:none}
+@media (prefers-reduced-motion:reduce){.snote .in{transition:opacity 120ms ease}@starting-style{.snote .in{transform:none}}}

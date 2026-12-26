@@ -35,7 +35,6 @@ const PATH = {
   pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
   chevR: '<path d="m9 18 6-6-6-6"/>',
   chevD: '<path d="m6 9 6 6 6-6"/>',
-  chevU: '<path d="m18 15-6-6-6 6"/>',
   chevsDown: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
   play: '<path d="M6 4l14 8-14 8z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
@@ -760,7 +759,7 @@ function renderWeb() {
       <div class="wcta"><button class="wbtn" data-explore>Explore on Sahicharts</button><button class="wbtn ghost" data-get>Get Sahi</button></div></article></div>`;
   const fr = h(chartFrame(T, { mode: 'web', end: 374, strokes: d.s || [], fit: fitFor(T, d.s || [], ['n'], 30, 10), title: 'Nifty 50 chart with the trade marked' }));
   $('#wch', web).appendChild(fr);
-  const pick = (i) => { $$('.wtl li', web).forEach((li) => li.classList.toggle('on', +li.dataset.i === i)); const li = $(`.wtl li[data-i="${i}"]`, web); if (li) { chartCall(fr, { type: 'cursor', t: +li.dataset.m }); li.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); } };
+  const pick = (i) => { $$('.wtl li', web).forEach((li) => li.classList.toggle('on', +li.dataset.i === i)); const li = $(`.wtl li[data-i="${i}"]`, web); if (li) { const f = d.f[i]; chartCall(fr, { type: 'cursor', t: +li.dataset.m }); chartCall(fr, { type: 'note', i, text: (i ? f[3] : d.e) || '', sub: `${f[2]} · ${tm(f[0])}` }); li.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); } };
   CHART_ON[fr.dataset.cid] = (m) => { if (m.type === 'marker') pick(m.i); };
   $$('.wtl li', web).forEach((li) => { li.onclick = () => pick(+li.dataset.i); li.onkeydown = (e) => { if (e.key === 'Enter') pick(+li.dataset.i); }; });
   wireWeb(d);

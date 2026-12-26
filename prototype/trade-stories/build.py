@@ -1,7 +1,7 @@
 """Build prototype/trade-stories/index.html: one self-contained file.
 
 Every chart is the payoff prototype itself: its built index.html (../payoff-mobile/index.html) is embedded with the
-Trade Stories adapter (src/payoff-embed.js) and loaded into each chart from a blob URL.
+Trade Stories adapter (src/payoff-embed.js and .css) and loaded into each chart from a blob URL.
 
 Inputs: src/shell.html, src/app.css, src/app.js, src/playback.css and src/playback.js (the screen a story is told on), the real Kite 1-minute CSVs in ../payoff/data/ (the days the sample
 stories use) and the SAHI Sans fonts in ../payoff-mobile/src/fonts/. Run: python3 prototype/trade-stories/build.py
@@ -50,11 +50,7 @@ PAYOFF = os.path.join(D, '..', 'payoff-mobile', 'index.html')
 po = rd(PAYOFF)
 assert po.count('\ninit();\n') == 1, 'payoff build changed: init() call not found once'
 po = po.replace('\ninit();\n', '\n' + rd(SRC, 'payoff-embed.js') + '\nSTORY.pre();\ninit().then(STORY.post);\n')
-EMBED_CSS = ('<style>html.story,html.story body{background:#000!important;overflow:hidden}'
-             'html.story .dev,html.story #dev,html.story .devtab,html.story .tb,html.story .dock,html.story .cornerglyph,'
-             'html.story .coach,html.story .pobtn,html.story-solo .lnk,html.story #zones,html.story .study,html.story #opanel{display:none!important}'
-             'html.story-scroll .app{touch-action:pan-y!important}'
-             'html.story-solo #card-opt,html.story-solo #divider{visibility:hidden!important}</style>')
+EMBED_CSS = '<style>' + rd(SRC, 'payoff-embed.css') + '</style>'
 assert po.count('</head>') == 1
 po = po.replace('</head>', EMBED_CSS + '</head>')
 
