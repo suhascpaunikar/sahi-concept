@@ -25,34 +25,29 @@
 .pbtn[aria-pressed="true"]{color:var(--up)}
 .pbtn:not(:disabled):active,.tb-i:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.ch .pfr,.pbtn{transition:none}}
-.pb{--base:calc(48px + 128px + max(14px,env(safe-area-inset-bottom)))}
-/* once finished there is less under the line, so the charts take the room */
-.pb.done{--base:calc(48px + 90px + max(14px,env(safe-area-inset-bottom)))}.pb.done .dock{min-height:90px}
+.pb{--dock:98px;--base:calc(92px + var(--dock) + max(14px,env(safe-area-inset-bottom)))}
+/* once finished there is less under the timeline, so the charts take the room */
+.pb.done{--dock:90px}
 .pb .ch{flex:1;min-height:0;margin-bottom:var(--base)}
 .pb-b{position:absolute;left:0;right:0;bottom:0;padding:0 16px max(14px,env(safe-area-inset-bottom));background:#000}
-.app:has(.pb:last-child) .toast{bottom:calc(152px + 14px)}
-.tp{display:flex;align-items:center;gap:6px;height:48px;margin:0 -6px}
-.tp-p{width:44px;height:44px;flex:none;border-radius:22px;display:grid;place-items:center;color:#fff}
-.tp-p:disabled{color:#5a5a5a}
-.tp-t{width:62px;flex:none;text-align:right;font-size:12.5px;color:var(--tx2);font-feature-settings:"tnum"}
-.trk{position:relative;flex:1;height:44px;touch-action:pan-y;cursor:pointer}
-.trk[data-locked]{pointer-events:none}
-.trk input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
-.trk:has(input:focus-visible){outline:2px solid #fff;outline-offset:-4px;border-radius:10px}
-.trk .rail,.trk .run,.trk .far{position:absolute;left:8px;right:8px;top:20px;height:4px;border-radius:2px;background:#2f2f2f}
-/* .run is the line up to the handle, .far the rest the trader has been through. Both carry the same green and red, set in playback.js */
-.trk .far{opacity:.4}
-.trk .dot{position:absolute;top:16px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px #000;pointer-events:none}
-.trk .dot.s{background:#000;box-shadow:inset 0 0 0 2px #fff,0 0 0 2.5px #000}
-.trk .dot.no{background:#6d6d6d}.trk .dot.s.no{background:#000;box-shadow:inset 0 0 0 2px #6d6d6d,0 0 0 2.5px #000}
-.trk .head{position:absolute;left:8px;top:12px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #000,0 2px 8px #000;pointer-events:none}
-.trk .head.rest{transition:transform 200ms cubic-bezier(0.19,1,0.22,1)}
-.trk .lock{position:absolute;inset:0 0 0 18px;padding-left:8px;display:flex;align-items:center;font-size:12.5px;line-height:16px;color:var(--tx2);background:#000}
-.dock{position:relative;min-height:128px;display:flex}
+.app:has(.pb:last-child) .toast{bottom:206px}
+/* the timeline: a third card under the charts. timeline.js draws its lines, pins and times; the time label on the centre line plays and pauses */
+.tape{position:relative;height:80px;margin:8px -12px 4px;border-radius:16px;background:#171717;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.tape:active{cursor:grabbing}.tape[data-locked]{cursor:default}
+.tape-c{position:absolute;left:0;top:-5px;width:100%;pointer-events:none}
+.tape input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.tape:has(input:focus-visible){outline:2px solid #fff;outline-offset:-2px}
+.tape-b{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);display:flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;background:#fff;color:#000;font-size:12px;line-height:22px;font-weight:600;white-space:nowrap;font-feature-settings:"tnum";transition:transform 150ms ease-out}
+.tape-b::before{content:"";position:absolute;inset:-15px -10px -9px}
+.tape-b:disabled{cursor:inherit}.tape-b:not(:disabled):active{transform:translateX(-50%) scale(.97)}
+.tape-i:not(:empty){margin:0 5px 0 -2px}
+.tape-l{position:absolute;left:calc(50% + 14px);top:27px;display:flex;align-items:center;gap:5px;font-size:12px;line-height:20px;color:var(--tx2);white-space:nowrap;pointer-events:none;transition:opacity 150ms ease,visibility 150ms}
+.tape-l[hidden]{display:flex;opacity:0;visibility:hidden}
+.dock{position:relative;min-height:var(--dock);display:flex}
 .dk{flex:1;min-width:0;padding-top:2px;display:flex;flex-direction:column;background:#000;
   transition:opacity 220ms cubic-bezier(0.19,1,0.22,1),transform 220ms cubic-bezier(0.19,1,0.22,1)}
 @starting-style{.dk{opacity:0;transform:translateY(8px)}}
-.dk.out{position:absolute;left:0;right:0;bottom:0;height:128px;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 100ms ease-out}
+.dk.out{position:absolute;left:0;right:0;bottom:0;height:var(--dock);overflow:hidden;opacity:0;pointer-events:none;transition:opacity 100ms ease-out}
 .dk .eb{display:flex;align-items:center;gap:8px;height:22px;font-size:12.5px;color:var(--tx2);font-feature-settings:"tnum"}
 .dk .qh{display:flex;align-items:center;gap:9px;min-height:44px}
 .dk .qh .mark{flex:none}
@@ -60,7 +55,7 @@
 .dk .qh .pbtn.txt{padding:0 8px;font-size:14px}.dk .qh .pbtn.txt:last-child{margin-right:-8px}.dk .qh .pbtn.txt+.pbtn.txt{margin-left:-9px}
 .dk .ar{display:flex;align-items:flex-end;gap:10px}.dk .ar .fld{flex:1;min-width:0}
 .dk .ar .go{height:48px;min-width:48px;border-radius:24px;padding:0}.dk .ar .go.t{padding:0 18px}
-.dk .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:12px}
+.dk .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
 .dk .row .l{display:flex;align-items:center;margin-left:-10px;min-width:0}
 .dk .eb+.cap{margin-top:8px}
 .dk .cap{margin:0;font-size:14.5px;line-height:21px;color:var(--tx2)}
@@ -68,9 +63,9 @@
 .dk .pl b{font-size:24px;line-height:34px;font-weight:500;letter-spacing:-.5px}
 .dk .pl span{font-size:12.5px;color:var(--tx2)}
 .dk.fin .top{display:flex;align-items:center;justify-content:space-between;height:36px}
-.dk.fin .row{gap:10px;padding-top:8px}.dk.fin .row .pbtn{flex:1;padding:0 12px}
+.dk.fin .row{gap:10px}.dk.fin .row .pbtn{flex:1;padding:0 12px}
 .dk.fin .nx{margin-right:-8px;padding:0 8px;font-size:13.5px;gap:4px}
-@media (prefers-reduced-motion:reduce){.dk{transition:opacity 150ms ease}@starting-style{.dk{transform:none}}.trk .head.rest{transition:none}}
+@media (prefers-reduced-motion:reduce){.dk{transition:opacity 150ms ease}@starting-style{.dk{transform:none}}.tape-b,.tape-l{transition:none}}
 
 /* B8 Story in words */
 .sheet .wmt{font-size:13px;line-height:19px;margin:0 0 8px;font-feature-settings:"tnum"}

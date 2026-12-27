@@ -38,11 +38,13 @@ const PATH = {
   chevsDown: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
   play: '<path d="M6 4l14 8-14 8z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
+  pauseb: '<rect x="5" y="4" width="4.6" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="14.4" y="4" width="4.6" height="16" rx="1.2" fill="currentColor" stroke="none"/>',
   reply: '<path d="M16 5H8.5a4.5 4.5 0 0 0 0 9H20"/><path d="m17 11 3 3-3 3"/>',
   list: '<path d="M4.5 3v10.5a3 3 0 0 0 3 3h4"/><path d="m9.5 13.5 3 3-3 3"/><path d="M15.5 7.5h5.5M15.5 12.5h5.5M15.5 17.5h5.5"/>',
   book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>',
   bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   ext: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
@@ -61,7 +63,7 @@ let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
 function say(msg) { const s = $('#sr'); if (s) s.textContent = msg; }
 function log(ev, extra) { const line = ev + (extra ? ' ' + JSON.stringify(extra) : ''); const el = $('#evlog'); if (el) el.textContent = line + '\n' + el.textContent; }
-function haptic() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* not supported */ } }
+function haptic(ms = 12) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* not supported */ } }
 
 /* ---------- 2. market data ---------- */
 const DATA = {};
@@ -821,7 +823,7 @@ function rail() {
     <h3>Phone clock</h3><div class="seg" id="clk">${Object.entries(CLOCKS).map(([k, c]) => `<button class="opt" data-k="${k}" aria-pressed="${S.clock === k}">${c.label}<small>${c.sub}</small></button>`).join('')}</div>
     <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Stories ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer for me<small>Types this trade's sample answer</small></button><button class="opt" id="dtell">Tell a trade for me<small>Runs the next untold story from start to finish</small></button><button class="opt" id="dorder">Open a closed trade in Orders<small>OR-S1 · Tell this trade's story</small></button><button class="opt" id="dweb">Open a shared story page<small>S6 · opens in a new tab</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears stories and answers on this device</small></button></div>
     <h3>Events</h3><div class="log" id="evlog" aria-label="Analytics events"></div>
-    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.5). Charts are the payoff prototype itself.</p>`;
+    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.6). Charts are the payoff prototype itself.</p>`;
   const setClock = () => { $('#sbclock').textContent = C().hm; };
   setClock();
   $$('#clk button', d).forEach((b) => b.onclick = () => { S.clock = b.dataset.k; save(); $$('#clk button', d).forEach((x) => x.setAttribute('aria-pressed', x === b)); setClock(); home(); log('clock', { at: C().label }); });

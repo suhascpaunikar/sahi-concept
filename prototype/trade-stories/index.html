@@ -498,34 +498,29 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
 .pbtn[aria-pressed="true"]{color:var(--up)}
 .pbtn:not(:disabled):active,.tb-i:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.ch .pfr,.pbtn{transition:none}}
-.pb{--base:calc(48px + 128px + max(14px,env(safe-area-inset-bottom)))}
-/* once finished there is less under the line, so the charts take the room */
-.pb.done{--base:calc(48px + 90px + max(14px,env(safe-area-inset-bottom)))}.pb.done .dock{min-height:90px}
+.pb{--dock:98px;--base:calc(92px + var(--dock) + max(14px,env(safe-area-inset-bottom)))}
+/* once finished there is less under the timeline, so the charts take the room */
+.pb.done{--dock:90px}
 .pb .ch{flex:1;min-height:0;margin-bottom:var(--base)}
 .pb-b{position:absolute;left:0;right:0;bottom:0;padding:0 16px max(14px,env(safe-area-inset-bottom));background:#000}
-.app:has(.pb:last-child) .toast{bottom:calc(152px + 14px)}
-.tp{display:flex;align-items:center;gap:6px;height:48px;margin:0 -6px}
-.tp-p{width:44px;height:44px;flex:none;border-radius:22px;display:grid;place-items:center;color:#fff}
-.tp-p:disabled{color:#5a5a5a}
-.tp-t{width:62px;flex:none;text-align:right;font-size:12.5px;color:var(--tx2);font-feature-settings:"tnum"}
-.trk{position:relative;flex:1;height:44px;touch-action:pan-y;cursor:pointer}
-.trk[data-locked]{pointer-events:none}
-.trk input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
-.trk:has(input:focus-visible){outline:2px solid #fff;outline-offset:-4px;border-radius:10px}
-.trk .rail,.trk .run,.trk .far{position:absolute;left:8px;right:8px;top:20px;height:4px;border-radius:2px;background:#2f2f2f}
-/* .run is the line up to the handle, .far the rest the trader has been through. Both carry the same green and red, set in playback.js */
-.trk .far{opacity:.4}
-.trk .dot{position:absolute;top:16px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px #000;pointer-events:none}
-.trk .dot.s{background:#000;box-shadow:inset 0 0 0 2px #fff,0 0 0 2.5px #000}
-.trk .dot.no{background:#6d6d6d}.trk .dot.s.no{background:#000;box-shadow:inset 0 0 0 2px #6d6d6d,0 0 0 2.5px #000}
-.trk .head{position:absolute;left:8px;top:12px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #000,0 2px 8px #000;pointer-events:none}
-.trk .head.rest{transition:transform 200ms cubic-bezier(0.19,1,0.22,1)}
-.trk .lock{position:absolute;inset:0 0 0 18px;padding-left:8px;display:flex;align-items:center;font-size:12.5px;line-height:16px;color:var(--tx2);background:#000}
-.dock{position:relative;min-height:128px;display:flex}
+.app:has(.pb:last-child) .toast{bottom:206px}
+/* the timeline: a third card under the charts. timeline.js draws its lines, pins and times; the time label on the centre line plays and pauses */
+.tape{position:relative;height:80px;margin:8px -12px 4px;border-radius:16px;background:#171717;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.tape:active{cursor:grabbing}.tape[data-locked]{cursor:default}
+.tape-c{position:absolute;left:0;top:-5px;width:100%;pointer-events:none}
+.tape input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.tape:has(input:focus-visible){outline:2px solid #fff;outline-offset:-2px}
+.tape-b{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);display:flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;background:#fff;color:#000;font-size:12px;line-height:22px;font-weight:600;white-space:nowrap;font-feature-settings:"tnum";transition:transform 150ms ease-out}
+.tape-b::before{content:"";position:absolute;inset:-15px -10px -9px}
+.tape-b:disabled{cursor:inherit}.tape-b:not(:disabled):active{transform:translateX(-50%) scale(.97)}
+.tape-i:not(:empty){margin:0 5px 0 -2px}
+.tape-l{position:absolute;left:calc(50% + 14px);top:27px;display:flex;align-items:center;gap:5px;font-size:12px;line-height:20px;color:var(--tx2);white-space:nowrap;pointer-events:none;transition:opacity 150ms ease,visibility 150ms}
+.tape-l[hidden]{display:flex;opacity:0;visibility:hidden}
+.dock{position:relative;min-height:var(--dock);display:flex}
 .dk{flex:1;min-width:0;padding-top:2px;display:flex;flex-direction:column;background:#000;
   transition:opacity 220ms cubic-bezier(0.19,1,0.22,1),transform 220ms cubic-bezier(0.19,1,0.22,1)}
 @starting-style{.dk{opacity:0;transform:translateY(8px)}}
-.dk.out{position:absolute;left:0;right:0;bottom:0;height:128px;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 100ms ease-out}
+.dk.out{position:absolute;left:0;right:0;bottom:0;height:var(--dock);overflow:hidden;opacity:0;pointer-events:none;transition:opacity 100ms ease-out}
 .dk .eb{display:flex;align-items:center;gap:8px;height:22px;font-size:12.5px;color:var(--tx2);font-feature-settings:"tnum"}
 .dk .qh{display:flex;align-items:center;gap:9px;min-height:44px}
 .dk .qh .mark{flex:none}
@@ -533,7 +528,7 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
 .dk .qh .pbtn.txt{padding:0 8px;font-size:14px}.dk .qh .pbtn.txt:last-child{margin-right:-8px}.dk .qh .pbtn.txt+.pbtn.txt{margin-left:-9px}
 .dk .ar{display:flex;align-items:flex-end;gap:10px}.dk .ar .fld{flex:1;min-width:0}
 .dk .ar .go{height:48px;min-width:48px;border-radius:24px;padding:0}.dk .ar .go.t{padding:0 18px}
-.dk .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:12px}
+.dk .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
 .dk .row .l{display:flex;align-items:center;margin-left:-10px;min-width:0}
 .dk .eb+.cap{margin-top:8px}
 .dk .cap{margin:0;font-size:14.5px;line-height:21px;color:var(--tx2)}
@@ -541,9 +536,9 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
 .dk .pl b{font-size:24px;line-height:34px;font-weight:500;letter-spacing:-.5px}
 .dk .pl span{font-size:12.5px;color:var(--tx2)}
 .dk.fin .top{display:flex;align-items:center;justify-content:space-between;height:36px}
-.dk.fin .row{gap:10px;padding-top:8px}.dk.fin .row .pbtn{flex:1;padding:0 12px}
+.dk.fin .row{gap:10px}.dk.fin .row .pbtn{flex:1;padding:0 12px}
 .dk.fin .nx{margin-right:-8px;padding:0 8px;font-size:13.5px;gap:4px}
-@media (prefers-reduced-motion:reduce){.dk{transition:opacity 150ms ease}@starting-style{.dk{transform:none}}.trk .head.rest{transition:none}}
+@media (prefers-reduced-motion:reduce){.dk{transition:opacity 150ms ease}@starting-style{.dk{transform:none}}.tape-b,.tape-l{transition:none}}
 
 /* B8 Story in words */
 .sheet .wmt{font-size:13px;line-height:19px;margin:0 0 8px;font-feature-settings:"tnum"}
@@ -618,11 +613,13 @@ const PATH = {
   chevsDown: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
   play: '<path d="M6 4l14 8-14 8z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
+  pauseb: '<rect x="5" y="4" width="4.6" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="14.4" y="4" width="4.6" height="16" rx="1.2" fill="currentColor" stroke="none"/>',
   reply: '<path d="M16 5H8.5a4.5 4.5 0 0 0 0 9H20"/><path d="m17 11 3 3-3 3"/>',
   list: '<path d="M4.5 3v10.5a3 3 0 0 0 3 3h4"/><path d="m9.5 13.5 3 3-3 3"/><path d="M15.5 7.5h5.5M15.5 12.5h5.5M15.5 17.5h5.5"/>',
   book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>',
   bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   ext: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
@@ -641,7 +638,7 @@ let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
 function say(msg) { const s = $('#sr'); if (s) s.textContent = msg; }
 function log(ev, extra) { const line = ev + (extra ? ' ' + JSON.stringify(extra) : ''); const el = $('#evlog'); if (el) el.textContent = line + '\n' + el.textContent; }
-function haptic() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* not supported */ } }
+function haptic(ms = 12) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* not supported */ } }
 
 /* ---------- 2. market data ---------- */
 const DATA = {};
@@ -1401,7 +1398,7 @@ function rail() {
     <h3>Phone clock</h3><div class="seg" id="clk">${Object.entries(CLOCKS).map(([k, c]) => `<button class="opt" data-k="${k}" aria-pressed="${S.clock === k}">${c.label}<small>${c.sub}</small></button>`).join('')}</div>
     <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Stories ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer for me<small>Types this trade's sample answer</small></button><button class="opt" id="dtell">Tell a trade for me<small>Runs the next untold story from start to finish</small></button><button class="opt" id="dorder">Open a closed trade in Orders<small>OR-S1 · Tell this trade's story</small></button><button class="opt" id="dweb">Open a shared story page<small>S6 · opens in a new tab</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears stories and answers on this device</small></button></div>
     <h3>Events</h3><div class="log" id="evlog" aria-label="Analytics events"></div>
-    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.5). Charts are the payoff prototype itself.</p>`;
+    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.6). Charts are the payoff prototype itself.</p>`;
   const setClock = () => { $('#sbclock').textContent = C().hm; };
   setClock();
   $$('#clk button', d).forEach((b) => b.onclick = () => { S.clock = b.dataset.k; save(); $$('#clk button', d).forEach((x) => x.setAttribute('aria-pressed', x === b)); setClock(); home(); log('clock', { at: C().label }); });
@@ -1443,7 +1440,7 @@ else { fit(); rail(); show(kyro(), 'none'); }
 /* ---------- 18. Playback (S2): the one screen for telling a trade's story and for opening it later ---------- */
 // The trade's charts fill the screen above a timeline. While it's being told, the trade plays forward from the entry and stops at
 // each add and exit for a reason; the trader can drag back to any of them and change the words, which show on the chart, by that fill.
-// Once finished, the same line shows the P&L at any minute.
+// Once finished, the same timeline shows the P&L at any minute.
 const STEPS = ['edge', 'replay', 'fill', 'takeaway'];
 const telling = () => !!F().cur && STEPS.includes(F().step);
 const lastFill = (T) => T.fills.length - 1;
@@ -1485,7 +1482,7 @@ function tellActions(id) {
   $('[data-again]', s).onclick = () => { s._close(); delete S.stories[id]; delete S.drafts[id]; delete S.snaps[id]; F().cur = null; tell(id); };
 }
 // B8 Story in words: everything the trader said, with the P&L's high and low. A tap moves the chart to that moment
-function storyWords(id, seek) {
+function storyWords(id, moveTo) {
   const T = TR[id], st = story(id) || {}, edge = st.edge && !st.edge.skipped ? st.edge : null, series = pnlSeries(T);
   const peak = series.reduce((a, b) => b.total > a.total ? b : a), low = series.reduce((a, b) => b.total < a.total ? b : a);
   const row = (m, time, name, text, none, extra = '') => `<li data-m="${m}" tabindex="0" role="button"><span class="tt">${time}</span><div><b>${name}</b><p class="${text ? '' : 'mut'}">${text ? esc(text) : none}</p>${extra}</div></li>`;
@@ -1493,15 +1490,15 @@ function storyWords(id, seek) {
     <ol class="tl">${row(T.entry, tm(T.entry, T.sec), 'Entry · your edge', words(id, 0), 'No edge given', edge && edge.tags && edge.tags.length ? `<div class="tg2">${edge.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : '')}
     ${T.fills.slice(1).map((x, j) => row(x.t, tm(x.t), x.lbl, words(id, j + 1), 'No reason added')).join('')}
     ${st.takeaway ? row(T.exit, '', 'What you want to remember', st.takeaway, '') : ''}</ol>${marketOpen() ? '' : '<button class="btn" data-edit>Edit</button>'}`);
-  $('#toast').classList.remove('on'); const s = $('#sheet'), go = (li) => { s._close(); seek(+li.dataset.m); };
+  $('#toast').classList.remove('on'); const s = $('#sheet'), go = (li) => { s._close(); moveTo(+li.dataset.m); };
   $$('.tl li', s).forEach((li) => { li.onclick = () => go(li); li.onkeydown = (e) => { if (e.key === 'Enter') go(li); }; });
   const b = $('[data-edit]', s); if (b) b.onclick = () => { s._close(); setTimeout(() => editStory(id), 200); };
 }
 
-// an answer field: labelled by its question, grows to four lines while it's in use, two at rest. Enter sends on a keyboard; on a phone Return is a new line
+// an answer field: labelled by its question, grows to four lines while it's in use, one at rest, since the words then show on the chart. Enter sends on a keyboard; on a phone Return is a new line
 const fieldHTML = (key, value, ph) => `<div class="fld"><textarea id="f-${key}" rows="1" maxlength="${key === 0 ? LIMIT.edge : LIMIT.words}" placeholder="${ph}">${esc(value || '')}</textarea><button type="button" data-mic aria-label="Answer by voice">${ic('mic', 19)}</button></div>`;
 function wireField(box, sample, onInput, onEnter) {
-  const REST = 71, FULL = 117, ta = $('textarea', box);
+  const REST = 48, FULL = 117, ta = $('textarea', box);
   const size = () => { ta.style.height = 'auto'; const need = ta.scrollHeight + 25, on = document.activeElement === ta; ta.style.height = Math.min(on ? FULL : REST, need) + 'px'; if (!on) ta.scrollTop = 0; $('.fld', box).classList.toggle('more', !on && need > REST); };
   ta.addEventListener('focus', size); ta.addEventListener('blur', size); ta.addEventListener('input', () => { size(); onInput(ta.value); });
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && (e.metaKey || e.ctrlKey || matchMedia('(pointer: fine)').matches)) { e.preventDefault(); onEnter(); } });
@@ -1515,13 +1512,16 @@ function playback(id, o) {
   // a story being viewed keeps its own place, so a trade left half told stays where it was
   const f = o.view ? { cur: id, step: 'ready', fi: n, max: n, clock: T.exit } : F(), keep = () => { if (!o.view) save(); };
   if (f.step === 'replay') { f.step = 'fill'; f.clock = T.fills[f.fi].t; }
-  let pos = f.clock == null ? T.entry : f.clock, sent = null, raf = 0, fr = null, mode = '', at = 0, penOn = false, dragging = false, draft = '', noted = '', closed = -1;
-  const done = () => f.step === 'ready', reach = () => done() ? T.exit : T.fills[f.max || 0].t;
+  // pos: the minute on the centre line. free: where a finger or a flick has it, which can be past either end. far: the furthest minute played to
+  let pos = f.clock == null ? T.entry : f.clock, free = pos, far = T.fills[f.max || 0].t, sent = null, raf = 0, playing = false, fr = null, mode = '', at = 0, penOn = false, dragging = false, draft = '', noted = '', closed = -1, wide = 0, clear = 56;
+  const done = () => f.step === 'ready', reach = () => done() ? T.exit : Math.max(T.fills[f.max || 0].t, far);
+  // until the edge is given or skipped, nothing about the rest of the trade shows: no lines after the entry, no stops, no times
+  const locked = () => f.step === 'edge' && !(story(id) || {}).edge;
   const el = h(`<section class="pb" aria-label="${o.view ? 'Story' : "Tell this trade's story"}"><header class="tb"></header><div class="ch"></div><div class="pb-b">
-    <div class="tp"><button class="tp-p" aria-label="Play"></button><div class="trk"><i class="rail"></i><i class="far"></i><i class="run"></i><span class="dts"></span><i class="head"></i>
-      <input type="range" min="${T.entry}" max="${T.exit}" step="1" aria-label="Trade timeline"><span class="lock" hidden>The rest stays hidden until you answer</span></div><span class="tp-t"></span></div>
+    <div class="tape"><canvas class="tape-c" aria-hidden="true"></canvas><input type="range" min="${T.entry}" max="${T.exit}" step="1" aria-label="Trade timeline">
+      <span class="tape-l" hidden>${ic('lock', 13, 2)}Hidden until you answer</span><button class="tape-b"><i class="tape-i"></i><span class="tape-t"></span></button></div>
     <div class="dock"></div></div></section>`);
-  const q = (s) => $(s, el), trk = q('.trk'), knob = q('.head'), range = q('.trk input'), playB = q('.tp-p'), dock = q('.dock');
+  const q = (s) => $(s, el), box = q('.tape'), strip = timeline(box, T, series), range = q('.tape input'), playB = q('.tape-b'), dock = q('.dock');
   function set(step, fi, clock) { f.step = step; f.fi = fi; f.max = Math.max(f.max || 0, fi); f.clock = clock; keep(); }
 
   function header() {
@@ -1533,25 +1533,16 @@ function playback(id, o) {
     const l = q('[data-list]'); if (l) l.onclick = () => { stop(); tradeList(id); };
   }
 
-  // ---- the line ----
-  const frac = (m) => (m - T.entry) / span, W = () => trk.clientWidth - 16;
-  // green for the minutes the trade was in profit after charges, red for the minutes it was in loss: the same figure the finished story shows at the handle
-  const tone = (() => {
-    const at = (i) => (i / span * 100).toFixed(3) + '%', stops = []; let from = 0;
-    for (let i = 1; i <= span; i++) { const up = series[i].total >= 0; if (i < span && series[i + 1].total >= 0 === up) continue; stops.push(`var(--${up ? 'up' : 'dn'}) ${at(from)} ${at(i)}`); from = i; }
-    return `linear-gradient(90deg,${stops.join(',')})`;
-  })();
-  q('.run').style.background = q('.far').style.background = tone;
-  const upTo = (s, m) => { q(s).style.clipPath = `inset(0 ${(100 - clamp(frac(m), 0, 1) * 100).toFixed(3)}% 0 0)`; };
+  // ---- the timeline ----
   function paint(vis = pos) {
-    knob.style.transform = `translateX(${frac(vis) * W()}px)`; upTo('.run', vis); upTo('.far', reach());
-    q('.tp-t').textContent = tm(Math.round(pos)); range.value = Math.round(pos);
-    const hit = T.fills.find((x) => x.t === Math.round(pos)); range.setAttribute('aria-valuetext', tm(Math.round(pos)) + (hit ? ', ' + hit.lbl : '') + (f.step === 'edge' ? '' : series[Math.round(pos) - T.entry].total >= 0 ? ', in profit' : ', in loss'));
+    const k = Math.round(pos), hit = T.fills.find((x) => x.t === k), t = tm(k); q('.tape-t').textContent = t; range.value = k;
+    if (wide !== t.length) { wide = t.length; clear = playB.offsetWidth / 2 + 20; }   // the times beside the label keep clear of it
+    strip.paint({ at: vis, reach: reach(), max: f.max || 0, done: done(), locked: locked(), clear });
+    range.setAttribute('aria-valuetext', tm(k) + (hit ? ', ' + hit.lbl : '') + (locked() ? '' : series[k - T.entry].total >= 0 ? ', in profit' : ', in loss'));
   }
-  function dots() { q('.dts').innerHTML = f.step === 'edge' && !f.max ? '' : T.fills.map((x, i) => `<i class="dot ${x.side === 'S' ? 's' : ''} ${done() || i <= (f.max || 0) ? '' : 'no'}" style="left:calc(8px + ${frac(x.t)} * (100% - 16px))"></i>`).join(''); }
   // move time. While it's being told the candles themselves wind back and forward; once finished a cursor moves over the whole trade
   function seek(m, vis) {
-    pos = clamp(m, T.entry, T.exit); const k = Math.round(pos); paint(vis);
+    pos = clamp(m, T.entry, T.exit); if (vis == null) free = pos; far = Math.max(far, pos); const k = Math.round(pos); paint(vis);
     if (k !== sent && fr) { sent = k; chartCall(fr, done() ? { type: 'cursor', t: k } : { type: 'clock', end: k }); if (done()) readout(); }
     if (!done()) f.clock = k; note();
   }
@@ -1567,20 +1558,35 @@ function playback(id, o) {
   const fillAt = (m) => T.fills.findIndex((x) => x.t === Math.round(m));
 
   // ---- playing ----
-  function stop() { cancelAnimationFrame(raf); raf = 0; playB.innerHTML = `<span style="margin-left:2px">${ic('play', 20)}</span>`; playB.setAttribute('aria-label', 'Play'); }
+  // the time label on the centre line plays and pauses. It's only a label while a question is up: the button by the answer carries on from there
+  function playUI() {
+    const can = playing || mode === 'cap' || mode === 'fin'; playB.disabled = !can; if (can) playB.setAttribute('aria-label', playing ? 'Pause' : 'Play'); else playB.removeAttribute('aria-label');
+    q('.tape-i').innerHTML = !can ? '' : playing ? ic('pauseb', 12) : ic('play', 12); wide = 0;
+  }
+  function stop() { cancelAnimationFrame(raf); raf = 0; playing = false; playUI(); }
   function run(to, ms, then) {
-    stop(); const from = pos, t0 = performance.now(); playB.innerHTML = ic('pause', 20, 3); playB.setAttribute('aria-label', 'Pause'); knob.classList.remove('rest');
+    stop(); const from = pos, t0 = performance.now(); playing = true; playUI();
     const tick = () => { if (!el.isConnected) return; const k = RM ? 1 : clamp((performance.now() - t0) / ms, 0, 1); seek(from + (to - from) * k); if (k < 1) raf = requestAnimationFrame(tick); else { stop(); then && then(); } };
     raf = requestAnimationFrame(tick);
   }
   function playOn() {
-    if (done()) { if (pos >= T.exit) seek(T.entry); run(T.exit, replayMs(T.exit - pos) * 2); return; }
+    if (done()) { const go = () => run(T.exit, replayMs(T.exit - pos) * 2); if (pos < T.exit) go(); else { glide(T.entry, 0, go); playing = true; playUI(); } return; }
     const i = T.fills.findIndex((x) => x.t > pos + .01); if (i < 0) { ask('tk'); return; }
-    f.step = 'replay'; f.fi = i; keep(); caption(); run(T.fills[i].t, replayMs(T.fills[i].t - pos), () => { haptic(); ask(i); });
+    f.step = 'replay'; f.fi = i; keep(); run(T.fills[i].t, replayMs(T.fills[i].t - pos), () => { haptic(); ask(i); }); caption();
   }
-  playB.onclick = () => { if (raf) { stop(); if (!done()) caption(); } else playOn(); };
+  // a spring with no bounce, settling on a minute. After a flick it's softer, so it leaves the finger at the finger's speed and only slows down
+  function glide(to, v = 0, then) {
+    stop(); const w = v ? .014 : .022, d = free - to, t0 = performance.now(), end = () => { seek(to); then && then(); };
+    if (RM || !v && Math.abs(d) * strip.ppm < .5) { end(); return; }
+    const tick = () => {
+      if (!el.isConnected) return; const t = performance.now() - t0, x = to + (d + (v + w * d) * t) * Math.exp(-w * t);
+      if (t > 900 || t > 50 && Math.abs(x - to) * strip.ppm < .3) { raf = 0; end(); return; } move(x, !!v); raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  playB.onclick = () => { if (performance.now() - dropped < 80) return; if (!playing) { playOn(); return; } glide(Math.round(pos), 0, rest); };
 
-  // ---- under the line: a question, what's happening, or the finished story ----
+  // ---- under the timeline: a question, what's happening, or the finished story ----
   function swap(html, cls = '') {
     const had = dock.contains(document.activeElement), old = $('.dk:not(.out)', dock), d = h(`<div class="dk ${cls}">${html}</div>`);
     if (old) { old.classList.add('out'); old.inert = true; setTimeout(() => old.remove(), 110); } dock.appendChild(d);
@@ -1590,7 +1596,7 @@ function playback(id, o) {
   function ask(i) {
     mode = 'ask'; at = i; const tk = i === 'tk', edge = i === 0, x = T.fills[i];
     if (tk) set('takeaway', n, T.exit); else set(edge ? 'edge' : 'fill', i, x.t);
-    lock(); dots(); seek(tk ? T.exit : x.t);
+    lock(); seek(tk ? T.exit : x.t);
     const st = ensureStory(id), val = tk ? st.takeaway : words(id, i), strokes = drawn(id).length, question = tk ? 'Anything you want to remember from this one?' : edge ? 'What was your edge here?' : askOf(T, i);
     const d = swap(`<div class="qh">${tk || edge ? '' : mark(x)}<label class="qq" for="f-${i}">${question}</label>${edge ? `<button class="pbtn txt" data-draw>${ic('pencil', 15, 1.9)}${strokes ? 'Edit' : 'Draw it'}</button><button class="pbtn txt" data-none>No edge</button>` : ''}</div>
       <div class="ar">${fieldHTML(i, val === 'Drawn on the chart' ? '' : val, edge ? 'What did you see?' : 'A few words (optional)')}<button class="pbtn pri go ${tk ? 't' : ''}" data-go ${tk ? '' : `aria-label="${i === n ? 'Continue' : 'Play to the next fill'}"`}>${tk ? 'Finish' : i === n ? ic('chevR', 20, 2.2) : `<span style="margin-left:3px;display:grid">${ic('play', 18)}</span>`}</button></div>`);
@@ -1612,13 +1618,12 @@ function playback(id, o) {
     delete S.drafts[id]; save(); log(st.edge.skipped ? 'edge_skipped' : 'edge_answered', { trade: id, modes: [t && 'text', strokes.length && 'draw'].filter(Boolean), tags: st.edge.tags });
   }
   function caption() {
-    mode = 'cap'; const x = T.fills[chapterAt(pos)]; lock(); dots(); note();
-    swap(`<div class="eb">${mark(x)}${tm(x.t)}</div><p class="cap">${raf || f.step === 'replay' ? 'Playing on to the next fill' : dragging ? '' : 'Paused. Tap play to carry on'}</p>`);
+    mode = 'cap'; const x = T.fills[chapterAt(pos)]; lock(); note();
+    swap(`<div class="eb">${mark(x)}${tm(x.t)}</div><p class="cap">${playing ? 'Playing on to the next fill' : dragging ? '' : 'Paused. Tap play to carry on'}</p>`);
   }
-  // until the edge is given or skipped, nothing about the rest of the trade shows: no fills on the line, no times
-  function lock() { const l = f.step === 'edge' && !(story(id) || {}).edge; q('.lock').hidden = !l; trk.toggleAttribute('data-locked', l); playB.disabled = l; range.disabled = l; q('.tp-t').style.visibility = l ? 'hidden' : ''; }
+  function lock() { const l = locked(); q('.tape-l').hidden = !l; box.toggleAttribute('data-locked', l); range.disabled = l; playUI(); }
   function draw() {
-    penOn = true; mode = 'draw'; chartCall(fr, { type: 'pen', on: true, col: '#e42a99' });
+    penOn = true; mode = 'draw'; playUI(); chartCall(fr, { type: 'pen', on: true, col: '#e42a99' });
     const d = swap(`<div class="qh"><p class="qq">Circle what you saw, on either chart</p></div><div class="row"><span class="l"><button class="pbtn txt" data-u>Undo</button><button class="pbtn txt" data-c>Clear</button></span><button class="pbtn pri" data-ok>Done</button></div>`);
     $('[data-u]', d).onclick = () => chartCall(fr, { type: 'undo' }); $('[data-c]', d).onclick = () => chartCall(fr, { type: 'clear' });
     $('[data-ok]', d).onclick = async () => { chartCall(fr, { type: 'pen', on: false }); const r = await chartStrokes(fr, false); if (!el.isConnected) return; penOn = false; S.drafts[id] = r.strokes; save(); ask(0); };
@@ -1642,35 +1647,52 @@ function playback(id, o) {
     $('[data-save]', r).onclick = () => { toggleSave(id); buttons(); }; $('[data-share]', r).onclick = () => openShare(id, 'story');
   }
   function fin() {
-    mode = 'fin'; el.classList.add('done'); lock(); dots(); note(); const nx = after();
+    mode = 'fin'; el.classList.add('done'); lock(); paint(); note(); const nx = after();
     const d = swap(`<div class="top"><div class="pl"></div>${nx ? `<button class="pbtn txt nx">${nx[0]}${ic('chevR', 14, 2)}</button>` : ''}</div><div class="row"></div>`, 'fin');
     if (nx) $('.nx', d).onclick = nx[1]; buttons(); readout();
   }
   async function end() {
     haptic(); const st = ensureStory(id); st.done = true; st.skipped = false; st.deleted = false; f.step = 'ready'; if (f.from !== 'orders') S.ready.push(id); save(); log('story_ready', { trade: id });
-    header(); fin(); toast('Story ready. Drag the line to see your P&L');
+    header(); fin(); toast('Story ready. Drag the timeline to see your P&L');
     chartCall(fr, { type: 'clock', end: 374 }); await wait(90); const w = fitFor(T, drawn(id), ['n', 'o']); chartCall(fr, { type: 'fit', from: w.from, to: w.to }); await wait(90);
     const img = await chartSnap(fr, 'idx-plot', 'image/jpeg', .8); if (img) { S.snaps[id] = img; save(); } if (!el.isConnected) return; sent = null; seek(T.exit);
   }
   el._render = () => { if (!done() || !told(id)) return; header(); buttons(); readout(); note(); };
   el._onback = el._render;
 
-  // ---- dragging: 1:1 under the finger, sticky at each fill, elastic past what's been told ----
-  let snapped = null;
-  const fromX = (x) => { const r = trk.getBoundingClientRect(), s = r.width / trk.clientWidth; return T.entry + (x - r.left - 8 * s) / (W() * s) * span; };
-  function drag(e) {
-    const raw = fromX(e.clientX), lim = reach(); let m = clamp(raw, T.entry, lim), vis = m; const near = T.fills.find((x) => x.t <= lim && Math.abs(x.t - m) / span * W() < 7);
-    if (near) { m = vis = near.t; if (snapped !== near.t) haptic(); } snapped = near ? near.t : null; if (raw > lim) vis = lim + (Math.min(raw, T.exit + 1) - lim) * .12; seek(m, vis);
-  }
-  trk.addEventListener('pointerdown', (e) => { if (range.disabled || penOn) return; stop(); dragging = true; snapped = null; knob.classList.remove('rest'); trk.setPointerCapture(e.pointerId); drag(e); if (!done() && mode !== 'cap') caption(); });
-  trk.addEventListener('pointermove', (e) => { if (!dragging) return; const i = chapterAt(pos); drag(e); if (!done() && chapterAt(pos) !== i) caption(); });
-  const up = () => {
-    if (!dragging) return; dragging = false; knob.classList.add('rest'); paint(); if (done()) { log('pnl_scrubbed', { trade: id }); return; }
+  // ---- a finger on the timeline: the lines stay under it and pull back past either end. Let go and it settles on a minute; a flick carries on first ----
+  let hold = null, dropped = 0;
+  const unit = () => strip.ppm * box.getBoundingClientRect().width / box.clientWidth;   // a minute in screen px: the desktop phone frame is scaled
+  const band = (x) => { const end = clamp(x, T.entry, reach()), o = (x - end) * strip.ppm; return end + Math.sign(o) * 22 * (1 - Math.exp(-Math.abs(o) / 48)) / strip.ppm; };
+  const land = (m, pull) => { m = clamp(m, T.entry, reach()); const off = (y) => Math.abs(y.t - m) * strip.ppm, x = T.fills.filter((y) => y.t <= reach() && off(y) < pull).sort((a, b) => off(a) - off(b))[0]; return x ? x.t : Math.round(m); };
+  const near = () => done() ? 0 : 10;   // while telling, a stop close by draws the finger in, since that's where the questions are
+  // a tick under the finger at each minute, a stronger one at a fill
+  function move(x, feel) { const k = Math.round(pos); free = x; seek(clamp(x, T.entry, reach()), band(x)); if (feel && Math.round(pos) !== k) haptic(fillAt(pos) >= 0 ? 14 : 5); }
+  function rest() {
+    if (done()) { log('pnl_scrubbed', { trade: id }); return; }
     const i = fillAt(pos); if (i >= 0) ask(i); else { f.step = 'fill'; f.fi = Math.max(1, chapterAt(pos)); keep(); caption(); }
+  }
+  box.addEventListener('pointerdown', (e) => {
+    if (hold && hold.on || penOn || locked() || e.button) return; const label = !!e.target.closest('.tape-b');
+    hold = { id: e.pointerId, x: e.clientX, label, caught: !!raf, on: false, pts: [] }; if (!label && raf) stop();
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!hold || e.pointerId !== hold.id) return; if (!e.buttons) { up(e); return; }   // a mouse let go outside the box
+    if (!hold.on) { if (Math.abs(e.clientX - hold.x) < 4) return; stop(); hold.on = dragging = true; hold.x = e.clientX; hold.from = free; box.setPointerCapture(e.pointerId); if (!done()) caption(); return; }
+    const i = chapterAt(pos); move(hold.from - (e.clientX - hold.x) / unit(), true); hold.pts.push([e.timeStamp, free]); if (!done() && chapterAt(pos) !== i) caption();
+  });
+  const up = (e) => {
+    if (!hold || e.pointerId !== hold.id) return; const o = hold; hold = null;
+    if (!o.on) {   // a tap: go to that badge or that minute, or just stop if it was moving. On the time label the tap is play or pause
+      if (o.label || e.type !== 'pointerup') { if (o.caught && !raf && !o.label) glide(Math.round(pos), 0, rest); return; }
+      const r = box.getBoundingClientRect(), badge = (e.clientY - r.top) / r.height < .3, to = o.caught ? Math.round(pos) : land(pos + (e.clientX - r.left) / unit() - strip.centre / strip.ppm, badge ? 14 : near()); if (o.caught || to !== pos) glide(to, 0, rest); return;
+    }
+    dragging = false; dropped = performance.now(); const p = o.pts.filter((x) => e.timeStamp - x[0] < 90), a = p[0], z = p[p.length - 1], v = p.length > 1 && z[0] > a[0] ? clamp((z[1] - a[1]) / (z[0] - a[0]), -3 / strip.ppm, 3 / strip.ppm) : 0;
+    glide(land(free + v * 150, near()), v, rest);
   };
-  trk.addEventListener('pointerup', up); trk.addEventListener('pointercancel', up);
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
   range.addEventListener('input', () => { stop(); seek(Math.min(+range.value, reach())); if (done()) return; const i = fillAt(pos); if (i >= 0) ask(i); else caption(); });
-  const rs = () => paint(); addEventListener('resize', rs);
+  const rs = () => { strip.size(); paint(); }; addEventListener('resize', rs);
 
   el._start = () => {
     const strokes = drawn(id);
@@ -1681,17 +1703,81 @@ function playback(id, o) {
       else if (m.type === 'changed') chartStrokes(fr, false).then((r) => { if (penOn) { S.drafts[id] = r.strokes; save(); } });
       else if (m.type === 'limit') toast('Up to 20 strokes. Undo to draw more');
       else if (m.type === 'cross' && done() && !raf && !dragging && m.t != null && m.t >= T.entry && m.t <= T.exit) seek(m.t);
-      else if (m.type === 'marker' && !raf && !penOn) { closed = -1; noted = ''; if (done()) seek(T.fills[m.i].t); else if (m.i <= f.max) ask(m.i); note(); }
+      else if (m.type === 'marker' && !raf && !penOn) { closed = -1; noted = ''; if (done()) glide(T.fills[m.i].t); else if (m.i <= f.max) glide(T.fills[m.i].t, 0, () => ask(m.i)); }
       else if (m.type === 'noteClose') closed = m.i;
-      else if (m.type === 'noteTap' && !raf && !penOn) { if (done()) storyWords(id, seek); else if (mode !== 'ask') ask(m.i); }
+      else if (m.type === 'noteTap' && !raf && !penOn) { if (done()) storyWords(id, glide); else if (mode !== 'ask') ask(m.i); }
     };
-    header(); stop(); if (done()) { pos = T.exit; fin(); paint(); } else ask(f.step === 'edge' ? 0 : f.step === 'takeaway' ? 'tk' : f.fi);
+    strip.size(); document.fonts.ready.then(() => el.isConnected && paint()); header(); stop(); if (done()) { pos = free = T.exit; fin(); } else ask(f.step === 'edge' ? 0 : f.step === 'takeaway' ? 'tk' : f.fi);
   };
   // the demo rail's "Answer for me"
   el._auto = () => { const d = $('.dk:not(.out)', dock), ta = $('textarea', d); if (mode !== 'ask' || raf || !ta) return false; ta.value = sampleWords(id, at); ta.dispatchEvent(new Event('input')); $('[data-go]', d).click(); return true; };
-  el._done = done; el._words = () => storyWords(id, seek);
-  el._onclose = () => { stop(); removeEventListener('resize', rs); if (fr) delete CHART_ON[fr.dataset.cid]; };
+  el._done = done; el._words = () => storyWords(id, glide);
+  el._onclose = () => { stop(); strip.stop(); removeEventListener('resize', rs); if (fr) delete CHART_ON[fr.dataset.cid]; };
   return el;
+}
+
+/* ---------- 19. the timeline on Playback ----------
+   A card under the two charts, with one line for each market minute sliding under a fixed centre line. A minute the trader has been
+   through is green in profit and red in loss (after charges), and taller the further the trade was from zero. The minutes ahead are
+   short grey lines and the stops ahead are plain rings, so nothing still to come gives itself away.
+   This file only draws. Where the time is, and what a finger does, are in playback.js */
+function timeline(box, T, series) {
+  const H = 80, PIN = 13, R = 7.5, MID = 36.5, LOW = 11, HIGH = 27, TICK = 9, AXIS = 64.5, UP_PAD = 5, SIDE = 26;
+  const cv = $('canvas', box), g = cv.getContext('2d'), span = Math.max(1, T.exit - T.entry), css = getComputedStyle(document.documentElement), UP = css.getPropertyValue('--up').trim(), DN = css.getPropertyValue('--dn').trim();
+  // the tallest line is the furthest the trade has been from zero so far, and at least 5% of the first buy, so a few rupees don't fill the box
+  const least = T.fills[0].p * T.fills[0].lots * LOT * .05, tall = series.map(() => 0), pins = T.fills.map(() => 0), ahead = [0], times = {};
+  let W = 0, d = 1, ppm = 5, lw = 2.5, cx = 0, s = null, raf = 0, was = 0, first = true;
+
+  // the whole trade stays in view up to about 45 minutes; a longer one scrolls. Whole device pixels, so every line is as sharp as the next
+  function size() {
+    W = box.clientWidth; if (!W) return; d = Math.max(1, devicePixelRatio * (box.getBoundingClientRect().width / W || 1));
+    cv.width = Math.round(W * d); cv.height = Math.round((H + UP_PAD) * d); cv.style.height = H + UP_PAD + 'px';
+    ppm = Math.floor(clamp((W / 2 - SIDE) / span, 4, 9) * d) / d; const n = Math.max(2, Math.round(Math.min(3, ppm * .52) * d)); lw = n / d; cx = (Math.round(W / 2 * d) + (n % 2 ? .5 : 0)) / d;
+  }
+  const line = (x, h, col, a) => { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); g.roundRect(x - lw / 2, MID - h / 2, lw, h, lw / 2); g.fill(); };
+  function draw(now) {
+    raf = 0; if (!s || !W) return; const dt = Math.min(40, now - was || 16); was = now;
+    const seen = Math.max(s.reach, s.at) - T.entry + .01, X = (i) => cx + (T.entry + i - s.at) * ppm, ease = first || RM ? 1 : 1 - Math.exp(-dt / 70); let moving = false, top = least;
+    for (let i = 0; i <= span && i <= seen; i++) top = Math.max(top, Math.abs(series[i].total));
+    const to = (arr, i, v) => { if (arr[i] == null) arr[i] = v; const n = arr[i] + (v - arr[i]) * ease; arr[i] = Math.abs(v - n) < .05 ? v : n; if (arr[i] !== v) moving = true; return arr[i]; };
+    const edge = (x) => clamp((Math.min(x, W - x) - 4) / (SIDE - 4), 0, 1);
+    g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H + UP_PAD); g.translate(0, UP_PAD);
+
+    // the lines. The one under the centre line steps aside for it. Only the market's own minutes, 9:15 am to 3:30 pm, get a time
+    const a = Math.floor((s.at - T.entry) - cx / ppm), b = Math.ceil((s.at - T.entry) + cx / ppm), open = (i) => T.entry + i >= 0 && T.entry + i <= 375, step = [5, 10, 15, 30, 60].find((k) => k * ppm >= 46) || 60;
+    // what lies after the entry fades in once the edge is given
+    const show = to(ahead, 0, s.locked ? 0 : 1);
+    for (let i = 0; i <= span; i++) to(tall, i, i <= seen ? LOW + (HIGH - LOW) * Math.min(1, Math.abs(series[i].total) / top) : 0);
+    for (let i = a; i <= b; i++) {
+      if (i > 0 && !show) break; const x = X(i), e = edge(x) * clamp((Math.abs(x - cx) - 1) / 2, 0, 1) * (i > 0 ? show : 1), inside = i >= 0 && i <= span, h = inside ? tall[i] : 0, k = clamp(h / LOW, 0, 1);
+      if (k < 1) line(x, TICK, !open(i) ? '#2b2b2b' : (T.entry + i + 15) % step ? inside ? '#5a5a5a' : '#3b3b3b' : inside ? '#9a9a9a' : '#6b6b6b', e * (1 - k));
+      if (k > 0) line(x, Math.max(TICK, h), series[i].total >= 0 ? UP : DN, e * k * (T.entry + i <= s.at + .01 ? 1 : .4));
+    }
+    // times. One that would touch the label on the centre line steps out of its way
+    g.font = '400 11px SahiSans, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#8f8f8f';
+    for (let i = a; i <= b; i++) {
+      if ((T.entry + i + 15) % step || !open(i)) continue; const x = X(i); g.globalAlpha = (i > 0 ? show : 1) * clamp((Math.min(x, W - x) - 18) / 10, 0, 1) * to(times, i, Math.abs(x - cx) > s.clear ? 1 : 0); if (g.globalAlpha) g.fillText(tmShort(T.entry + i), x, AXIS);
+    }
+    // the centre line, with a dot where it leaves the box. At a fill its pin takes the dot's place as the head of the line.
+    // Then the pins: the one nearest the centre last, so it's never covered
+    const by = T.fills.map((f, i) => ({ f, i, x: X(f.t - T.entry) })).sort((p, r) => Math.abs(r.x - cx) - Math.abs(p.x - cx)), next = by[by.length - 1], head = 1 - pins[next.i] * clamp((9 - Math.abs(next.x - cx)) / 3, 0, 1);
+    g.fillStyle = '#fff'; g.globalAlpha = 1; g.fillRect(cx - 1, head < 1 ? PIN : 0, 2, 54); g.globalAlpha = head; if (head < 1) g.fillRect(cx - 1, 0, 2, PIN); g.beginPath(); g.arc(cx, 0, 3, 0, 7); g.fill();
+    by.forEach(({ f, i, x }) => {
+      const on = to(pins, i, s.done || i <= s.max || f.t <= s.at + .01 ? 1 : 0), e = edge(x) * (i ? show : 1); if (!e) return; const buy = f.side === 'B';
+      if (on < 1) { g.globalAlpha = e * (1 - on); g.strokeStyle = '#7d7d7d'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, PIN, 3.6, 0, 7); g.stroke(); }
+      if (!on) return; const near = clamp(1 - Math.abs(x - cx) / 16, 0, 1), r = R * (.5 + .5 * on) + 2 * near * near;
+      g.globalAlpha = e * on * .55; g.fillStyle = '#fff'; g.fillRect(x - .5, PIN + r, 1, Math.max(0, MID - tall[f.t - T.entry] / 2 - PIN - r));
+      g.globalAlpha = e * on; g.beginPath(); g.arc(x, PIN, r, 0, 7); g.fillStyle = buy ? '#fff' : '#171717'; g.fill(); if (!buy) { g.strokeStyle = '#fff'; g.lineWidth = 1.3; g.beginPath(); g.arc(x, PIN, r - .65, 0, 7); g.stroke(); }
+      g.fillStyle = buy ? '#000' : '#fff'; g.font = `700 ${(r * 1.2).toFixed(2)}px SahiSans, sans-serif`; g.fillText(buy ? 'B' : 'S', x, PIN + .5);
+    });
+    g.globalAlpha = 1; first = false; if (moving) raf = requestAnimationFrame(draw);
+  }
+  return {
+    size, get ppm() { return ppm; }, get centre() { return cx; },
+    // at: the minute under the centre line; reach: how far the trader has been; max: the last fill they reached; clear: room the time label needs on each side
+    paint(state) { s = state; cancelAnimationFrame(raf); draw(performance.now()); },
+    stop() { cancelAnimationFrame(raf); s = null; },
+  };
 }
 
 </script>

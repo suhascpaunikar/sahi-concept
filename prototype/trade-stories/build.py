@@ -3,7 +3,7 @@
 Every chart is the payoff prototype itself: its built index.html (../payoff-mobile/index.html) is embedded with the
 Trade Stories adapter (src/payoff-embed.js and .css) and loaded into each chart from a blob URL.
 
-Inputs: src/shell.html, src/app.css, src/app.js, src/playback.css and src/playback.js (the screen a story is told on), the real Kite 1-minute CSVs in ../payoff/data/ (the days the sample
+Inputs: src/shell.html, src/app.css, src/app.js, src/playback.css, src/playback.js and src/timeline.js (the screen a story is told on, and its timeline), the real Kite 1-minute CSVs in ../payoff/data/ (the days the sample
 stories use) and the SAHI Sans fonts in ../payoff-mobile/src/fonts/. Run: python3 prototype/trade-stories/build.py
 Build ../payoff-mobile first if it changes.
 """
@@ -58,7 +58,7 @@ out = rd(SRC, 'shell.html')
 out = out.replace('/*FONTS*/', '\n'.join(faces))
 out = out.replace('/*CSS*/', rd(SRC, 'app.css') + '\n' + rd(SRC, 'playback.css'))
 out = out.replace('/*DATA*/', 'const MKT = ' + json.dumps(data, separators=(',', ':')) + ';\nconst PAYOFF_HTML = ' + json.dumps(po).replace('</', '<\\/') + ';')
-out = out.replace('/*JS*/', rd(SRC, 'app.js') + rd(SRC, 'playback.js'))
+out = out.replace('/*JS*/', rd(SRC, 'app.js') + rd(SRC, 'playback.js') + rd(SRC, 'timeline.js'))
 dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(D, 'index.html')
 open(dst, 'w', encoding='utf-8').write(out)
 print('wrote', dst, len(out) // 1024, 'KB')
