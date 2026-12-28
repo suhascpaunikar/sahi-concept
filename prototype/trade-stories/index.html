@@ -932,7 +932,10 @@ const codeOf = (id) => { let x = 7; for (const c of id + 'sahi') x = (x * 31 + c
 
 /* ---------- 6. screens ---------- */
 const stack = [];
+// a message belongs to the screen it came up on, so it leaves when the screen changes, either way
+const hush = () => $('#toast').classList.remove('on');
 function show(el, kind = 'push') {
+  hush();
   const host = $('#screens'); const prev = stack[stack.length - 1];
   el.classList.add('scr'); el.dataset.kind = kind; if (kind === 'push') el.classList.add('push-in'); if (kind === 'modal') el.classList.add('modal-in');
   host.appendChild(el); stack.push({ el, kind });
@@ -940,7 +943,7 @@ function show(el, kind = 'push') {
   el._onshow && el._onshow();
 }
 function back() {
-  if (stack.length < 2) return; const top = stack.pop(); const prev = stack[stack.length - 1];
+  if (stack.length < 2) return; hush(); const top = stack.pop(); const prev = stack[stack.length - 1];
   top.el.classList.add(top.kind === 'modal' ? 'modal-in' : 'push-in'); prev.el.classList.add('returning'); prev.el.classList.remove('under');
   setTimeout(() => { top.el.remove(); prev.el.classList.remove('returning'); }, 280); top.el._onclose && top.el._onclose(); prev.el._onback && prev.el._onback();
 }
@@ -1149,7 +1152,7 @@ function tradeList(on) {
 /* ---------- 10. sheets ---------- */
 // ask: called on every way out (Cancel, a swipe down, a tap outside, Esc) unless the close is sure. It returns true when the sheet should stay for now
 function sheet(html, onclose, ask) {
-  $('#toast').classList.remove('on');   // a message left from the screen behind would sit on top of the sheet
+  hush();   // a message left from the screen behind would sit on top of the sheet
   const s = $('#sheet'), d = $('#dim'), y = s.classList.contains('on') ? s.scrollTop : 0;   // drawn again while open, it stays where it was scrolled to
   s.innerHTML = '<div class="grab"></div>' + html; s.classList.add('on'); d.classList.add('on');
   const close = (sure) => { if (sure !== true && ask && ask()) return; s.classList.remove('on'); d.classList.remove('on'); onclose && onclose(); };
@@ -1310,8 +1313,8 @@ function stopSharing(id) {
 function deleteStory(id) {
   alertBox('Delete this story?', `Your edge, reasons, drawing and takeaway are deleted${story(id) && story(id).shared && !story(id).shared.stopped ? ', and the link stops working' : ''}. Your trade isn't affected.`, 'Delete', () => {
     S.stories[id] = { edge: null, notes: {}, takeaway: '', saved: false, done: false, shared: null, deleted: true }; delete S.snaps[id]; S.msgs = S.msgs.filter((m) => m.id !== id); if (F().cur === id) Object.assign(F(), { cur: null, step: 'none' }); save();
-    toast('Story deleted'); log('story_deleted', { trade: id });
-    back(); const lib = $('.lib-scr'); lib && lib._render && lib._render();
+    log('story_deleted', { trade: id });
+    back(); toast('Story deleted'); const lib = $('.lib-scr'); lib && lib._render && lib._render();
   });
 }
 
@@ -1513,7 +1516,7 @@ function rail() {
     <h3>Phone clock</h3><div class="seg" id="clk">${Object.entries(CLOCKS).map(([k, c]) => `<button class="opt" data-k="${k}" aria-pressed="${S.clock === k}">${c.label}<small>${c.sub}</small></button>`).join('')}</div>
     <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Stories ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer for me<small>Types this trade's sample answer</small></button><button class="opt" id="dtell">Tell a trade for me<small>Runs the next untold story from start to finish</small></button><button class="opt" id="dorder">Open a closed trade in Orders<small>OR-S1 · Tell this trade's story</small></button><button class="opt" id="dweb">Open a shared story page<small>S6 · opens in a new tab</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears stories and answers on this device</small></button></div>
     <h3>Events</h3><div class="log" id="evlog" aria-label="Analytics events"></div>
-    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.11). Charts are the payoff prototype itself.</p>`;
+    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.12). Charts are the payoff prototype itself.</p>`;
   const setClock = () => { $('#sbclock').textContent = C().hm; };
   setClock();
   $$('#clk button', d).forEach((b) => b.onclick = () => { S.clock = b.dataset.k; save(); $$('#clk button', d).forEach((x) => x.setAttribute('aria-pressed', x === b)); setClock(); home(); log('clock', { at: C().label }); });
