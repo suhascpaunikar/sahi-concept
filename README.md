@@ -25,6 +25,9 @@ Feature concepts for Sahi, each with a PRD and a clickable prototype: **Mirror**
 | `docs/sahi-replay-mobile-prd.md` | Replay (Mobile) PRD v1.1: after the close, Kyro replays up to 5 Option Scalper trades on the exact charts the trader saw, asks why (type, voice or draw), then reveals the result and summarises the trader's own reasons and habits. Reference screenshots in `docs/img/replay/` |
 | `prototype/replay/index.html` | Clickable phone prototype of the Replay PRD: Kyro chat after the close, 5 Option Scalper trades on real Kite prices for Tue 13 Oct 2026, answers by typing, voice or drawing, Kyro's read, daily summary and Your patterns. One self-contained file, no build step to open it |
 | `prototype/replay/src/` and `build.py` | Sources for the Replay prototype; `python3 prototype/replay/build.py` rebuilds `index.html` from the Kite CSVs in `prototype/payoff/data/`, the SAHI Sans fonts and the built payoff prototype (`prototype/payoff-mobile/index.html`), which every Replay chart embeds through `src/payoff-embed.js`. Rebuild payoff first if it changes |
+| `docs/sahi-trade-stories-mobile-prd.md` | Trade Stories (Mobile) PRD v1.13: goals, requirements, flows, 27 surfaces with a build sheet each, business rules, roles, release plan and 35 open items. Screens in `docs/img/trade-stories/` |
+| `prototype/trade-stories/index.html` | Clickable prototype of Trade Stories: tell a closed trade's story in Playback (edge at the entry, a reason at each add and exit) on the exact charts, starting from Kyro or Orders, save it to a Library, share it as an image and a link to an interactive chart page. One self-contained file, no build step to open it |
+| `prototype/trade-stories/src/` and `build.py` | Sources for the Trade Stories prototype; `python3 prototype/trade-stories/build.py` rebuilds `index.html` from the Kite CSVs, the SAHI Sans fonts and the built payoff prototype, which every chart embeds through `src/payoff-embed.js` |
 
 ## Sahi Mirror: mobile concept
 
@@ -161,7 +164,8 @@ Open `prototype/payoff-mobile/index.html`. On a desktop you get the 412 × 915 p
   - **Tap the ring:** opens the point sheet.
   - **Tap anywhere else:** clears the crosshair, and the box goes back to the live price. The point sheet's arrows show the crosshair again.
 
-- **Pan and pinch:** with no crosshair on, the candles follow your finger: drag left for newer candles and the future. Pinch zooms either way. While the crosshair is on, the point keeps its level and time and an edge pill brings it back into view.
+- **Pan and pinch:** with no crosshair on, the candles follow your finger: drag left for newer candles and the future. A flick carries on, and a touch stops it. A pinch zooms around your fingers; on a desktop the mouse wheel zooms around the pointer and a sideways scroll moves through time. While the crosshair is on, the point keeps its level and time and an edge pill brings it back into view.
+- **Movement (28 Dec 2026):** the price scale eases to its new range instead of jumping, the crosshair and the Payoff ring follow the finger and settle on their candle and level when let go, and live prices no longer change the width of the price axis, which shook the chart. The values shown are always a real candle's or point's, and a chart at rest looks exactly as it did before. It's all in `src/35_move.js`; Trade Stories uses the same code, and Replay will once it's rebuilt. With Reduce Motion on, only what a finger moves directly is smooth.
 - **Tap the readout** for B1: steppers move the level 5 points and the time one candle. Hold a stepper to repeat.
 - **Date chips** fit the view to today or to an expiry; "19 Oct" shows the holiday shift ("moved from Tue 20 Oct").
 - **Tap the option chart** for the order panel; buying while Payoff is on switches pre-trade to the held position, and a second position switches to the Payoff list.
@@ -267,3 +271,24 @@ The Kyro screens match the Kyro app: sizes, colours and states are measured from
 ### Replay surfaces covered
 
 KY-S1 Kyro empty state with the Replay and Your patterns starters · S1 Replay chat · C1 Intro · C2 Entry question · C3 Reveal with Kyro's read · C4 SL question · C5 Exit question · C6 Daily summary · C7 Nothing to replay · S2 Full-screen chart with pencil · S3 Replay history · S4 Replay settings · S5 Your patterns · B1 Voice recorder · B2 Edit what Kyro heard · B3 Summary feedback · B4 Microphone permission · M1 Delete all · N1 Replay ready push · N2 Offline banner · N3 Toasts.
+
+## Sahi Trade Stories: mobile concept
+
+Trade Stories turns a closed trade into a story the trader can keep and share. After the close, the trader asks Kyro to summarise their trades. Kyro lists the scripts they traded; for each trade it brings back both Option Scalper charts exactly as they were at the entry, with everything after it hidden, and asks what the edge was. Then it plays the trade forward from that point and stops at each add and exit ("Added 50%. What made you add?") for an optional reason. The same screen becomes the finished story, with a P&L scrub; the trader can save it to their Library, winners and losers alike, and share it as an image with a link to an interactive chart page. Kyro gives no verdicts, and a shared story never shows P&L, option prices or quantity. It is a separate concept from Replay. PRD: `docs/sahi-trade-stories-mobile-prd.md`.
+
+### Run the Trade Stories prototype
+
+Open `prototype/trade-stories/index.html` in a browser. On a desktop you get a phone frame with a demo rail; on a phone the app fills the screen and the rail sits behind the **Demo** tab.
+
+- Tap **Summarise my trades** in Kyro, then **Nifty 50**. The first trade opens in **Playback**: both charts as they were at the entry, above a timeline. Reliance and Bank Nifty show their trades, but only Nifty plays in this prototype.
+- Give your edge by typing, by the mic, or with **Draw it** (circle what you saw on either chart), then tap play. The trade plays forward and stops at each add and exit to ask why; the words are optional. Drag the timeline back to any stop to change them.
+- The timeline has one line for each market minute, moving under a fixed centre line. A minute you've been through is green in profit and red in loss, and taller the further from zero; what's ahead stays grey. B and S badges mark the fills, and the time on the centre line is the play button.
+- After the exit the same screen is the finished story: drag the timeline, hold the chart or press play to see your P&L at any minute, and tap the white note on the chart (your words, by the fill they're about) to read the whole story. **Save to Library**, **Share** and the next trade are there too.
+- Tap **Trade 1 of 5** at the top for the day's trades. A trade's P&L and number of fills stay hidden there until you've told it.
+- Close it half way and Kyro keeps your place. Finished stories show as cards in the chat. A trade opened from Orders goes straight to Playback.
+- **Share** builds the card (the Nifty chart with Entry, Added, Booked and Exit labels, your edge, your takeaway, an optional display name) and a link. Without a system share sheet for files, a stand-in sheet offers the targets, **Open the story page**, **Save image** and **Copy link**.
+- The link opens the shared story page in this same file (`#/s/…`): the interactive Nifty chart and the story, for anyone, no login. Stop sharing or delete a story and the link says it is no longer shared (on the device that shared it, in this prototype).
+- **My Library** (or Kyro ⋮ › Library) shows saved stories as a grid of setups, each a line chart with volume in the style of Sahi's breakout cards, filtered by script, tag, and won or lost. Six earlier stories are sample data.
+- The demo rail sets the phone clock (after the close; before 9:00 am next day; market hours, when telling and sharing are off and the Library is read-only), sends the push, answers for you, tells a trade for you, opens a closed trade in Orders (OR-S1), and opens a shared story page.
+
+Every chart is the payoff prototype itself, embedded with an adapter (`src/payoff-embed.js`) that sets the clock, contract, timeframes and the trader's lines, plays the clock forward for the replay, draws the fills (story labels on Nifty, B and S badges and the SL on the option chart) through payoff's drawing hook, and shows Nifty alone for the share card and the story page. Prices are real Kite 1-minute data for Nifty and the 19 Oct 22500 CE and PE; the trades are sample orders placed on those prices, with fills at each minute's close.

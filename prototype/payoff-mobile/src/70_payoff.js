@@ -328,8 +328,8 @@ function payoffOver(id, ctx, g) {
   if (PM.s3 && PM.strike != null) { const l = PM.legs.find(x => x.id === PM.strike); if (l && l.c.type !== 'FUT') { const y = Math.round(g.p2y(l.c.strike)) + .5; if (y > g.pT && y < g.pB) { ctx.save(); ctx.strokeStyle = PO_COL.strike; ctx.setLineDash([1.5, 3]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(g.paneR, y); ctx.stroke(); ctx.setLineDash([]); ctx.font = `500 ${10.5 * fs}px Inter, sans-serif`; const t = `${l.c.strike} ${l.c.type}`; ctx.fillStyle = 'rgba(23,23,23,.85)'; ctx.fillRect(6, y - 16, ctx.measureText(t).width + 8, 14); ctx.fillStyle = PO_COL.strike; ctx.textBaseline = 'middle'; ctx.fillText(t, 10, y - 9); ctx.restore(); } } }
   // the Payoff point: crosshair lines and a small dot where they cross; the ring is the touch circle, drawn by drawXHDot
   const pt = PM.pt; if (!pt || PM.rest) return;
-  const i = ptSlot(g); if (i == null) return;
-  const x = g.xOf(i), y = g.p2y(pt.S);
+  const v = pointAt(g); if (!v) return;
+  const x = g.xOf(v.i), y = g.p2y(v.S);
   if (x < -4 || x > g.paneR + 4) return;
   ctx.save(); ctx.strokeStyle = XH.id === 'idx' && !CH.idx.cross ? 'rgba(127,155,255,.95)' : 'rgba(127,155,255,.55)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, g.pT); ctx.lineTo(Math.round(x) + .5, g.pB); ctx.moveTo(0, Math.round(y) + .5); ctx.lineTo(g.paneR, Math.round(y) + .5); ctx.stroke(); ctx.setLineDash([]);
@@ -389,8 +389,8 @@ function payoffAxes(id, ctx, g) {
   if (!PM.on || !poPriced()) return;
   if (id === 'idx') drawDiscAxis(ctx, g);
   if (id === 'idx' && PM.pt && !PM.rest) {
-    const i = ptSlot(g); if (i == null) return;
-    const x = g.xOf(i), y = g.p2y(PM.pt.S);
+    const v = pointAt(g); if (!v) return;
+    const x = g.xOf(v.i), y = g.p2y(v.S);
     ctx.save(); ctx.font = FONT_AX; ctx.textBaseline = 'middle';
     if (y > g.pT && y < g.pB) { const t = lvl(PM.pt.S), w = Math.max(ctx.measureText(t).width + 10, g.axisW - 2); ctx.fillStyle = '#4f6ff0'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(g.paneR + 1, y - 9, w, 18, 4) : ctx.rect(g.paneR + 1, y - 9, w, 18); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t, g.paneR + 6, y + .4); }
     if (x > 0 && x < g.paneR) { const t = ptTimeShort(PM.pt.T), w = ctx.measureText(t).width + 12; ctx.fillStyle = '#4f6ff0'; const lx = clamp(x - w / 2, 0, g.paneR - w); ctx.fillRect(lx, g.pB + 2, w, 19); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(t, lx + w / 2, g.pB + 10.6); ctx.textAlign = 'left'; }
@@ -440,14 +440,16 @@ function setPayoff(on, meta = {}) {
   renderPayoffUI(); updateHeaders(); redraw(); syncDev && syncDev();
 }
 function animateRo(targets, ms = 250, done) {
-  const t0 = performance.now(), from = {};
-  for (const id in targets) { from[id] = { ro: CH[id].ro, sp: CH[id].spacing }; if (targets[id].ys) { const g = geomOf(id); from[id].ys = { hi: g.y2p(g.pT), lo: g.y2p(g.pB) }; } }
+  halt(); const t0 = performance.now(), from = {}; let raf = 0; if (MV.still) ms = 1;
+  for (const id in targets) { from[id] = { ro: CH[id].ro, sp: CH[id].spacing }; if (targets[id].ys) { const g = CH[id].g || geomOf(id); from[id].ys = { hi: g.y2p(g.pT), lo: g.y2p(g.pB) }; } }
   const step = () => {
     const k = clamp((performance.now() - t0) / ms, 0, 1), e = 1 - Math.pow(1 - k, 3);
     for (const id in targets) { const tg = targets[id]; if (tg.sp != null) CH[id].spacing = from[id].sp + (tg.sp - from[id].sp) * e; CH[id].ro = from[id].ro + (tg.ro - from[id].ro) * e; if (tg.ys) CH[id].ys = { hi: from[id].ys.hi + (tg.ys.hi - from[id].ys.hi) * e, lo: from[id].ys.lo + (tg.ys.lo - from[id].ys.lo) * e }; redraw(id); }
-    if (k < 1) requestAnimationFrame(step); else done && done();
+    if (k < 1) raf = requestAnimationFrame(step); else { MV.tween = null; done && done(); }
   };
-  requestAnimationFrame(step);
+  // a touch stops it where it is; the price scale still eases to its end
+  MV.tween = () => { cancelAnimationFrame(raf); MV.tween = null; for (const id in targets) if (targets[id].ys) CH[id].ys = targets[id].ys; redraw(); done && done(); };
+  raf = requestAnimationFrame(step);
 }
 // BR-24: keep timeframe and candle width; scroll so the end of the session sits about 8% in from the right edge, with Now between 15% and 60% of the pane
 function openView() {
@@ -505,7 +507,9 @@ function setPoint(pt, how, opts = {}) {
   const b = book(); if (!b.legs.length) return;
   if (how === 'chip') { if (PM.rest) { PM.restT = pt.T; pt = { T: pt.T, S: b.S0 }; } }
   else if (PM.on) { PM.rest = false; if (XH.id !== 'idx') xhSet('idx'); }
-  const prev = PM.pt; PM.pt = pt;
+  const prev = PM.pt, g = CH.idx.g, was = g && prev && XH.id === 'idx' && (how === 'tap' || how === 'stepper') ? ptSlot(g) : null; PM.pt = pt;
+  // a tap or a stepper: it glides there from where it was
+  MV.pt = was != null && !MV.still ? { i: MV.pt.i + was - ptSlot(g), S: MV.pt.S + prev.S - pt.S, held: false } : { i: 0, S: 0, held: false };
   if (prev && (how === 'drag' || how === 'longpress')) {
     const s0 = Math.sign(Math.round(PF.pnl(b, prev.S, prev.T))), s1 = Math.sign(Math.round(PF.pnl(b, pt.S, pt.T)));
     const crossedExp = b.legs.some(l => (prev.T < l.c.expT) !== (pt.T < l.c.expT)) || (b.legs.every(l => l.product === 'INTRADAY') && (prev.T < PF.SQ_T) !== (pt.T < PF.SQ_T));
@@ -535,14 +539,14 @@ function nearPoint(q) { const r = ringXY(CH.idx.g); return !!r && hyp(q.x - r.x,
 // the ring: where the finger is, or was, when it set the point; down-right of the point (down-left for left-handed use)
 function ringXY(g) {
   if (!g || !PM.on || !PM.pt || PM.rest || !poPriced()) return null;
-  const i = ptSlot(g); if (i == null) return null;
-  const x = g.xOf(i), y = g.p2y(PM.pt.S); if (x < -4 || x > g.paneR + 4) return null;
+  const v = pointAt(g); if (!v) return null;
+  const x = g.xOf(v.i), y = g.p2y(v.S); if (x < -4 || x > g.paneR + 4) return null;
   const o = xhOff(); return { x: x - o.x, y: Math.min(y - o.y, L.cards.idx.h - 12), px: x, py: y };
 }
 
 /* ---------- positions and contracts ---------- */
 function setOptContract(c, { silent } = {}) {
-  MK.opt = c; Object.assign(CH.opt, optNames(c)); resetData('opt'); CH.opt._fut = null; PM.preAvg = null;
+  MK.opt = c; MV.opt.snap = true; Object.assign(CH.opt, optNames(c)); resetData('opt'); CH.opt._fut = null; PM.preAvg = null;
   quotes(); if (!silent) { updateHeaders(); redraw('opt'); }
 }
 function bookChanged(opening) {
@@ -575,7 +579,7 @@ function applyScenario(k = PM.scenario) {
 function setClock(mod) {
   MK.mod = mod; MK.noise = 0; MK.sec = 0; E.calibrate(MK.nowT());
   const wasOn = PM.on; if (wasOn) setPayoff(false, { source: 'demo' });
-  resetData(); CH.idx._fut = CH.opt._fut = null;
+  resetData(); CH.idx._fut = CH.opt._fut = null; MV.idx.snap = MV.opt.snap = true;
   applyScenario(PM.scenario);
   quotes(); updateHeaders(); clockPill(); renderBanner();
   if (wasOn) setPayoff(true, { source: 'demo' });
@@ -600,6 +604,7 @@ function liveTick() {
     for (const id of CHART_IDS) for (const tf in DATA[id]) { const a = DATA[id][tf]; const last = a && a[a.length - 1]; if (!last || TF[tf] >= 1440) continue; const v = id === 'idx' ? CH.idx.ltp : CH.opt.ltp; last.c = v; last.h = Math.max(last.h, v); last.l = Math.min(last.l, v); }
     updateHeaders(); updatePnlPill();
     if (PM.on) renderPayoffUI();
+    for (const id of CHART_IDS) hold(id, 1600);
     redraw();
   }
   clockPill();
@@ -683,8 +688,11 @@ function renderPayoffUI() {
     if (px < g.paneR / 2) { left = g.paneR - w - 8; top += 34 * Math.min(S.fs || 1, 1.45); }
     const rr = ringXY(g), hitB = (x, y) => x > left - 14 && x < left + w + 14 && y > top - 14 && y < top + h + 14;
     if (hitB(px, py) || (rr && hitB(rr.x, rr.y))) top = g.pB - h - 6;
+    // it glides when it changes sides to keep clear of the point
+    const o = rd._at, dx = o ? o[0] - left : 0, dy = o ? o[1] - top : 0; rd._at = [left, top];
+    if (hyp(dx, dy) > 40 && !MV.still && rd.animate) rd.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.23, 1, .32, 1)' });
     rd.style.left = left + 'px'; rd.style.top = top + 'px';
-  }
+  } else rd._at = null;
   // first-run hint
   hint.hidden = !(PM.hint && v && g);
   if (!hint.hidden) {
@@ -844,7 +852,7 @@ function stepPoint(kind) {
   if (lv > g.y2p(g.pT + 6) || lv < g.y2p(g.pB - 6)) { const hi = Math.max(g.y2p(g.pT), lv + span * .08), lo = Math.min(g.y2p(g.pB), lv - span * .08); CH.idx.ys = { hi, lo }; }
   setPoint({ T, S: lv }, 'stepper');
   // keep the point in view horizontally
-  const x = g.xOf(i); if (x > g.paneR - 6) { CH.idx.ro += (x - (g.paneR - 6)) / g.s + .5; } else if (x < 6) CH.idx.ro -= (6 - x) / g.s + .5;
+  const x = g.xOf(i); if (x > g.paneR - 6) scrollBy('idx', (x - (g.paneR - 6)) / g.s + .5); else if (x < 6) scrollBy('idx', -(6 - x) / g.s - .5);
   redraw('idx'); return true;
 }
 

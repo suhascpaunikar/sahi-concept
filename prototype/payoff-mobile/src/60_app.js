@@ -42,8 +42,11 @@ function bindCard(id) {
   const lk = $('.lnk', el); if (lk) lk.addEventListener('click', () => { S.linked = !S.linked; updateHeaders(); syncDev(); toast(S.linked ? 'Timeframes linked: changes apply to both charts' : 'Timeframes unlinked'); track('link', { on: S.linked }); });
   $('.banner button', el).addEventListener('click', () => { disarm(id); $$('.dtool').forEach(x => x.remove()); });
   // canvas regions
-  const P0 = new Map(); let mode = null, lp = 0, start = null, ro0 = 0, sp0 = 0, d0 = 0, moved = false, onRing = false;
+  const P0 = new Map(); let mode = null, lp = 0, start = null, sp0 = 0, d0 = 0, i0 = 0, pts = [], moved = false, onRing = false;
   const cardPt = p => ({ x: p.x - L.cards[id].x, y: p.y - L.cards[id].y });
+  const two = () => { const [a, b] = [...P0.values()]; return { x: (a.x + b.x) / 2 - L.cards[id].x, d: hyp(a.x - b.x, a.y - b.y) || 1 }; };
+  const pan = p => { mode = 'pan'; start = p; MV[id].pan = { ro: c.ro }; pts = []; };
+  bindWheel(id);
   cv.addEventListener('pointerdown', e => {
     if (e.button !== 0 || LAYERS.length) return;
     const p = appPt(e); let reg = regionAt(id, p);
@@ -61,7 +64,7 @@ function bindCard(id) {
     if (reg !== 'pane') return;
     P0.set(e.pointerId, p); try { cv.setPointerCapture(e.pointerId); } catch {}
     if (P0.size === 1) {
-      mode = 'pending'; start = p; ro0 = c.ro; moved = false; onRing = false;
+      mode = 'pending'; start = p; moved = false; onRing = false;
       // Payoff: a touch that starts on the point drags it, or opens B1 if it lifts without moving (BR-29)
       if (id === 'idx' && PM.on && !c.draft && poPriced() && nearPoint(cardPt(p))) { mode = 'ptpend'; onRing = true; }
       // the crosshair is on: a drag moves it from just up-left of the finger, a tap turns it off
@@ -76,7 +79,7 @@ function bindCard(id) {
     } else if (P0.size === 2) {
       // a second finger ends a crosshair drag and starts a pinch; the crosshair stays on
       if (id === 'idx' && PM.on) PM.chip = null;
-      clearTimeout(lp); mode = 'pinch'; const [a, b] = [...P0.values()]; d0 = hyp(a.x - b.x, a.y - b.y) || 1; sp0 = c.spacing; ro0 = c.ro; if (XH.id !== id) c.cross = null; redraw(id);
+      clearTimeout(lp); mode = 'pinch'; MV[id].pan = null; const t = two(); d0 = t.d; sp0 = c.spacing; i0 = c.g ? indexAt(c, t.x) : 0; if (XH.id !== id) c.cross = null; redraw(id);
     }
   });
   cv.addEventListener('pointermove', e => {
@@ -89,23 +92,26 @@ function bindCard(id) {
     // dragging the ring, or any drag while the crosshair is on, moves the crosshair from just up-left of the finger
     if ((mode === 'ptpend' || mode === 'xhpend') && hyp(p.x - start.x, p.y - start.y) > 8) { clearTimeout(lp); if (mode === 'ptpend') { xhSet(id); track('crosshair', { chart: id, source: 'point' }); } mode = 'xh'; moved = true; }
     if (mode === 'xh') { xhAt(id, cardPt(p), 'drag'); return; }
-    if (mode === 'pending' && hyp(p.x - start.x, p.y - start.y) > 8) { clearTimeout(lp); mode = 'pan'; moved = true; if (id === 'idx' && PM.on && PM.chip) { PM.chip = null; renderPayoffUI(); } }
-    if (mode === 'pan') { c.ro = ro0 - (p.x - start.x) / c.spacing; redraw(id); }   // candles follow the finger: drag left for newer candles and the future
+    // the first few pixels only tell a drag from a tap: the chart moves from where the finger is by then, not with a jump
+    if (mode === 'pending' && hyp(p.x - start.x, p.y - start.y) > 8) { clearTimeout(lp); pan(p); moved = true; if (id === 'idx' && PM.on && PM.chip) { PM.chip = null; renderPayoffUI(); } }
+    if (mode === 'pan') { c.ro = MV[id].pan.ro - (p.x - start.x) / c.spacing; pts.push([e.timeStamp, p.x]); if (pts.length > 8) pts.shift(); redraw(id); }   // candles follow the finger: drag left for newer candles and the future
     else if (mode === 'cross') { setCross(id, cardPt(p)); if (c.draft && c.draft.pts.length) { c.draft.hover = { t: xToTime(c.g, c.cross.x), p: c.g.y2p(c.cross.y) }; } }
-    else if (mode === 'pinch' && P0.size >= 2) { const [a, b] = [...P0.values()]; const d = hyp(a.x - b.x, a.y - b.y); c.spacing = clamp(sp0 * d / d0, 1.2, 48); redraw(id); }
+    else if (mode === 'pinch' && P0.size >= 2 && c.g) { const t = two(); c.spacing = clamp(sp0 * t.d / d0, SP_MIN, SP_MAX); putAt(c, i0, t.x); redraw(id); }   // the candle between the fingers stays there
   });
   const end = e => {
     if (!P0.has(e.pointerId)) return;
     P0.delete(e.pointerId); clearTimeout(lp);
-    if (P0.size) return;
+    // one finger of a pinch lifted: the other carries on dragging, unless the crosshair is on
+    if (P0.size) { if (mode === 'pinch' && P0.size === 1) { if (XH.id === id) mode = null; else pan([...P0.values()][0]); } return; }
     const p = appPt(e);
+    if (mode === 'pan') { MV[id].pan = null; if (e.type === 'pointerup') fling(id, speedOf(pts, e.timeStamp)); }
     if (mode === 'ptpend' && e.type === 'pointerup') openB1('point');
     // a tap while the crosshair is on turns it off; a tap on the ring still opens the point sheet, on a breakeven label still fits it
     if (mode === 'xhpend' && e.type === 'pointerup' && !moved) {
       if (onRing) openB1('point');
       else { if (id === 'idx' && PM.on && poPriced() && beEdgeHit(cardPt(p))) { fitPrice(true); Haptic.fire('open'); track('payoff_fit_breakeven', {}); renderPayoffUI(); } xhClear('tap'); }
     }
-    if (mode === 'pending' && e.type === 'pointerup' && !moved) {
+    if (mode === 'pending' && e.type === 'pointerup' && !moved && !MV.caught) {
       if (XH.id) xhClear('tap');   // the crosshair is on on the other chart: this tap only turns it off
       else if (c.draft && c.g) { const q = cardPt(p); placePoint(id, { t: xToTime(c.g, q.x), p: c.g.y2p(q.y) }); }
       else if (id === 'idx' && PM.on && poPriced() && beEdgeHit(cardPt(p))) { fitPrice(true); Haptic.fire('open'); track('payoff_fit_breakeven', {}); redraw('idx'); renderPayoffUI(); }
@@ -121,6 +127,8 @@ function setCross(id, q) {
   const c = CH[id], g = c.g; if (!g) return;
   const fi = Math.round(g.n - 1 - ((g.paneR - q.x) / g.s - c.ro)), i = clamp(fi, 0, g.n - 1);
   c.cross = { x: g.xOf(i), y: clamp(q.y, g.pT + 1, g.pB - 1), i }; c.cross.p = g.y2p(c.cross.y);
+  // it reads candle i, and is drawn where the finger is (a drawing tool places its point on the candle itself)
+  if (!c.draft) { c.cross.near = i; c.cross.i = i + lean(clamp(indexAt(c, q.x), 0, g.n - 1) - i, g.s); c.cross.x = g.xOf(c.cross.i); }
   setOhlc(id, g.bars[i]); redraw(id);
 }
 /* ---------- Kite-style crosshair (XH) ----------
@@ -144,6 +152,7 @@ function xhAt(id, f, how) {
   if (id === 'idx' && PM.on && !c.draft && poPriced() && PM.pt && inFuture(qz)) {
     if (c.cross) { c.cross = null; setOhlc(id, null); }
     const pt = pointFromXY(qz); if (pt && (PM.rest || pt.T !== PM.pt.T || pt.S !== PM.pt.S)) setPoint(pt, how);
+    const r = pt && ptRange(g); if (r) { const i = ptSlot(g); MV.pt = { i: lean(clamp(indexAt(c, qz.x), r[0], r[1]) - i, g.s), S: g.y2p(clamp(qz.y, g.pT + 2, g.pB - 2)) - PM.pt.S, held: true }; }   // drawn where the finger is
     redraw(id);
   } else setCross(id, q);
 }
@@ -563,7 +572,7 @@ async function init() {
   setLabels(S.iter && LABELSETS[ql] ? ql : 'default', { silent: true }); setTextSize(S.iter && qt ? qt / 100 : 1, { silent: true });
   computeLayout(); placeChrome(); fit(); syncDev(); syncFocus();
   try { await Promise.race([Promise.all(['400 11.3px SahiSansQW', '400 12.5px SahiSansQW', '400 14px SahiSansQW', '500 14px SahiSansQW', '600 18px SahiSansQW'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch {}
-  S.fontsReady = true; redraw(); requestAnimationFrame(frame);
+  S.fontsReady = true; redraw(); requestAnimationFrame(() => { frame(); MV.live = !MV.wait; });
   requestAnimationFrame(() => { renderZones(); syncDevHints(); });
   clockPill();
   renderLog();

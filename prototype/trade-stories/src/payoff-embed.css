@@ -1,0 +1,25 @@
+/* Styles for the payoff prototype when it is embedded as a Trade Stories chart: what's hidden, and the trader's note */
+html.story,html.story body{background:#000!important;overflow:hidden}
+html.story .dev,html.story #dev,html.story .devtab,html.story .tb,html.story .dock,html.story .cornerglyph,html.story .coach,html.story .pobtn,html.story-solo .lnk,html.story #zones,html.story .study,html.story #opanel{display:none!important}
+html.story-scroll .app{touch-action:pan-y!important}
+html.story-solo #card-opt,html.story-solo #divider{visibility:hidden!important}
+
+/* the trader's words at a fill, in Sahi's white chart callout. Measured from two full-resolution screenshots of the app (28 Dec, 2.625 px a
+   point): 14/16.8 medium over 12/14.4 regular, both with fixed-width digits and no letter spacing, 16 sides, 16 corners, a sharp 16 x 8 arrow, a 16 px cross, 4 px down and 30 px soft shadow */
+.snote{position:absolute;left:0;top:0;z-index:20;width:max-content;max-width:min(296px,calc(100vw - 32px));font-family:SahiSansQW,system-ui,sans-serif;color:#0f0f0f}
+.snote[hidden]{display:none}
+.snote .in{position:relative;display:flex;align-items:center;border-radius:16px;background:#fff;box-shadow:0 4px 30px rgba(0,0,0,.55);transition:opacity 160ms cubic-bezier(.19,1,.22,1),transform 160ms cubic-bezier(.19,1,.22,1)}
+@starting-style{.snote .in{opacity:0;transform:scale(.95)}}
+.snote .ar{position:absolute;left:0;top:-8px;width:16px;height:9px;margin-left:-8px;background:#fff;clip-path:polygon(8px 0,16px 8px,16px 9px,0 9px,0 8px)}
+.snote.up .ar{top:auto;bottom:-8px;transform:rotate(180deg)}
+.snote .tx{flex:1;min-width:0;padding:11.8px 0 11.1px 16px;text-align:left;letter-spacing:0;font-feature-settings:"tnum"}
+.snote b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:16.8px;font-weight:500;overflow-wrap:anywhere}
+.snote .tx span{display:block;margin-top:4.3px;font-size:12px;line-height:14.4px;color:#535353}
+.snote .cl{flex:none;width:44px;height:44px;margin:0 2px 0 -2px;display:grid;place-items:center;color:#0f0f0f}
+.snote .cl svg{width:16px;height:16px;margin-top:-.8px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;fill:none}
+@media (prefers-reduced-motion:reduce){.snote .in{transition:opacity 120ms ease}@starting-style{.snote .in{transform:none}}}
+
+/* finishing a story: what's inside the two cards fades out while they're drawn again, then back in. The cards and the handle stay put */
+html.story .card::before{content:"";position:absolute;inset:0;z-index:30;border-radius:inherit;background:#171717;opacity:0;pointer-events:none;transition:opacity 180ms ease}
+html.story-veil .card::before{opacity:1;transition-duration:80ms}
+html.story-veil .snote .in{opacity:0;transition-duration:80ms}

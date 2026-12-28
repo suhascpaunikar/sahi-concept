@@ -1,0 +1,77 @@
+/* Playback (S2): the screen a trade's story is told on and opens on. Tokens come from app.css */
+.scr.pb,.pb-b,.pb .dk{background:#000}
+.tb{flex:none;display:flex;align-items:center;height:52px;padding:0 4px}
+.tb-i{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:22px;transition:transform 150ms var(--ease-out)}
+.tb-t{transition:transform 150ms var(--ease-out);flex:1;min-width:0;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tb-t b{max-width:100%;font-size:15px;line-height:19px;font-weight:500;letter-spacing:-.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-t span{display:flex;align-items:center;gap:3px;font-size:12px;line-height:16px;color:var(--tx2);font-feature-settings:"tnum"}
+.ch{position:relative;overflow:hidden;background:#000}
+.ch .sk{position:absolute;left:4px;right:4px;border-radius:16px;background:#171717}
+.ch .sk:nth-child(1){top:4px;height:calc(50% - 10.5px)}.ch .sk:nth-child(2){bottom:0;height:calc(50% - 10.5px)}
+.ch .pfr{position:absolute;inset:0;opacity:0;transition:opacity 150ms ease}
+.ch .pfr.ok{opacity:1}
+.mark{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;font-size:12px;font-weight:600;letter-spacing:-.05px;background:#fff;color:#000;white-space:nowrap}
+.mark.s{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.2px #fff}
+.fld{position:relative;border-radius:16px;background:#1f1f1f;box-shadow:0 0 0 1px rgba(255,255,255,.09)}
+.fld:focus-within{box-shadow:0 0 0 1px rgba(255,255,255,.34)}
+.fld textarea{display:block;width:100%;min-height:48px;max-height:117px;padding:0 50px 0 14px;border:solid transparent;border-width:13px 0 12px;outline:0;resize:none;background:none;color:#fff;font-size:16px;line-height:23px;letter-spacing:-.05px}
+.fld.more::after{content:"…";position:absolute;right:40px;bottom:12px;font-size:16px;line-height:23px;color:var(--tx2);pointer-events:none}
+.fld textarea::placeholder{color:#8f8f8f;opacity:1}
+.fld button{transition:transform 150ms var(--ease-out);position:absolute;right:2px;bottom:2px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:#cfcfcf}
+.pbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 18px;border-radius:22px;font-size:14.5px;font-weight:500;letter-spacing:-.1px;white-space:nowrap;background:var(--chip);color:#fff;transition:transform 150ms var(--ease-out)}
+.pbtn.pri{background:#fff;color:#000}
+.pbtn.pri:disabled{background:#2b2b2b;color:#8a8a8a;cursor:default}
+.pbtn.txt{background:none;padding:0 10px;color:#cfcfcf}
+.pbtn[aria-pressed="true"]{color:var(--up)}
+.pbtn:not(:disabled):active,.tb-i:active,button.tb-t:active,.fld button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.pbtn,.tb-i,.tb-t,.fld button{transition:none}.pbtn:not(:disabled):active,.tb-i:active,button.tb-t:active,.fld button:active{transform:none;opacity:.7}}
+.pb{--dock:98px;--base:calc(92px + var(--dock) + max(14px,env(safe-area-inset-bottom)))}
+/* once finished there is less under the timeline, so the charts take the room */
+.pb.done{--dock:90px}
+.pb .ch{flex:1;min-height:0;margin-bottom:var(--base)}
+.pb-b{position:absolute;left:0;right:0;bottom:0;padding:0 16px max(14px,env(safe-area-inset-bottom));background:#000}
+.app:has(.pb:last-child) .toast{bottom:206px}
+/* the timeline: a third card under the charts. timeline.js draws its lines, pins and times; the time label on the centre line plays and pauses */
+.tape{position:relative;height:80px;margin:8px -12px 4px;border-radius:16px;background:#171717;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.tape:active{cursor:grabbing}.tape[data-locked]{cursor:default}
+.tape-c{position:absolute;left:0;top:-5px;width:100%;pointer-events:none}
+.tape input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.tape:has(input:focus-visible){outline:2px solid #fff;outline-offset:-2px}
+.tape-b{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);display:flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;background:#fff;color:#000;font-size:12px;line-height:22px;font-weight:600;white-space:nowrap;font-feature-settings:"tnum";transition:transform 150ms var(--ease-out)}
+.tape-b::before{content:"";position:absolute;inset:-15px -10px -9px}
+.tape-b:disabled{cursor:inherit}.tape-b:not(:disabled):active{transform:translateX(-50%) scale(.97)}
+.tape-i:not(:empty){margin:0 5px 0 -2px}
+.tape-l{position:absolute;left:calc(50% + 14px);top:27px;display:flex;align-items:center;gap:5px;font-size:12px;line-height:20px;color:var(--tx2);white-space:nowrap;pointer-events:none;transition:opacity 150ms ease,visibility 150ms}
+.tape-l[hidden]{display:flex;opacity:0;visibility:hidden}
+.dock{position:relative;min-height:var(--dock);display:flex}
+.dk{flex:1;min-width:0;padding-top:2px;display:flex;flex-direction:column;background:#000;
+  transition:opacity 220ms var(--ease-strong),transform 220ms var(--ease-strong)}
+@starting-style{.dk{opacity:0;transform:translateY(8px)}}
+.dk.out{position:absolute;left:0;right:0;bottom:0;height:var(--dock);overflow:hidden;opacity:0;pointer-events:none;transition:opacity 100ms ease}
+.dk .eb{display:flex;align-items:center;gap:8px;height:22px;font-size:12.5px;color:var(--tx2);font-feature-settings:"tnum"}
+.dk .qh{display:flex;align-items:center;gap:9px;min-height:44px}
+.dk .qh .mark{flex:none}
+.dk .qq{flex:1;min-width:0;font-size:16.5px;line-height:21px;font-weight:500;letter-spacing:-.2px;margin:0;text-wrap:balance;outline:0}
+.dk .qh .pbtn.txt{padding:0 8px;font-size:14px}.dk .qh .pbtn.txt:last-child{margin-right:-8px}.dk .qh .pbtn.txt+.pbtn.txt{margin-left:-9px}
+.dk .ar{display:flex;align-items:flex-end;gap:10px}.dk .ar .fld{flex:1;min-width:0}
+.dk .ar .go{height:48px;min-width:48px;border-radius:24px;padding:0}.dk .ar .go.t{padding:0 18px}
+.dk .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
+.dk .row .l{display:flex;align-items:center;margin-left:-10px;min-width:0}
+.dk .eb+.cap{margin-top:8px}
+.dk .cap{margin:0;font-size:14.5px;line-height:21px;color:var(--tx2)}
+.dk .pl{display:flex;align-items:baseline;gap:8px;font-feature-settings:"tnum"}
+.dk .pl b{font-size:24px;line-height:34px;font-weight:500;letter-spacing:-.5px}
+.dk .pl span{font-size:12.5px;color:var(--tx2)}
+.dk.fin .top{display:flex;align-items:center;justify-content:space-between;height:36px}
+.dk.fin .row{gap:10px}.dk.fin .row .pbtn{flex:1;padding:0 12px}
+.dk.fin .nx{margin-right:-8px;padding:0 8px;font-size:13.5px;gap:4px}
+@media (prefers-reduced-motion:reduce){.dk{transition:opacity 150ms ease}@starting-style{.dk{transform:none}}.tape-b,.tape-l{transition:none}}
+
+/* B8 Story in words */
+.sheet .wmt{font-size:13px;line-height:19px;margin:0 0 8px;font-feature-settings:"tnum"}
+.sheet .wmt b{font-weight:500}
+.sheet .tl{margin:0 0 6px}
+.list button small{display:block;color:var(--tx2);font-size:12.5px;margin-top:2px}
+.list button:has(small){flex-direction:column;align-items:flex-start;gap:0}
+/* the demo tab would sit on the chart's price axis */
+@media (max-width:560px){body:has(.pb) .devtab{display:none}}

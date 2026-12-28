@@ -131,7 +131,7 @@ function openRange(id) {
     if (e.target.closest('.sh-x')) return layer.close('close');
     const b = e.target.closest('[data-r]'); if (!b) return;
     const [r, tf, sp] = R.find(x => x[0] === b.dataset.r); layer.close('picked');
-    CH[id].spacing = sp; CH[id].ro = 2; setTimeframe(id, tf, { route: 'range', silent: true }); toast(`${CH[id].short}: showing ${r}`);
+    halt(); CH[id].spacing = sp; CH[id].ro = 2; MV[id].snap = true; redraw(id); setTimeframe(id, tf, { route: 'range', silent: true }); toast(`${CH[id].short}: showing ${r}`);
   });
 }
 const TOOLS = [['trend', 'trend', 'Trend line'], ['hline', 'hline', 'Horizontal line'], ['fib', 'fib', 'Fib retracement'], ['rect', 'rect', 'Rectangle']];
@@ -153,7 +153,7 @@ function openDrawToolbar(id) {
    ========================================================================= */
 function setTimeframe(id, tf, meta = {}) {
   const ids = S.linked ? CHART_IDS : [id];
-  for (const k of ids) { const c = CH[k]; if (c.tf === tf) continue; c.tf = tf; c.ys = null; c.cross = null; if (XH.id === k) XH.id = null; c._ic = {}; if (TF[tf] >= 1440) c.ro = 3; redraw(k); }
+  halt(); for (const k of ids) { const c = CH[k]; if (c.tf === tf) continue; c.tf = tf; c.ys = null; c.cross = null; if (XH.id === k) XH.id = null; c._ic = {}; if (TF[tf] >= 1440) c.ro = 3; redraw(k); }
   updateHeaders();
   if (!meta.silent) toast(`${ids.map(k => CH[k].short).join(' and ')} switched to ${tf}`, true);
   track('timeframe', { chart: id, tf, linked: S.linked, route: meta.route || 'popover' });
