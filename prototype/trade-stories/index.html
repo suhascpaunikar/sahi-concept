@@ -265,6 +265,8 @@ textarea.field{min-height:88px;resize:none;line-height:22px}
 .alert .ab{display:flex;border-top:1px solid #ffffff1a}
 .alert .ab button{flex:1;height:46px;font-size:14.6px}
 .alert .ab button+button{border-left:1px solid #ffffff1a}
+.alert:focus{outline:0}
+.alert .ab button:focus-visible{outline:2px solid #fff;outline-offset:-5px;border-radius:12px}
 .push{position:absolute;left:10px;right:10px;top:46px;z-index:96;background:#2a2a2af5;border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center;transform:translateY(calc(-100% - 80px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s;cursor:pointer;box-shadow:0 10px 30px #000a}
 .push.on{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .push .pi{width:36px;height:36px;border-radius:9px;background:var(--sheet);display:grid;place-items:center;flex:none}
@@ -1091,10 +1093,11 @@ function tradeList(on) {
 }
 
 /* ---------- 10. sheets ---------- */
-function sheet(html, onclose) {
+// ask: called on every way out (Cancel, a swipe down, a tap outside, Esc) unless the close is sure. It returns true when the sheet should stay for now
+function sheet(html, onclose, ask) {
   $('#toast').classList.remove('on');   // a message left from the screen behind would sit on top of the sheet
   const s = $('#sheet'), d = $('#dim'); s.innerHTML = '<div class="grab"></div>' + html; s.classList.add('on'); d.classList.add('on');
-  const close = () => { s.classList.remove('on'); d.classList.remove('on'); onclose && onclose(); };
+  const close = (sure) => { if (sure !== true && ask && ask()) return; s.classList.remove('on'); d.classList.remove('on'); onclose && onclose(); };
   d.onclick = close; s._close = close; let y0 = null;
   s.onpointerdown = (e) => { if (e.target.closest('button,textarea,input')) return; y0 = e.clientY; };
   s.onpointerup = (e) => { if (y0 !== null && e.clientY - y0 > 60) close(); y0 = null; };
@@ -1148,18 +1151,31 @@ async function transcribe(secs) {
   const tmp = h(`<div><div class="tgap"></div><div class="u">0:${String(secs).padStart(2, '0')} · Transcribing…</div></div>`); th.appendChild(tmp); scrollTo_(tmp, 'end');
   await wait(1200); tmp.remove(); if (chat === el) freeChat('Nifty ke trades dikhao');
 }
-// B4 Edit story text: the edge, its tags, the reason at each fill, the takeaway
+// B4 Edit story text: the edge, its tags, the reason at each fill, the takeaway. Leaving with unsaved changes asks first (M3)
 function editStory(id) {
   const T = TR[id]; const st = JSON.parse(JSON.stringify(story(id) || ensureStory(id))); st.edge = st.edge && !st.edge.skipped ? st.edge : { text: '', tags: [] };
-  let tags = (st.edge.tags || []).slice();
+  let tags = (st.edge.tags || []).slice(), was = null;
+  // what the form says now. Spaces at either end aren't saved, so they don't count as a change
+  const form = () => ({ text: $('#ed').value.trim(), tags, add: $('#add') ? $('#add').value.trim() : st.add || '', notes: $$('[data-note]').map((x) => x.value.trim()), takeaway: $('#tk').value.trim() });
+  const ask = () => {
+    if (JSON.stringify(form()) === was) return false;
+    const on = document.activeElement;
+    alertBox('Discard your changes?', "What you changed here won't be saved.", 'Discard', () => { log('edit_discarded', { trade: id }); $('#sheet')._close(true); }, 'Keep editing', () => on && on.isConnected && on.focus({ preventScroll: true }));
+    return true;
+  };
   const draw = () => {
     sheet(`<h3>Edit your story</h3><div class="flabel">Your edge</div><textarea class="field" id="ed" maxlength="${LIMIT.edge}" placeholder="What did you see?">${esc(st.edge.text || '')}</textarea>
       <div class="flabel">Tags</div><div class="pills" id="pl">${tags.map((r, i) => `<span class="pill">${esc(r)}<button data-i="${i}" aria-label="Remove ${esc(r)}">✕</button></span>`).join('')}</div>
-      ${tags.length < 5 ? '<input class="field" id="add" maxlength="30" placeholder="Add a tag">' : ''}
+      ${tags.length < 5 ? `<input class="field" id="add" maxlength="30" placeholder="Add a tag" value="${esc(st.add || '')}">` : ''}
       ${T.fills.slice(1).map((fl, j) => `<div class="flabel">${tm(fl.t)} · ${fl.lbl}</div><input class="field" data-note="${j + 1}" maxlength="${LIMIT.words}" placeholder="Why? (optional)" value="${esc((st.notes[j + 1] || {}).text || '')}">`).join('')}
       <div class="flabel">What you want to remember</div><textarea class="field" id="tk" maxlength="${LIMIT.words}" placeholder="Optional">${esc(st.takeaway || '')}</textarea>
-      <div class="btnrow"><button class="btn" id="cn">Cancel</button><button class="btn pri" id="sv">Save</button></div>`);
-    $$('#pl button').forEach((b) => b.onclick = () => { st.edge.text = $('#ed').value; tags.splice(+b.dataset.i, 1); draw(); });
+      <div class="btnrow"><button class="btn" id="cn">Cancel</button><button class="btn pri" id="sv">Save</button></div>`, null, ask);
+    if (was == null) was = JSON.stringify(form());
+    // removing a tag draws the form again, so everything typed so far is kept first
+    $$('#pl button').forEach((b) => b.onclick = () => {
+      const f = form(); st.edge.text = f.text; st.takeaway = f.takeaway; st.add = f.add; f.notes.forEach((t, j) => { st.notes[j + 1] = { ...(st.notes[j + 1] || {}), text: t }; });
+      tags.splice(+b.dataset.i, 1); draw();
+    });
     $('#cn').onclick = () => $('#sheet')._close();
     $('#sv').onclick = () => {
       const add = $('#add') && $('#add').value.trim(); if (add) tags.push(add.toLowerCase());
@@ -1167,15 +1183,15 @@ function editStory(id) {
       real.edge = text || (real.edge && real.edge.strokes && real.edge.strokes.length) ? { ...(real.edge && !real.edge.skipped ? real.edge : {}), text, tags } : { skipped: true, tags: [] };
       $$('[data-note]').forEach((x) => { const k = +x.dataset.note; real.notes[k] = { ...(real.notes[k] || {}), text: x.value.trim() }; });
       real.takeaway = $('#tk').value.trim(); real.sample = false; save();
-      $('#sheet')._close(); toast('Story updated'); log('story_edited', { trade: id });
+      $('#sheet')._close(true); toast('Story updated'); log('story_edited', { trade: id });
       if (chat) renderThread(); refreshStory();
     };
   };
   draw();
 }
-function alertBox(title, body, okLabel, onOk) {
-  const d = $('#alertdim'); $('#alert').innerHTML = `<h4>${title}</h4><p>${body}</p><div class="ab"><button id="acn">Cancel</button><button id="aok" style="color:var(--dn);font-weight:500">${okLabel}</button></div>`; d.classList.add('on');
-  $('#acn').onclick = () => d.classList.remove('on'); $('#aok').onclick = () => { d.classList.remove('on'); onOk(); }; $('#acn').focus();
+function alertBox(title, body, okLabel, onOk, noLabel = 'Cancel', onNo) {
+  const d = $('#alertdim'); $('#alert').setAttribute('aria-label', title); $('#alert').innerHTML = `<h4>${title}</h4><p>${body}</p><div class="ab"><button id="acn">${noLabel}</button><button id="aok" style="color:var(--dn);font-weight:500">${okLabel}</button></div>`; d.classList.add('on');
+  $('#acn').onclick = () => { d.classList.remove('on'); onNo && onNo(); }; $('#aok').onclick = () => { d.classList.remove('on'); onOk(); }; $('#alert').tabIndex = -1; $('#alert').focus();   // the box takes the focus, not a button, so no ring shows on a phone
 }
 
 // B5 Story actions
@@ -1401,7 +1417,7 @@ function rail() {
     <h3>Phone clock</h3><div class="seg" id="clk">${Object.entries(CLOCKS).map(([k, c]) => `<button class="opt" data-k="${k}" aria-pressed="${S.clock === k}">${c.label}<small>${c.sub}</small></button>`).join('')}</div>
     <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Stories ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer for me<small>Types this trade's sample answer</small></button><button class="opt" id="dtell">Tell a trade for me<small>Runs the next untold story from start to finish</small></button><button class="opt" id="dorder">Open a closed trade in Orders<small>OR-S1 · Tell this trade's story</small></button><button class="opt" id="dweb">Open a shared story page<small>S6 · opens in a new tab</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears stories and answers on this device</small></button></div>
     <h3>Events</h3><div class="log" id="evlog" aria-label="Analytics events"></div>
-    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.7). Charts are the payoff prototype itself.</p>`;
+    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.8). Charts are the payoff prototype itself.</p>`;
   const setClock = () => { $('#sbclock').textContent = C().hm; };
   setClock();
   $$('#clk button', d).forEach((b) => b.onclick = () => { S.clock = b.dataset.k; save(); $$('#clk button', d).forEach((x) => x.setAttribute('aria-pressed', x === b)); setClock(); home(); log('clock', { at: C().label }); });
@@ -1435,7 +1451,7 @@ function fit() {
 addEventListener('resize', fit);
 addEventListener('online', () => { if (chat) renderFoot(); });
 addEventListener('offline', () => { if (chat) renderFoot(); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('#sheet').classList.contains('on')) $('#sheet')._close(); else if ($('#menu').classList.contains('on')) closeMenu(); else if (stack.length > 1) back(); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('#alertdim').classList.contains('on')) $('#acn').click(); else if ($('#sheet').classList.contains('on')) $('#sheet')._close(); else if ($('#menu').classList.contains('on')) closeMenu(); else if (stack.length > 1) back(); } });
 addEventListener('hashchange', () => { if (/^#\/s\//.test(location.hash)) renderWeb(); });
 if (/^#\/s\//.test(location.hash)) renderWeb();
 else { fit(); rail(); show(kyro(), 'none'); }
@@ -1694,6 +1710,8 @@ function playback(id, o) {
     glide(land(free + v * 150, near()), v, rest);
   };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  // a drag here isn't a page scroll. Left to itself the browser flings the page after a flick, then swallows the next tap, on any button, to stop it
+  box.addEventListener('touchmove', (e) => { if (hold && hold.on && e.cancelable) e.preventDefault(); }, { passive: false });
   range.addEventListener('input', () => { stop(); seek(Math.min(+range.value, reach())); if (done()) return; const i = fillAt(pos); if (i >= 0) ask(i); else caption(); });
   const rs = () => { strip.size(); paint(); }; addEventListener('resize', rs);
 

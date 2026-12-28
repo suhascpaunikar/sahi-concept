@@ -249,6 +249,8 @@ textarea.field{min-height:88px;resize:none;line-height:22px}
 .alert .ab{display:flex;border-top:1px solid #ffffff1a}
 .alert .ab button{flex:1;height:46px;font-size:14.6px}
 .alert .ab button+button{border-left:1px solid #ffffff1a}
+.alert:focus{outline:0}
+.alert .ab button:focus-visible{outline:2px solid #fff;outline-offset:-5px;border-radius:12px}
 .push{position:absolute;left:10px;right:10px;top:46px;z-index:96;background:#2a2a2af5;border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center;transform:translateY(calc(-100% - 80px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s;cursor:pointer;box-shadow:0 10px 30px #000a}
 .push.on{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .push .pi{width:36px;height:36px;border-radius:9px;background:var(--sheet);display:grid;place-items:center;flex:none}

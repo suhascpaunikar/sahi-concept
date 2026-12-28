@@ -253,6 +253,8 @@ function playback(id, o) {
     glide(land(free + v * 150, near()), v, rest);
   };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  // a drag here isn't a page scroll. Left to itself the browser flings the page after a flick, then swallows the next tap, on any button, to stop it
+  box.addEventListener('touchmove', (e) => { if (hold && hold.on && e.cancelable) e.preventDefault(); }, { passive: false });
   range.addEventListener('input', () => { stop(); seek(Math.min(+range.value, reach())); if (done()) return; const i = fillAt(pos); if (i >= 0) ask(i); else caption(); });
   const rs = () => { strip.size(); paint(); }; addEventListener('resize', rs);
 

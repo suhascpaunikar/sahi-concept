@@ -1,12 +1,12 @@
 # Sahi Trade Stories (Mobile) PRD
 *Full PRD: Trade Stories. After the close, a trader turns a closed options trade into a story: their edge at the entry and their reason at each add and exit, replayed on the exact charts they traded. They save the good and bad ones to a Library of references, and can share any of them as an image with a link to the interactive chart. Use this to design the screens in Figma, to build the prototype, and to pitch the concept to Sahi.*
 
-**Product type:** Mobile app, AI feature, Chatbot, Website · **Depth:** Full PRD · **Version:** v1.7 · **Date:** 27 Dec 2026 · **Status:** Draft for review
+**Product type:** Mobile app, AI feature, Chatbot, Website · **Depth:** Full PRD · **Version:** v1.8 · **Date:** 28 Dec 2026 · **Status:** Draft for review
 
 **Owner:** Suhas · **Reviewers / sign-off:** Open item: Sahi product, design and engineering leads
 > Scope note: Trade Stories (T-09) is a separate concept from Replay (T-08, `docs/sahi-replay-mobile-prd.md`). It keeps two ideas from Replay: the trade comes back on the exact charts the trader saw at the entry, and the rest of the trade stays hidden until the trader says why they entered. It drops Replay's judgement: Kyro gives no verdicts, asks no SL question and writes no daily summary. The trader tells the story; Kyro asks, listens, transcribes and draws the fills.
 >
-> Changes: v1.7 hides each trade's P&L and number of fills in the trade list until that trade is told (FR-26; B1; 10.1, rule 1). v1.6 redesigned the timeline: a box under the charts with one coloured line for each minute, moving under a fixed centre line (decision in 1.4; Timeline, Section 7; S2). v1.5 coloured the timeline green where the trade was in profit and red where it was in loss (Timeline, Section 7; S2), and replaced the drawn Kyro logo with the real one. v1.4 redrew the Library cards in the style of Sahi's breakout cards: a line with volume instead of candles (S5). v1.3 moved the trader's words from under the timeline onto the chart, in Sahi's white callout by the fill they belong to (Note, Section 7). v1.2 added sections 7 to 14, and corrected what happens to a half-told trade at 9:00 am (kept as a draft that continues after 3:30 pm, as agreed on 21 Dec). v1.1 moved telling and viewing to one screen, S2 Playback (decision in 1.4) · C2, C3, C4 and S3 removed · C8, B7 and B8 added.
+> Changes: v1.8 asks before throwing away unsaved edits to a story (FR-27; B4; new M3), and records that the finished story keeps one total P&L (10.5). v1.7 hides each trade's P&L and number of fills in the trade list until that trade is told (FR-26; B1; 10.1, rule 1). v1.6 redesigned the timeline: a box under the charts with one coloured line for each minute, moving under a fixed centre line (decision in 1.4; Timeline, Section 7; S2). v1.5 coloured the timeline green where the trade was in profit and red where it was in loss (Timeline, Section 7; S2), and replaced the drawn Kyro logo with the real one. v1.4 redrew the Library cards in the style of Sahi's breakout cards: a line with volume instead of candles (S5). v1.3 moved the trader's words from under the timeline onto the chart, in Sahi's white callout by the fill they belong to (Note, Section 7). v1.2 added sections 7 to 14, and corrected what happens to a half-told trade at 9:00 am (kept as a draft that continues after 3:30 pm, as agreed on 21 Dec). v1.1 moved telling and viewing to one screen, S2 Playback (decision in 1.4) · C2, C3, C4 and S3 removed · C8, B7 and B8 added.
 >
 > IDs: S for screens and pages, C for Kyro conversation turns, B for bottom sheets, M for modals, N for notifications. Existing surfaces keep a prefix: KY-S1 Kyro chat (owned by Kyro), OS-S1 Option Scalper split chart (owned by the Option Scalper), OR-S1 Closed trade detail (owned by Orders).
 
@@ -112,6 +112,7 @@ Three working versions were built and compared on the same trades on 22 Dec 2026
 | FR-24 | Kyro never says whether a trade, entry, add or exit was right or wrong | Must | C1, C5 to C8, S2 |
 | FR-25 | Nothing can be told, edited or shared from 9:00 am to 3:30 pm on a trading day; a story in progress at 9:00 am is kept as a draft | Must | All |
 | FR-26 | The trade list shows a trade's P&L and number of fills only once that trade is told | Must | B1 |
+| FR-27 | The system asks before discarding unsaved changes to a story, and only when something has changed | Must | B4, M3 |
 
 ### 2.2 Non-functional
 | ID | Area | Requirement | Surfaces |
@@ -205,7 +206,7 @@ Trade Stories uses Kyro's navigation and the Orders area. It adds no tab.
 ### Flow 7: Edit, stop sharing or delete
 **Actor:** Trader · **Starts:** S2 Playback, finished · **Ends:** S2, S5, S1 or OR-S1
 - Trader taps ⋮ on S2; system opens B5 Story Actions.
-- Trader taps Edit text; system opens B4 Edit Story Text; on Save, system updates the story and its shared page and shows N2 "Story updated".
+- Trader taps Edit text; system opens B4 Edit Story Text; on Save, system updates the story and its shared page and shows N2 "Story updated". If they leave with unsaved changes, system opens M3 Discard Changes.
 - Trader taps Stop sharing; system opens M1 Stop Sharing; on Stop sharing, system turns the link off and shows N2 "Sharing stopped".
 - Trader taps Remove from Library; system removes the story from S5, keeps it on the trade for 30 days and shows N2 "Removed from Library".
 - Trader taps Delete story; system opens M2 Delete Story; on Delete, system deletes the story, its drawing and its link, returns to where the story was opened from and shows N2 "Story deleted".
@@ -246,6 +247,7 @@ Trade Stories uses Kyro's navigation and the Orders area. It adds no tab.
 | B8 | Story in Words | Bottom sheet | iOS and Android | Everything the trader said, with tags and the highest and lowest P&L; a tap moves the chart to that moment | MVP |
 | M1 | Stop Sharing | Modal - confirm (system alert) | iOS and Android | Confirm turning the link off | MVP |
 | M2 | Delete Story | Modal - confirm (system alert) | iOS and Android | Confirm deleting a story | MVP |
+| M3 | Discard Changes | Modal - confirm (system alert) | iOS and Android | Confirm leaving B4 without saving | MVP |
 | N1 | Stories ready | Push | iOS and Android | Bring the trader back after the close | MVP |
 | N2 | Result toasts | Snackbar | iOS and Android | Confirm saves, copies, edits, stops and deletes | MVP |
 | N3 | Offline | Banner | iOS and Android | Explain what works offline | MVP |
@@ -309,6 +311,10 @@ Trade Stories uses Kyro's navigation and the Orders area. It adds no tab.
 | B5 | Remove from Library | S2, N2 | Story saved |
 | B5 | Delete story | M2 | |
 | B4 | Save | S2, N2 | |
+| B4 | Leave, nothing changed | S2 | |
+| B4 | Leave with unsaved changes | M3 | |
+| M3 | Keep editing | B4 | Everything typed is still there |
+| M3 | Discard | S2 | Nothing saved |
 | M1 | Stop sharing | S2, N2 | Link turned off |
 | M1 | Cancel | S2 | |
 | M2 | Delete | S1, S5 or OR-S1, N2 | Where the story was opened from |
@@ -343,6 +349,7 @@ flowchart LR
     B5 --> M1[M1 Stop Sharing]
     B5 --> M2[M2 Delete Story]
     B5 --> B4[B4 Edit Story Text]
+    B4 --> M3[M3 Discard Changes]
 ```
 
 ## 7. Shared Components
@@ -1055,8 +1062,8 @@ Covered by the Sections table. There are no forms on this page.
 | Action | Type / placement | Result | Shown / enabled when |
 |---|---|---|---|
 | Save | Primary · Footer button | Save, close, return to S2 with the new title and words, N2 "Story updated". A live link shows the new text | Closed hours |
-| Cancel, or swipe down | Secondary · Footer button, gesture | Close without saving, return to S2 | Always |
-| ✕ on a tag | Inline action | Remove the tag | Always |
+| Cancel, swipe down, tap outside, or Android back | Secondary · Footer button, gestures | Nothing changed: close, return to S2. Something changed: open M3 | Always |
+| ✕ on a tag | Inline action | Remove the tag. Everything typed in the other fields stays | Always |
 
 #### Components & content
 | Component / field | Type | Content | Purpose |
@@ -1073,7 +1080,7 @@ Covered by the Sections table. There are no forms on this page.
 | Form | Default | Open | Current text |
 | Field | Limit reached | At the limit | No more text is accepted |
 | Form | Edge emptied | No words and no drawing | Saved as no edge; the title becomes the option and time |
-| Form | Unsaved changes | Cancel or swipe down after a change | Closes and discards. Open item: ask first? |
+| Form | Unsaved changes | Leaving after a change to the edge, a tag, a reason or the takeaway. Spaces at either end, or a change put back, don't count | M3 over the sheet |
 | Form | Save failed | No connection | Sheet stays open, N2 "Couldn't save. Try again." (Assumption) |
 
 #### Workflow
@@ -1081,7 +1088,8 @@ Covered by the Sections table. There are no forms on this page.
 
 #### Notes
 - The drawing and the fills can't be changed here. To draw again, delete the story and tell it again (Assumption).
-- **Analytics:** story_edited.
+- **Decision** (Suhas, 28 Dec 2026): ask before discarding, only when something has changed. A swipe down is easy to do by accident.
+- **Analytics:** story_edited, edit_discarded.
 
 ### B5 Story Actions
 **Type:** Bottom sheet - action sheet · **Platform:** iOS and Android · **Opened from:** ⋮ on S2, finished · **Roles:** Trader
@@ -1185,6 +1193,7 @@ Covered by the Sections table. There are no forms on this page.
 | B7 | Trade Actions | S2, while telling | ⋮ | Title "{Option} · {entry time}". Skip this trade. Start again, "Clears your answers and drawing for this trade" | Skip this trade: S2 on the next untold trade, or S1 after the last. Start again: S2 at the edge question. Swipe down: S2 |
 | M1 | Stop Sharing | B5 | Stop sharing | Title "Stop sharing this story?" Body "People with the link will see “This story is no longer shared”. Your story stays here." Buttons: Cancel, Stop sharing (danger) | Stop sharing: S2 with N2 "Sharing stopped"; the link stops at once. Cancel: S2 |
 | M2 | Delete Story | B5 | Delete story | Title "Delete this story?" Body "Your edge, reasons, drawing and takeaway are deleted. Your trade isn't affected." When shared, "…are deleted, and the link stops working." Buttons: Cancel, Delete (danger) | Delete: S1, S5 or OR-S1, where it was opened from, with N2 "Story deleted". The trade can be told again. Cancel: S2 |
+| M3 | Discard Changes | B4 | Leaving B4 with unsaved changes | Title "Discard your changes?" Body "What you changed here won't be saved." Buttons: Keep editing, Discard (danger) | Keep editing, Esc or Android back: B4, with everything typed still there. Discard: S2, nothing saved |
 | N1 | Stories ready (push) | System | The last session's trades are ready, after 3:30 pm, 1 or more closed Option Scalper trades | Title "Your trades are ready to tell". Body "{Script, script and script} from {Day, d Mon}." No P&L, no result. One per trading day at most. Not sent when every trade is already told, or when the trader has turned it off in Sahi's notification settings | Opens S1 with C1, or C7 after 9:00 am. Expires at 9:00 am the next trading day |
 | N2 | Result toasts | S1, S2, S4, S5 | Save, remove, edit, copy, stop, delete, finish, limits, errors | "Saved to Library" · "Removed from Library" · "Story updated" · "Link copied: {short link}" · "Sharing stopped" · "Story deleted" · "Story ready. Drag the timeline to see your P&L" · "Up to 20 strokes. Undo to draw more" · "Voice needs a connection" · "Couldn't save. Try again." (Assumption) | Disappears after 2.8 s |
 | N3 | Offline (banner) | S1, S2, S4, S5 | No connection | "You're offline. Telling a story needs a connection; your Library still opens." On S2 while telling: "You're offline. Your answers are kept on this phone." (Assumption) | Clears on reconnect; kept answers are sent |
@@ -1286,45 +1295,44 @@ Assumption: Sahi support staff can't read a trader's private stories.
 - **Prototype:** `prototype/trade-stories/index.html` covers every surface. It differs from this PRD in these ways: only Nifty trades play; voice adds a sample answer; C7's no-trades copy, the 9:00 am close, drafts across days, the "Couldn't load" states and the offline text on S2 are not built; charges are a simple estimate.
 
 ## 13. Open Items
-Rows 1 to 3 are design decisions for Suhas. Rows 4 to 14 need Sahi. The rest are assumptions to confirm.
+Rows 1 and 2 are for Suhas, and neither blocks this version. Rows 3 to 13 need Sahi. The rest are assumptions to confirm.
 
 | # | Where | Open item / assumption |
 |---|---|---|
-| 1 | B4 | Open item: ask before discarding changes on Cancel or swipe down? Proposed: ask only when something changed |
-| 2 | 1.3 | Open item: whether showing P&L on a share ever comes back as an option |
-| 3 | 1 Overview | Open item: no trader research yet; the evidence plan is left out of this pitch version |
-| 4 | Header | Open item: reviewers and sign-off owners at Sahi |
-| 5 | 1.1 | Open item: targets for all six goals and the guardrail threshold; baselines come from beta weeks 1 to 2 |
-| 6 | OR-S1 | Open item: which Sahi screen is the closed-trade detail; the prototype uses a stand-in |
-| 7 | S6, 1.3 | Open item: a way to report a shared story, and who moderates it |
-| 8 | 10.9 | Open item: whether trader answers may be used to train Sahi's models |
-| 9 | B2 | Open item: speech-to-text vendor, a Hinglish trading test set, and the accuracy threshold |
-| 10 | OS-S1, 1.3 | Open item: confirm that Sahi stores each SL change with its time and price today |
-| 11 | S6, 1.3 | Open item: confirm that Sahicharts can open a chart with a trader's indicators, drawings and markers at a public link |
-| 12 | S1, 1.3 | Open item: confirm that Kyro supports cards in a turn and opening a full screen from the chat |
-| 13 | N1 | Open item: where the push is turned off in Sahi's notification settings |
-| 14 | 10.7, 1.3 | Open item: compliance review of the card and the page. Left out of this pitch version on purpose; needed before any launch, since Sahi hosts the page |
-| 15 | NFR-01, KY-S1 | Assumption: trades are ready by 3:45 pm; "Getting your charts ready" shows until then |
-| 16 | NFR-02 | Assumption: charts render in under 1.5 s on a mid-range Android phone over 4G; S6 in under 3 s |
-| 17 | NFR-03, B2 | Assumption: transcript within 3 s of stopping |
-| 18 | NFR-04, 1.3, S6 | Assumption: links can't be guessed, and S6 is not indexed by search engines |
-| 19 | NFR-04, B2, 10.9 | Assumption: audio is deleted once transcribed |
-| 20 | NFR-05 | Assumption: S6 is in English |
-| 21 | NFR-06, S2 | Assumption: WCAG 2.1 AA; at 200% text size the S2 charts shrink to no less than 200 pt, then the screen scrolls |
-| 22 | 3, KY-S1 | Assumption: My Library is a second starter as well as an overflow item |
-| 23 | S6 | Assumption: the address is sahi.com/s/{code} |
-| 24 | 10.6 | Assumption: limits of 600 and 300 characters, 30 for a name or tag, 5 tags, 20 strokes, 60 s |
-| 25 | S2, C8, 10.3 | Assumption: at 9:00 am S2 closes with a message and the trade becomes a draft, kept for 30 days from the trade; wording to confirm |
-| 26 | S2 | Assumption: a chart state older than 60 s before the entry, or missing, opens with the latest saved indicators and a warning line |
-| 27 | S1, S2, S4, S6, B2, B4, N2, N3 | Assumption: wording of the error, retry and offline messages |
-| 28 | C1, C7 | Assumption: wording for one script and for a day with no closed trades |
-| 29 | S4 | Assumption: a story counts as shared once its link is made, even if the trader closes the share sheet |
-| 30 | S5 | Assumption: filters reset when the Library closes; card placeholders while it loads |
-| 31 | B4 | Assumption: a drawing can't be changed after the story is finished |
-| 32 | 10.4 | Assumption: fills of one order within the same minute count as one fill |
-| 33 | 10.7 | Assumption: sharing again after Stop sharing brings the same link back |
-| 34 | 11 | Assumption: Sahi support staff can't read private stories |
-| 35 | 12 | Assumption: chart-state saving ships at least 2 weeks before the beta; links turn off within a minute |
+| 1 | 1.3 | Open item: whether showing P&L on a share ever comes back as an option |
+| 2 | 1 Overview | Open item: no trader research yet; the evidence plan is left out of this pitch version |
+| 3 | Header | Open item: reviewers and sign-off owners at Sahi |
+| 4 | 1.1 | Open item: targets for all six goals and the guardrail threshold; baselines come from beta weeks 1 to 2 |
+| 5 | OR-S1 | Open item: which Sahi screen is the closed-trade detail; the prototype uses a stand-in |
+| 6 | S6, 1.3 | Open item: a way to report a shared story, and who moderates it |
+| 7 | 10.9 | Open item: whether trader answers may be used to train Sahi's models |
+| 8 | B2 | Open item: speech-to-text vendor, a Hinglish trading test set, and the accuracy threshold |
+| 9 | OS-S1, 1.3 | Open item: confirm that Sahi stores each SL change with its time and price today |
+| 10 | S6, 1.3 | Open item: confirm that Sahicharts can open a chart with a trader's indicators, drawings and markers at a public link |
+| 11 | S1, 1.3 | Open item: confirm that Kyro supports cards in a turn and opening a full screen from the chat |
+| 12 | N1 | Open item: where the push is turned off in Sahi's notification settings |
+| 13 | 10.7, 1.3 | Open item: compliance review of the card and the page. Left out of this pitch version on purpose; needed before any launch, since Sahi hosts the page |
+| 14 | NFR-01, KY-S1 | Assumption: trades are ready by 3:45 pm; "Getting your charts ready" shows until then |
+| 15 | NFR-02 | Assumption: charts render in under 1.5 s on a mid-range Android phone over 4G; S6 in under 3 s |
+| 16 | NFR-03, B2 | Assumption: transcript within 3 s of stopping |
+| 17 | NFR-04, 1.3, S6 | Assumption: links can't be guessed, and S6 is not indexed by search engines |
+| 18 | NFR-04, B2, 10.9 | Assumption: audio is deleted once transcribed |
+| 19 | NFR-05 | Assumption: S6 is in English |
+| 20 | NFR-06, S2 | Assumption: WCAG 2.1 AA; at 200% text size the S2 charts shrink to no less than 200 pt, then the screen scrolls |
+| 21 | 3, KY-S1 | Assumption: My Library is a second starter as well as an overflow item |
+| 22 | S6 | Assumption: the address is sahi.com/s/{code} |
+| 23 | 10.6 | Assumption: limits of 600 and 300 characters, 30 for a name or tag, 5 tags, 20 strokes, 60 s |
+| 24 | S2, C8, 10.3 | Assumption: at 9:00 am S2 closes with a message and the trade becomes a draft, kept for 30 days from the trade; wording to confirm |
+| 25 | S2 | Assumption: a chart state older than 60 s before the entry, or missing, opens with the latest saved indicators and a warning line |
+| 26 | S1, S2, S4, S6, B2, B4, N2, N3 | Assumption: wording of the error, retry and offline messages |
+| 27 | C1, C7 | Assumption: wording for one script and for a day with no closed trades |
+| 28 | S4 | Assumption: a story counts as shared once its link is made, even if the trader closes the share sheet |
+| 29 | S5 | Assumption: filters reset when the Library closes; card placeholders while it loads |
+| 30 | B4 | Assumption: a drawing can't be changed after the story is finished |
+| 31 | 10.4 | Assumption: fills of one order within the same minute count as one fill |
+| 32 | 10.7 | Assumption: sharing again after Stop sharing brings the same link back |
+| 33 | 11 | Assumption: Sahi support staff can't read private stories |
+| 34 | 12 | Assumption: chart-state saving ships at least 2 weeks before the beta; links turn off within a minute |
 
 ## 14. References
 | Reference | Relates to |
