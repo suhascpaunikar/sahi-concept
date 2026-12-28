@@ -74,100 +74,25 @@ const STORY = (() => {
     };
     const po = payoffOver;
     payoffOver = function (id, ctx, g) { po(id, ctx, g); try { over(id, ctx, g); } catch (e) { /* keep the chart drawing */ } };
-    smooth();
+    MV.lead = slide; MV.wait = true;   // nothing eases until the first view is in place
   }
 
   /* ---- movement ----
-     At rest every chart is drawn exactly as payoff draws it. This fills in what happens between two rests: the price scale eases to its new
-     range instead of jumping, a flick carries on, a pinch stays under the fingers, candles slide in as time moves, and the crosshair
-     follows the finger instead of hopping from candle to candle. With Reduce Motion on, only what a finger moves directly is smooth */
-  const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches, downs = new Set(), SP_MIN = 1.2, SP_MAX = 48;
-  const mv = { idx: { snap: true, off: 0, raf: 0 }, opt: { snap: true, off: 0, raf: 0 } };
-  let live = false;
-  // how far the next candle is on its way in, as a part of a candle. st.f is how far time is past the minute the clock is on, -0.5 to 0.5
+     payoff moves its charts smoothly by itself (35_move.js). What's added here is what only a story has: time that plays, and the labels on
+     the fills. How far the next candle is on its way in, as a part of a candle; st.f is how far time is past the clock's minute, -0.5 to 0.5 */
   function slide(c) {
     const tf = TF[c.tf] || 1; if (!st.f || tf >= 375) return 0; const m = endMin + st.f, a = Math.floor(m), bar = (k) => Math.floor(k / tf);
     return bar(a) + (bar(a + 1) - bar(a)) * (m - a) - bar(endMin);
-  }
-  function smooth() {
-    const plain = geomOf, cross = setCross;
-    geomOf = function (id) {
-      const c = CH[id], m = mv[id], off = slide(c), now = performance.now(), ago = now - (m.t || 0), dt = ago > 100 ? 16 : Math.min(34, ago), k = 1 - Math.exp(-dt / 80); m.t = now;
-      if (off !== m.off) { c.ro += off - m.off; if (m.pan) m.pan.ro += off - m.off; m.off = off; }
-      const g = plain(id), x = c.cross, still = m.still = STILL || !live || m.snap || m.tf !== c.tf;
-      // payoff makes the price axis as wide as the last price's digits, so while time moves the whole chart would shake sideways at every
-      // new price. The axis keeps the widest it has needed until time stops, then eases to payoff's width
-      const at = g.paneR, held = now < (m.hold || 0); m.wide = held ? Math.min(m.wide == null ? m.pr || at : m.wide, at) : null; const want = held ? m.wide : at;
-      m.pr = still || m.w !== g.r.w || Math.abs(m.pr - want) < .1 ? want : m.pr + (want - m.pr) * k; m.w = g.r.w; if (m.pr !== want || held) redraw(id);
-      if (m.pr !== at) { const R = m.pr; g.paneR = R; g.axisW = g.r.w - R; g.xOf = (i) => R - (c.ro + (g.n - 1 - i)) * g.s; }
-      // let go of the crosshair and it settles on the candle it reads
-      if (x && x.near != null && x.i !== x.near && !downs.size) { const d = (x.i - x.near) * Math.exp(-dt / 45); x.i = STILL || Math.abs(d) * g.s < .3 ? x.near : x.near + d; x.x = g.xOf(x.i); redraw(id); }
-      // the price scale. hi and lo are the prices at the top and bottom of the pane, whichever way payoff worked them out
-      const hi = g.y2p(g.pT), lo = g.y2p(g.pB), far = m.hi == null ? 0 : Math.max(Math.abs(m.hi - hi), Math.abs(m.lo - lo)) / (hi - lo) * g.PH;
-      if (still || c.ys && G.st === 'drag' || far < .2) { m.hi = hi; m.lo = lo; m.tf = c.tf; m.snap = false; return g; }
-      const mid = (m.hi + m.lo) / 2, half = (m.hi - m.lo) / 2, M = mid + ((hi + lo) / 2 - mid) * k, R = half * Math.pow((hi - lo) / 2 / half, k), H = m.hi = M + R, W = m.lo = M - R;
-      g.top = H; g.bot = W; g.mt = g.mb = 0; g.p2y = (p) => g.pT + (H - p) / (H - W) * g.PH; g.y2p = (y) => H - (y - g.pT) / g.PH * (H - W); redraw(id); return g;
-    };
-    // payoff puts the line on the nearest candle. Under a finger it moves with the finger and leans towards that candle, more so when candles
-    // are wide, so it never hops; the values it reads out are still that candle's
-    setCross = function (id, q) {
-      cross(id, q); const c = CH[id], g = c.g, x = c.cross; if (!g || !x || c.draft) return;
-      const d = clamp(g.n - 1 - ((g.paneR - q.x) / g.s - c.ro), 0, g.n - 1) - x.i;
-      x.near = x.i; x.i += Math.sign(d) * .5 * Math.pow(Math.min(1, 2 * Math.abs(d)), clamp(g.s / 10, 1, 3)); x.x = g.xOf(x.i);
-    };
   }
   // a label that changes sides glides there. x, y: where it belongs now; ax, ay: the candle it belongs to. Moving with its candle, or being held
   // at the chart's edge, isn't a change of place, so then it's drawn exactly where it belongs
   function calm(key, x, y, ax, ay) {
     const now = performance.now(), q = st.places[key], n = { x, y, ax, ay, ex: 0, ey: 0, n: st.drawn, t: now }; st.places[key] = n;
-    if (!q || q.n !== st.drawn - 1 || mv.idx.still) return n;
+    if (!q || q.n !== st.drawn - 1 || MV.idx.still) return n;
     const k = Math.exp(-Math.min(34, now - q.t) / 65), dx = x - q.x, dy = y - q.y, jx = dx - (ax - q.ax), jy = dy - (ay - q.ay); n.ex = q.ex * k; n.ey = q.ey * k;
     if (Math.hypot(dx, dy) > 10 && Math.hypot(jx, jy) > 10) { n.ex -= jx; n.ey -= jy; }
     if (Math.hypot(n.ex, n.ey) < .3) n.ex = n.ey = 0; else redraw('idx'); return n;
   }
-  // stop whatever is still moving by itself; true if something was
-  function halt() { let was = false; for (const id of CHART_IDS) { const m = mv[id]; if (m.raf) { cancelAnimationFrame(m.raf); m.raf = 0; was = true; } m.zoom = null; } return was; }
-  function each(id, step) { const m = mv[id]; let t = performance.now(); cancelAnimationFrame(m.raf); const tick = () => { const now = performance.now(), dt = Math.min(34, now - t); t = now; m.raf = step(dt) ? requestAnimationFrame(tick) : 0; redraw(id); }; m.raf = requestAnimationFrame(tick); }
-  // these run after payoff's own handlers on the same canvas, so where both set the view, this one has the last word
-  function bindMotion() {
-    window.addEventListener('pointerdown', (e) => downs.add(e.pointerId), true);
-    for (const k of ['pointerup', 'pointercancel']) window.addEventListener(k, (e) => { downs.delete(e.pointerId); if (XH.id) redraw(XH.id); }, true);
-    for (const id of CHART_IDS) {
-      const c = CH[id], m = mv[id], on = new Map(); let pin = null, pts = [];
-      const at = (e) => { const p = appPt(e); return { x: p.x - L.cards[id].x, y: p.y - L.cards[id].y }; };
-      const index = (x) => c.g.n - 1 - ((c.g.paneR - x) / c.spacing - c.ro), place = (i, x) => { c.ro = i - (c.g.n - 1) + (c.g.paneR - x) / c.spacing; };
-      const two = () => { const [a, b] = [...on.values()]; return { x: (a.x + b.x) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
-      c.cv.addEventListener('pointerdown', (e) => {
-        if (e.button || LAYERS.length || c.draft || !c.g || G.st !== 'idle' || regionAt(id, appPt(e)) !== 'pane') return;
-        on.set(e.pointerId, at(e)); pts = [];
-        if (on.size === 1) m.pan = { ...at(e), ro: c.ro, on: false }; else if (on.size === 2) { m.pan = null; const t = two(); pin = { d: t.d, sp: c.spacing, i: index(t.x) }; }
-      });
-      c.cv.addEventListener('pointermove', (e) => {
-        if (!on.has(e.pointerId)) return; const p = at(e), a = m.pan; on.set(e.pointerId, p);
-        if (pin && on.size >= 2) { const t = two(); c.spacing = clamp(pin.sp * t.d / pin.d, SP_MIN, SP_MAX); place(pin.i, t.x); redraw(id); return; }
-        if (!a) return; if (XH.id === id || c.cross) { m.pan = null; return; }
-        // the first few pixels only tell a drag from a tap: the chart starts from where the finger is by then, not with a jump
-        if (!a.on) { if (Math.hypot(p.x - a.x, p.y - a.y) <= 8) return; a.on = true; a.x = p.x; }
-        c.ro = a.ro - (p.x - a.x) / c.spacing; pts.push([e.timeStamp, p.x]); if (pts.length > 8) pts.shift(); redraw(id);
-      });
-      const up = (e) => {
-        if (!on.delete(e.pointerId)) return; const a = m.pan;
-        if (on.size) { pin = null; const [p] = on.values(); m.pan = { ...p, ro: c.ro, on: true }; pts = []; return; }   // one finger of a pinch lifted: the other carries on dragging
-        pin = null; m.pan = null; if (!a || !a.on || STILL || e.type !== 'pointerup' || pts.length < 2) return;
-        const z = pts[pts.length - 1], s = pts.find((q) => z[0] - q[0] < 90); let v = e.timeStamp - z[0] < 70 && z[0] > s[0] ? clamp((z[1] - s[1]) / (z[0] - s[0]), -4, 4) : 0;
-        if (Math.abs(v) > .08) each(id, (dt) => { const f = Math.exp(-dt / 325); c.ro -= v * 325 * (1 - f) / c.spacing; v *= f; return Math.abs(v) > .012; });
-      };
-      c.cv.addEventListener('pointerup', up); c.cv.addEventListener('pointercancel', up);
-      // a mouse wheel zooms around the pointer; a sideways scroll moves through time
-      c.cv.addEventListener('wheel', (e) => {
-        if (LAYERS.length || !c.g || downs.size) return; const u = e.deltaMode ? 30 : 1, x = clamp(at(e).x, 0, c.g.paneR); e.preventDefault();
-        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { if (!m.zoom) halt(); c.ro += e.deltaX * u / c.spacing; redraw(id); return; }
-        const to = clamp((m.zoom ? m.zoom.to : c.spacing) * Math.exp(-e.deltaY * u * .0016), SP_MIN, SP_MAX), i = index(x); if (!m.zoom) halt(); m.zoom = { to };
-        each(id, (dt) => { const z = m.zoom; if (!z) return false; const k = STILL ? 1 : 1 - Math.exp(-dt / 60), end = Math.abs(Math.log(to / c.spacing)) < .002; c.spacing = end ? to : c.spacing * Math.pow(to / c.spacing, k); place(i, x); if (end || STILL) m.zoom = null; return !!m.zoom; });
-      }, { passive: false });
-    }
-  }
-
   // the clock: candles up to the end of minute m exist, nothing after
   function setEnd(m) {
     endMin = m; end = E.OPEN + m + 1; MK.mod = end;
@@ -341,7 +266,7 @@ const STORY = (() => {
       const a = barAt(g, from), b = barAt(g, to); if (!a || !b) continue;
       const count = Math.max(4, b.i - a.i + 1), w = g.paneR;
       c.spacing = clamp(w / (count + 5), 2.2, 24);
-      c.ro = 3 - (g.bars.length - 1 - b.i); mv[id].off = slide(c); mv[id].snap = true; mv[id].hold = 0;   // set, not moved to
+      c.ro = 3 - (g.bars.length - 1 - b.i); MV[id].off = slide(c); MV[id].snap = true; MV[id].hold = 0;   // set, not moved to
     }
     redraw();
   }
@@ -383,7 +308,7 @@ const STORY = (() => {
   function bindTaps() {
     let d0 = null;
     // a touch that catches a chart still moving only stops it
-    window.addEventListener('pointerdown', (e) => { if (halt() || e.target.closest && e.target.closest('.snote')) { d0 = null; return; } d0 = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+    window.addEventListener('pointerdown', (e) => { if (MV.caught || e.target.closest && e.target.closest('.snote')) { d0 = null; return; } d0 = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
     window.addEventListener('pointerup', (e) => {
       if (!d0 || st.pen) return; const moved = Math.hypot(e.clientX - d0.x, e.clientY - d0.y), dt = performance.now() - d0.t; d0 = null;
       if (moved > 8 || dt > 400) return;
@@ -412,7 +337,7 @@ const STORY = (() => {
     else if (m.type === 'undo') { st.strokes.pop(); redraw(); send({ type: 'changed', n: st.strokes.length }); }
     else if (m.type === 'clear') { st.strokes.length = 0; redraw(); send({ type: 'changed', n: 0 }); }
     else if (m.type === 'get') send({ type: 'strokes', req: m.req, strokes: st.strokes.map((s) => ({ pane: s.pane, col: s.col, pts: s.pts, w: s.w, h: s.h })), img: m.img && st.strokes.length ? snapshot('both') : '' });
-    else if (m.type === 'clock') { playing++; st.f = m.f || 0; for (const id of CHART_IDS) mv[id].hold = performance.now() + 160; if (m.end !== endMin) setEnd(m.end); else redraw(); }
+    else if (m.type === 'clock') { playing++; st.f = m.f || 0; for (const id of CHART_IDS) hold(id, 160); if (m.end !== endMin) setEnd(m.end); else redraw(); }
     else if (m.type === 'play') play(m.to, m.ms || 1200);
     else if (m.type === 'cursor') { st.cursor = m.t; redraw(); }
     else if (m.type === 'note') { if (st.note && m.text && st.note.i === m.i) noteText(m.text); else setNote(m); }
@@ -434,8 +359,8 @@ const STORY = (() => {
     // payoff's start-up applies its demo position, which picks the Call; put the trade's own contract back
     const k = P.k || 'CE'; if (!MK.opt || MK.opt.type !== k) setOptContract(E.contract(k, 22500, '2026-10-19'), { silent: true });
     quotes(); updateHeaders(); relayout(); redraw();
-    bindPen(); bindTaps(); bindMotion();
-    whenDrawn(() => { if (P.fit) fitRange(P.fit.from, P.fit.to); requestAnimationFrame(() => { live = true; send({ type: 'ready' }); }); });
+    bindPen(); bindTaps();
+    whenDrawn(() => { if (P.fit) fitRange(P.fit.from, P.fit.to); requestAnimationFrame(() => { MV.live = true; send({ type: 'ready' }); }); });
   }
   return { pre, post };
 })();

@@ -185,7 +185,7 @@ function fmtTime(t, tfm) {
 }
 function drawChart(id) {
   const c = CH[id]; if (!c.ctx || !S.fontsReady) return;
-  const g = geomOf(id), ctx = c.ctx, dpr = c.dpr, r = g.r;
+  const g = viewOf(id), ctx = c.ctx, dpr = c.dpr, r = g.r;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.w, r.h);
   const { bars, xOf, p2y, s, paneR, pT, pB } = g;
   c.el.style.setProperty('--axw', g.axisW + 'px');

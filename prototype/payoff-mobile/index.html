@@ -1520,7 +1520,7 @@ function fmtTime(t, tfm) {
 }
 function drawChart(id) {
   const c = CH[id]; if (!c.ctx || !S.fontsReady) return;
-  const g = geomOf(id), ctx = c.ctx, dpr = c.dpr, r = g.r;
+  const g = viewOf(id), ctx = c.ctx, dpr = c.dpr, r = g.r;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.w, r.h);
   const { bars, xOf, p2y, s, paneR, pT, pB } = g;
   c.el.style.setProperty('--axw', g.axisW + 'px');
@@ -1682,6 +1682,102 @@ function futureSlots(c, bars) {
 const slotEnd = (g, i) => { const b = g.slotAt(i); return b ? b.T1 : null; };
 
 /* =========================================================================
+   Movement. At rest a chart is drawn exactly from its settings (geomOf). This fills in what happens between two rests: the price scale
+   eases to its new range instead of jumping, a flick carries on, a pinch stays under the fingers, and the crosshair and the Payoff
+   point follow the finger instead of hopping from candle to candle. The values on screen are always a real candle's or a real point's.
+   With Reduce Motion on, only what a finger moves directly is smooth.
+   ========================================================================= */
+const MV = {
+  still: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+  live: false,        // until the first view is in place, everything is drawn where it belongs at once
+  wait: false,        // a screen that embeds this one says itself when that is
+  down: new Set(),    // fingers on the screen
+  caught: false,      // the last touch stopped a chart that was still moving, so it isn't a tap
+  tween: null,        // the view change under way (animateRo)
+  pt: { i: 0, S: 0, held: false },   // how far from its own candle and level the Payoff point is drawn
+  lead: () => 0,      // how far the next candle is on its way in, in candles. For a screen that plays time (Trade Stories)
+  idx: { snap: true, off: 0, raf: 0 }, opt: { snap: true, off: 0, raf: 0 },
+};
+const SP_MIN = 1.2, SP_MAX = 48;
+// under a finger a line moves with it and leans towards the nearest candle, more so when candles are wide. d: -0.5 to 0.5 candles
+const lean = (d, s) => Math.sign(d) * .5 * Math.pow(Math.min(1, 2 * Math.abs(d)), clamp(s / 10, 1, 3));
+
+// the geometry to draw with: geomOf's, on its way there
+function viewOf(id) {
+  const c = CH[id], m = MV[id], t = performance.now(), ago = t - (m.t || 0), dt = ago > 100 ? 16 : Math.min(34, ago), k = 1 - Math.exp(-dt / 80); m.t = t;
+  const off = MV.lead(c); if (off !== m.off) { c.ro += off - m.off; if (m.pan) m.pan.ro += off - m.off; m.off = off; }
+  const g = geomOf(id), x = c.cross, still = m.still = MV.still || !MV.live || m.snap || m.tf !== c.tf;
+  // the price axis is as wide as the last price's digits, so with prices moving the whole chart would shake sideways. It keeps the widest
+  // it has needed while they do, and gives the room back once they stop or need a digit less
+  const at = g.paneR, held = t < (m.hold || 0); m.wide = held ? Math.min(m.wide == null || at - m.wide > 8 ? (m.wide == null && m.pr) || at : m.wide, at) : null; const want = held ? m.wide : at;
+  m.pr = still || m.w !== g.r.w || Math.abs(m.pr - want) < .1 ? want : m.pr + (want - m.pr) * k; m.w = g.r.w; if (m.pr !== want) redraw(id);
+  if (m.pr !== at) { const R = m.pr; g.paneR = R; g.axisW = g.r.w - R; g.xOf = i => R - (c.ro + (g.n - 1 - i)) * g.s; }
+  // let go of the crosshair and it settles on the candle it reads
+  if (x && x.near != null && x.i !== x.near && !MV.down.size) { const d = (x.i - x.near) * Math.exp(-dt / 45); x.i = MV.still || Math.abs(d) * g.s < .3 ? x.near : x.near + d; x.x = g.xOf(x.i); redraw(id); }
+  // the price scale: hi and lo are the prices at the top and bottom of the pane, however the chart worked them out
+  const hi = g.y2p(g.pT), lo = g.y2p(g.pB), far = m.hi == null ? 0 : Math.max(Math.abs(m.hi - hi), Math.abs(m.lo - lo)) / (hi - lo) * g.PH;
+  if (still || c.ys && (G.st === 'drag' || MV.tween) || far < .2) { m.hi = hi; m.lo = lo; m.tf = c.tf; m.snap = false; }
+  else {
+    const mid = (m.hi + m.lo) / 2, half = (m.hi - m.lo) / 2, M = mid + ((hi + lo) / 2 - mid) * k, R = half * Math.pow((hi - lo) / 2 / half, k), H = m.hi = M + R, W = m.lo = M - R;
+    g.top = H; g.bot = W; g.mt = g.mb = 0; g.p2y = p => g.pT + (H - p) / (H - W) * g.PH; g.y2p = y => H - (y - g.pT) / g.PH * (H - W); redraw(id);
+  }
+  // the Payoff point settles on its candle and level, or glides to a new one
+  const q = MV.pt; if (id === 'idx' && (q.i || q.S) && !(q.held && MV.down.size)) {
+    const e = Math.exp(-dt / 60); q.i *= e; q.S *= e; q.held = false;
+    if (MV.still || !PM.pt || Math.abs(q.i) * g.s < .3 && Math.abs(q.S) / Math.abs(hi - lo) * g.PH < .3) q.i = q.S = 0; else redraw(id);
+  }
+  return g;
+}
+// where the Payoff point is drawn; what it says is PM.pt's own candle and level
+function pointAt(g) { const i = ptSlot(g); return i == null ? null : { i: i + MV.pt.i, S: PM.pt.S + MV.pt.S }; }
+// prices are moving: keep the price axis steady for ms
+function hold(id, ms) { const m = MV[id]; m.hold = performance.now() + ms; clearTimeout(m.ht); m.ht = setTimeout(() => redraw(id), ms + 10); }
+// stop whatever still moves by itself; true if something was
+function halt() {
+  let was = false;
+  for (const id of CHART_IDS) { const m = MV[id]; if (m.raf) { cancelAnimationFrame(m.raf); m.raf = 0; was = true; } m.zoom = null; }
+  if (MV.tween) { MV.tween(); was = true; }
+  return was;
+}
+// run step(ms since the last frame) every frame until it returns false or something halts it
+function each(id, step) {
+  const m = MV[id]; let t = performance.now(); cancelAnimationFrame(m.raf);
+  const tick = () => { const n = performance.now(), dt = Math.min(34, n - t); t = n; m.raf = step(dt) ? requestAnimationFrame(tick) : 0; redraw(id); };
+  m.raf = requestAnimationFrame(tick);
+}
+// carry on at the finger's speed (v, px a ms), slowing down over about a second
+function fling(id, v) {
+  const c = CH[id]; if (MV.still || Math.abs(v) < .08) return;
+  each(id, dt => { const f = Math.exp(-dt / 325); c.ro -= v * 325 * (1 - f) / c.spacing; v *= f; return Math.abs(v) > .012; });
+}
+// move the view by d candles
+function scrollBy(id, d) {
+  const c = CH[id]; halt(); if (MV.still) { c.ro += d; redraw(id); return; }
+  each(id, dt => { const s = d * (1 - Math.exp(-dt / 60)), end = Math.abs(d) * c.spacing < .3; c.ro += end ? d : s; d -= s; return !end; });
+}
+// the finger's speed over its last 90 ms, 0 if it had stopped before it lifted. pts: [time, x]
+function speedOf(pts, t) {
+  if (pts.length < 2) return 0; const z = pts[pts.length - 1], a = pts.find(q => z[0] - q[0] < 90);
+  return t - z[0] < 70 && z[0] > a[0] ? clamp((z[1] - a[1]) / (z[0] - a[0]), -4, 4) : 0;
+}
+// the candle under x, as a fraction, and the view that puts candle i under x
+const indexAt = (c, x) => c.g.n - 1 - ((c.g.paneR - x) / c.spacing - c.ro);
+const putAt = (c, i, x) => { c.ro = i - (c.g.n - 1) + (c.g.paneR - x) / c.spacing; };
+// a mouse wheel zooms around the pointer, a trackpad pinch too; a sideways scroll moves through time
+function bindWheel(id) {
+  const c = CH[id], m = MV[id];
+  c.cv.addEventListener('wheel', e => {
+    if (LAYERS.length || !c.g || MV.down.size) return; e.preventDefault();
+    const u = e.deltaMode ? 30 : 1, x = clamp(appPt(e).x - L.cards[id].x, 0, c.g.paneR); if (!m.zoom) halt();
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { c.ro += e.deltaX * u / c.spacing; redraw(id); return; }
+    const to = clamp((m.zoom ? m.zoom.to : c.spacing) * Math.exp(-e.deltaY * u * (e.ctrlKey ? .01 : .0016)), SP_MIN, SP_MAX), i = indexAt(c, x); m.zoom = { to };
+    each(id, dt => { const end = MV.still || Math.abs(Math.log(to / c.spacing)) < .002; c.spacing = end ? to : c.spacing * Math.pow(to / c.spacing, 1 - Math.exp(-dt / 60)); putAt(c, i, x); if (end) m.zoom = null; return !end; });
+  }, { passive: false });
+}
+window.addEventListener('pointerdown', e => { MV.down.add(e.pointerId); MV.caught = halt(); }, true);
+for (const k of ['pointerup', 'pointercancel']) window.addEventListener(k, e => { MV.down.delete(e.pointerId); if (XH.id) redraw(XH.id); }, true);
+
+/* =========================================================================
    Layers: popover and sheets (rebuilt from the screenshots)
    ========================================================================= */
 const LAYERS = [];
@@ -1814,7 +1910,7 @@ function openRange(id) {
     if (e.target.closest('.sh-x')) return layer.close('close');
     const b = e.target.closest('[data-r]'); if (!b) return;
     const [r, tf, sp] = R.find(x => x[0] === b.dataset.r); layer.close('picked');
-    CH[id].spacing = sp; CH[id].ro = 2; setTimeframe(id, tf, { route: 'range', silent: true }); toast(`${CH[id].short}: showing ${r}`);
+    halt(); CH[id].spacing = sp; CH[id].ro = 2; MV[id].snap = true; redraw(id); setTimeframe(id, tf, { route: 'range', silent: true }); toast(`${CH[id].short}: showing ${r}`);
   });
 }
 const TOOLS = [['trend', 'trend', 'Trend line'], ['hline', 'hline', 'Horizontal line'], ['fib', 'fib', 'Fib retracement'], ['rect', 'rect', 'Rectangle']];
@@ -1836,7 +1932,7 @@ function openDrawToolbar(id) {
    ========================================================================= */
 function setTimeframe(id, tf, meta = {}) {
   const ids = S.linked ? CHART_IDS : [id];
-  for (const k of ids) { const c = CH[k]; if (c.tf === tf) continue; c.tf = tf; c.ys = null; c.cross = null; if (XH.id === k) XH.id = null; c._ic = {}; if (TF[tf] >= 1440) c.ro = 3; redraw(k); }
+  halt(); for (const k of ids) { const c = CH[k]; if (c.tf === tf) continue; c.tf = tf; c.ys = null; c.cross = null; if (XH.id === k) XH.id = null; c._ic = {}; if (TF[tf] >= 1440) c.ro = 3; redraw(k); }
   updateHeaders();
   if (!meta.silent) toast(`${ids.map(k => CH[k].short).join(' and ')} switched to ${tf}`, true);
   track('timeframe', { chart: id, tf, linked: S.linked, route: meta.route || 'popover' });
@@ -2921,8 +3017,8 @@ function payoffOver(id, ctx, g) {
   if (PM.s3 && PM.strike != null) { const l = PM.legs.find(x => x.id === PM.strike); if (l && l.c.type !== 'FUT') { const y = Math.round(g.p2y(l.c.strike)) + .5; if (y > g.pT && y < g.pB) { ctx.save(); ctx.strokeStyle = PO_COL.strike; ctx.setLineDash([1.5, 3]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(g.paneR, y); ctx.stroke(); ctx.setLineDash([]); ctx.font = `500 ${10.5 * fs}px SahiSansQW, sans-serif`; const t = `${l.c.strike} ${l.c.type}`; ctx.fillStyle = 'rgba(23,23,23,.85)'; ctx.fillRect(6, y - 16, ctx.measureText(t).width + 8, 14); ctx.fillStyle = PO_COL.strike; ctx.textBaseline = 'middle'; ctx.fillText(t, 10, y - 9); ctx.restore(); } } }
   // the Payoff point: crosshair lines and a small dot where they cross; the ring is the touch circle, drawn by drawXHDot
   const pt = PM.pt; if (!pt || PM.rest) return;
-  const i = ptSlot(g); if (i == null) return;
-  const x = g.xOf(i), y = g.p2y(pt.S);
+  const v = pointAt(g); if (!v) return;
+  const x = g.xOf(v.i), y = g.p2y(v.S);
   if (x < -4 || x > g.paneR + 4) return;
   ctx.save(); ctx.strokeStyle = XH.id === 'idx' && !CH.idx.cross ? 'rgba(127,155,255,.95)' : 'rgba(127,155,255,.55)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, g.pT); ctx.lineTo(Math.round(x) + .5, g.pB); ctx.moveTo(0, Math.round(y) + .5); ctx.lineTo(g.paneR, Math.round(y) + .5); ctx.stroke(); ctx.setLineDash([]);
@@ -2982,8 +3078,8 @@ function payoffAxes(id, ctx, g) {
   if (!PM.on || !poPriced()) return;
   if (id === 'idx') drawDiscAxis(ctx, g);
   if (id === 'idx' && PM.pt && !PM.rest) {
-    const i = ptSlot(g); if (i == null) return;
-    const x = g.xOf(i), y = g.p2y(PM.pt.S);
+    const v = pointAt(g); if (!v) return;
+    const x = g.xOf(v.i), y = g.p2y(v.S);
     ctx.save(); ctx.font = FONT_AX; ctx.textBaseline = 'middle';
     if (y > g.pT && y < g.pB) { const t = lvl(PM.pt.S), w = Math.max(ctx.measureText(t).width + 10, g.axisW - 2); ctx.fillStyle = '#4f6ff0'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(g.paneR + 1, y - 9, w, 18, 4) : ctx.rect(g.paneR + 1, y - 9, w, 18); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t, g.paneR + 6, y + .4); }
     if (x > 0 && x < g.paneR) { const t = ptTimeShort(PM.pt.T), w = ctx.measureText(t).width + 12; ctx.fillStyle = '#4f6ff0'; const lx = clamp(x - w / 2, 0, g.paneR - w); ctx.fillRect(lx, g.pB + 2, w, 19); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(t, lx + w / 2, g.pB + 10.6); ctx.textAlign = 'left'; }
@@ -3033,14 +3129,16 @@ function setPayoff(on, meta = {}) {
   renderPayoffUI(); updateHeaders(); redraw(); syncDev && syncDev();
 }
 function animateRo(targets, ms = 250, done) {
-  const t0 = performance.now(), from = {};
-  for (const id in targets) { from[id] = { ro: CH[id].ro, sp: CH[id].spacing }; if (targets[id].ys) { const g = geomOf(id); from[id].ys = { hi: g.y2p(g.pT), lo: g.y2p(g.pB) }; } }
+  halt(); const t0 = performance.now(), from = {}; let raf = 0; if (MV.still) ms = 1;
+  for (const id in targets) { from[id] = { ro: CH[id].ro, sp: CH[id].spacing }; if (targets[id].ys) { const g = CH[id].g || geomOf(id); from[id].ys = { hi: g.y2p(g.pT), lo: g.y2p(g.pB) }; } }
   const step = () => {
     const k = clamp((performance.now() - t0) / ms, 0, 1), e = 1 - Math.pow(1 - k, 3);
     for (const id in targets) { const tg = targets[id]; if (tg.sp != null) CH[id].spacing = from[id].sp + (tg.sp - from[id].sp) * e; CH[id].ro = from[id].ro + (tg.ro - from[id].ro) * e; if (tg.ys) CH[id].ys = { hi: from[id].ys.hi + (tg.ys.hi - from[id].ys.hi) * e, lo: from[id].ys.lo + (tg.ys.lo - from[id].ys.lo) * e }; redraw(id); }
-    if (k < 1) requestAnimationFrame(step); else done && done();
+    if (k < 1) raf = requestAnimationFrame(step); else { MV.tween = null; done && done(); }
   };
-  requestAnimationFrame(step);
+  // a touch stops it where it is; the price scale still eases to its end
+  MV.tween = () => { cancelAnimationFrame(raf); MV.tween = null; for (const id in targets) if (targets[id].ys) CH[id].ys = targets[id].ys; redraw(); done && done(); };
+  raf = requestAnimationFrame(step);
 }
 // BR-24: keep timeframe and candle width; scroll so the end of the session sits about 8% in from the right edge, with Now between 15% and 60% of the pane
 function openView() {
@@ -3098,7 +3196,9 @@ function setPoint(pt, how, opts = {}) {
   const b = book(); if (!b.legs.length) return;
   if (how === 'chip') { if (PM.rest) { PM.restT = pt.T; pt = { T: pt.T, S: b.S0 }; } }
   else if (PM.on) { PM.rest = false; if (XH.id !== 'idx') xhSet('idx'); }
-  const prev = PM.pt; PM.pt = pt;
+  const prev = PM.pt, g = CH.idx.g, was = g && prev && XH.id === 'idx' && (how === 'tap' || how === 'stepper') ? ptSlot(g) : null; PM.pt = pt;
+  // a tap or a stepper: it glides there from where it was
+  MV.pt = was != null && !MV.still ? { i: MV.pt.i + was - ptSlot(g), S: MV.pt.S + prev.S - pt.S, held: false } : { i: 0, S: 0, held: false };
   if (prev && (how === 'drag' || how === 'longpress')) {
     const s0 = Math.sign(Math.round(PF.pnl(b, prev.S, prev.T))), s1 = Math.sign(Math.round(PF.pnl(b, pt.S, pt.T)));
     const crossedExp = b.legs.some(l => (prev.T < l.c.expT) !== (pt.T < l.c.expT)) || (b.legs.every(l => l.product === 'INTRADAY') && (prev.T < PF.SQ_T) !== (pt.T < PF.SQ_T));
@@ -3128,14 +3228,14 @@ function nearPoint(q) { const r = ringXY(CH.idx.g); return !!r && hyp(q.x - r.x,
 // the ring: where the finger is, or was, when it set the point; down-right of the point (down-left for left-handed use)
 function ringXY(g) {
   if (!g || !PM.on || !PM.pt || PM.rest || !poPriced()) return null;
-  const i = ptSlot(g); if (i == null) return null;
-  const x = g.xOf(i), y = g.p2y(PM.pt.S); if (x < -4 || x > g.paneR + 4) return null;
+  const v = pointAt(g); if (!v) return null;
+  const x = g.xOf(v.i), y = g.p2y(v.S); if (x < -4 || x > g.paneR + 4) return null;
   const o = xhOff(); return { x: x - o.x, y: Math.min(y - o.y, L.cards.idx.h - 12), px: x, py: y };
 }
 
 /* ---------- positions and contracts ---------- */
 function setOptContract(c, { silent } = {}) {
-  MK.opt = c; Object.assign(CH.opt, optNames(c)); resetData('opt'); CH.opt._fut = null; PM.preAvg = null;
+  MK.opt = c; MV.opt.snap = true; Object.assign(CH.opt, optNames(c)); resetData('opt'); CH.opt._fut = null; PM.preAvg = null;
   quotes(); if (!silent) { updateHeaders(); redraw('opt'); }
 }
 function bookChanged(opening) {
@@ -3168,7 +3268,7 @@ function applyScenario(k = PM.scenario) {
 function setClock(mod) {
   MK.mod = mod; MK.noise = 0; MK.sec = 0; E.calibrate(MK.nowT());
   const wasOn = PM.on; if (wasOn) setPayoff(false, { source: 'demo' });
-  resetData(); CH.idx._fut = CH.opt._fut = null;
+  resetData(); CH.idx._fut = CH.opt._fut = null; MV.idx.snap = MV.opt.snap = true;
   applyScenario(PM.scenario);
   quotes(); updateHeaders(); clockPill(); renderBanner();
   if (wasOn) setPayoff(true, { source: 'demo' });
@@ -3193,6 +3293,7 @@ function liveTick() {
     for (const id of CHART_IDS) for (const tf in DATA[id]) { const a = DATA[id][tf]; const last = a && a[a.length - 1]; if (!last || TF[tf] >= 1440) continue; const v = id === 'idx' ? CH.idx.ltp : CH.opt.ltp; last.c = v; last.h = Math.max(last.h, v); last.l = Math.min(last.l, v); }
     updateHeaders(); updatePnlPill();
     if (PM.on) renderPayoffUI();
+    for (const id of CHART_IDS) hold(id, 1600);
     redraw();
   }
   clockPill();
@@ -3276,8 +3377,11 @@ function renderPayoffUI() {
     if (px < g.paneR / 2) { left = g.paneR - w - 8; top += 34 * Math.min(S.fs || 1, 1.45); }
     const rr = ringXY(g), hitB = (x, y) => x > left - 14 && x < left + w + 14 && y > top - 14 && y < top + h + 14;
     if (hitB(px, py) || (rr && hitB(rr.x, rr.y))) top = g.pB - h - 6;
+    // it glides when it changes sides to keep clear of the point
+    const o = rd._at, dx = o ? o[0] - left : 0, dy = o ? o[1] - top : 0; rd._at = [left, top];
+    if (hyp(dx, dy) > 40 && !MV.still && rd.animate) rd.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.23, 1, .32, 1)' });
     rd.style.left = left + 'px'; rd.style.top = top + 'px';
-  }
+  } else rd._at = null;
   // first-run hint
   hint.hidden = !(PM.hint && v && g);
   if (!hint.hidden) {
@@ -3437,7 +3541,7 @@ function stepPoint(kind) {
   if (lv > g.y2p(g.pT + 6) || lv < g.y2p(g.pB - 6)) { const hi = Math.max(g.y2p(g.pT), lv + span * .08), lo = Math.min(g.y2p(g.pB), lv - span * .08); CH.idx.ys = { hi, lo }; }
   setPoint({ T, S: lv }, 'stepper');
   // keep the point in view horizontally
-  const x = g.xOf(i); if (x > g.paneR - 6) { CH.idx.ro += (x - (g.paneR - 6)) / g.s + .5; } else if (x < 6) CH.idx.ro -= (6 - x) / g.s + .5;
+  const x = g.xOf(i); if (x > g.paneR - 6) scrollBy('idx', (x - (g.paneR - 6)) / g.s + .5); else if (x < 6) scrollBy('idx', -(6 - x) / g.s - .5);
   redraw('idx'); return true;
 }
 
@@ -4036,8 +4140,11 @@ function bindCard(id) {
   const lk = $('.lnk', el); if (lk) lk.addEventListener('click', () => { S.linked = !S.linked; updateHeaders(); syncDev(); toast(S.linked ? 'Timeframes linked: changes apply to both charts' : 'Timeframes unlinked'); track('link', { on: S.linked }); });
   $('.banner button', el).addEventListener('click', () => { disarm(id); $$('.dtool').forEach(x => x.remove()); });
   // canvas regions
-  const P0 = new Map(); let mode = null, lp = 0, start = null, ro0 = 0, sp0 = 0, d0 = 0, moved = false, onRing = false;
+  const P0 = new Map(); let mode = null, lp = 0, start = null, sp0 = 0, d0 = 0, i0 = 0, pts = [], moved = false, onRing = false;
   const cardPt = p => ({ x: p.x - L.cards[id].x, y: p.y - L.cards[id].y });
+  const two = () => { const [a, b] = [...P0.values()]; return { x: (a.x + b.x) / 2 - L.cards[id].x, d: hyp(a.x - b.x, a.y - b.y) || 1 }; };
+  const pan = p => { mode = 'pan'; start = p; MV[id].pan = { ro: c.ro }; pts = []; };
+  bindWheel(id);
   cv.addEventListener('pointerdown', e => {
     if (e.button !== 0 || LAYERS.length) return;
     const p = appPt(e); let reg = regionAt(id, p);
@@ -4055,7 +4162,7 @@ function bindCard(id) {
     if (reg !== 'pane') return;
     P0.set(e.pointerId, p); try { cv.setPointerCapture(e.pointerId); } catch {}
     if (P0.size === 1) {
-      mode = 'pending'; start = p; ro0 = c.ro; moved = false; onRing = false;
+      mode = 'pending'; start = p; moved = false; onRing = false;
       // Payoff: a touch that starts on the point drags it, or opens B1 if it lifts without moving (BR-29)
       if (id === 'idx' && PM.on && !c.draft && poPriced() && nearPoint(cardPt(p))) { mode = 'ptpend'; onRing = true; }
       // the crosshair is on: a drag moves it from just up-left of the finger, a tap turns it off
@@ -4070,7 +4177,7 @@ function bindCard(id) {
     } else if (P0.size === 2) {
       // a second finger ends a crosshair drag and starts a pinch; the crosshair stays on
       if (id === 'idx' && PM.on) PM.chip = null;
-      clearTimeout(lp); mode = 'pinch'; const [a, b] = [...P0.values()]; d0 = hyp(a.x - b.x, a.y - b.y) || 1; sp0 = c.spacing; ro0 = c.ro; if (XH.id !== id) c.cross = null; redraw(id);
+      clearTimeout(lp); mode = 'pinch'; MV[id].pan = null; const t = two(); d0 = t.d; sp0 = c.spacing; i0 = c.g ? indexAt(c, t.x) : 0; if (XH.id !== id) c.cross = null; redraw(id);
     }
   });
   cv.addEventListener('pointermove', e => {
@@ -4083,23 +4190,26 @@ function bindCard(id) {
     // dragging the ring, or any drag while the crosshair is on, moves the crosshair from just up-left of the finger
     if ((mode === 'ptpend' || mode === 'xhpend') && hyp(p.x - start.x, p.y - start.y) > 8) { clearTimeout(lp); if (mode === 'ptpend') { xhSet(id); track('crosshair', { chart: id, source: 'point' }); } mode = 'xh'; moved = true; }
     if (mode === 'xh') { xhAt(id, cardPt(p), 'drag'); return; }
-    if (mode === 'pending' && hyp(p.x - start.x, p.y - start.y) > 8) { clearTimeout(lp); mode = 'pan'; moved = true; if (id === 'idx' && PM.on && PM.chip) { PM.chip = null; renderPayoffUI(); } }
-    if (mode === 'pan') { c.ro = ro0 - (p.x - start.x) / c.spacing; redraw(id); }   // candles follow the finger: drag left for newer candles and the future
+    // the first few pixels only tell a drag from a tap: the chart moves from where the finger is by then, not with a jump
+    if (mode === 'pending' && hyp(p.x - start.x, p.y - start.y) > 8) { clearTimeout(lp); pan(p); moved = true; if (id === 'idx' && PM.on && PM.chip) { PM.chip = null; renderPayoffUI(); } }
+    if (mode === 'pan') { c.ro = MV[id].pan.ro - (p.x - start.x) / c.spacing; pts.push([e.timeStamp, p.x]); if (pts.length > 8) pts.shift(); redraw(id); }   // candles follow the finger: drag left for newer candles and the future
     else if (mode === 'cross') { setCross(id, cardPt(p)); if (c.draft && c.draft.pts.length) { c.draft.hover = { t: xToTime(c.g, c.cross.x), p: c.g.y2p(c.cross.y) }; } }
-    else if (mode === 'pinch' && P0.size >= 2) { const [a, b] = [...P0.values()]; const d = hyp(a.x - b.x, a.y - b.y); c.spacing = clamp(sp0 * d / d0, 1.2, 48); redraw(id); }
+    else if (mode === 'pinch' && P0.size >= 2 && c.g) { const t = two(); c.spacing = clamp(sp0 * t.d / d0, SP_MIN, SP_MAX); putAt(c, i0, t.x); redraw(id); }   // the candle between the fingers stays there
   });
   const end = e => {
     if (!P0.has(e.pointerId)) return;
     P0.delete(e.pointerId); clearTimeout(lp);
-    if (P0.size) return;
+    // one finger of a pinch lifted: the other carries on dragging, unless the crosshair is on
+    if (P0.size) { if (mode === 'pinch' && P0.size === 1) { if (XH.id === id) mode = null; else pan([...P0.values()][0]); } return; }
     const p = appPt(e);
+    if (mode === 'pan') { MV[id].pan = null; if (e.type === 'pointerup') fling(id, speedOf(pts, e.timeStamp)); }
     if (mode === 'ptpend' && e.type === 'pointerup') openB1('point');
     // a tap while the crosshair is on turns it off; a tap on the ring still opens the point sheet, on a breakeven label still fits it
     if (mode === 'xhpend' && e.type === 'pointerup' && !moved) {
       if (onRing) openB1('point');
       else { if (id === 'idx' && PM.on && poPriced() && beEdgeHit(cardPt(p))) { fitPrice(true); Haptic.fire('open'); track('payoff_fit_breakeven', {}); renderPayoffUI(); } xhClear('tap'); }
     }
-    if (mode === 'pending' && e.type === 'pointerup' && !moved) {
+    if (mode === 'pending' && e.type === 'pointerup' && !moved && !MV.caught) {
       if (XH.id) xhClear('tap');   // the crosshair is on on the other chart: this tap only turns it off
       else if (c.draft && c.g) { const q = cardPt(p); placePoint(id, { t: xToTime(c.g, q.x), p: c.g.y2p(q.y) }); }
       else if (id === 'idx' && PM.on && poPriced() && beEdgeHit(cardPt(p))) { fitPrice(true); Haptic.fire('open'); track('payoff_fit_breakeven', {}); redraw('idx'); renderPayoffUI(); }
@@ -4115,6 +4225,8 @@ function setCross(id, q) {
   const c = CH[id], g = c.g; if (!g) return;
   const fi = Math.round(g.n - 1 - ((g.paneR - q.x) / g.s - c.ro)), i = clamp(fi, 0, g.n - 1);
   c.cross = { x: g.xOf(i), y: clamp(q.y, g.pT + 1, g.pB - 1), i }; c.cross.p = g.y2p(c.cross.y);
+  // it reads candle i, and is drawn where the finger is (a drawing tool places its point on the candle itself)
+  if (!c.draft) { c.cross.near = i; c.cross.i = i + lean(clamp(indexAt(c, q.x), 0, g.n - 1) - i, g.s); c.cross.x = g.xOf(c.cross.i); }
   setOhlc(id, g.bars[i]); redraw(id);
 }
 /* ---------- Kite-style crosshair (XH) ----------
@@ -4138,6 +4250,7 @@ function xhAt(id, f, how) {
   if (id === 'idx' && PM.on && !c.draft && poPriced() && PM.pt && inFuture(qz)) {
     if (c.cross) { c.cross = null; setOhlc(id, null); }
     const pt = pointFromXY(qz); if (pt && (PM.rest || pt.T !== PM.pt.T || pt.S !== PM.pt.S)) setPoint(pt, how);
+    const r = pt && ptRange(g); if (r) { const i = ptSlot(g); MV.pt = { i: lean(clamp(indexAt(c, qz.x), r[0], r[1]) - i, g.s), S: g.y2p(clamp(qz.y, g.pT + 2, g.pB - 2)) - PM.pt.S, held: true }; }   // drawn where the finger is
     redraw(id);
   } else setCross(id, q);
 }
@@ -4557,7 +4670,7 @@ async function init() {
   setLabels(S.iter && LABELSETS[ql] ? ql : 'default', { silent: true }); setTextSize(S.iter && qt ? qt / 100 : 1, { silent: true });
   computeLayout(); placeChrome(); fit(); syncDev(); syncFocus();
   try { await Promise.race([Promise.all(['400 11.3px SahiSansQW', '400 12.5px SahiSansQW', '400 14px SahiSansQW', '500 14px SahiSansQW', '600 18px SahiSansQW'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch {}
-  S.fontsReady = true; redraw(); requestAnimationFrame(frame);
+  S.fontsReady = true; redraw(); requestAnimationFrame(() => { frame(); MV.live = !MV.wait; });
   requestAnimationFrame(() => { renderZones(); syncDevHints(); });
   clockPill();
   renderLog();

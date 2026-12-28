@@ -164,7 +164,8 @@ Open `prototype/payoff-mobile/index.html`. On a desktop you get the 412 × 915 p
   - **Tap the ring:** opens the point sheet.
   - **Tap anywhere else:** clears the crosshair, and the box goes back to the live price. The point sheet's arrows show the crosshair again.
 
-- **Pan and pinch:** with no crosshair on, the candles follow your finger: drag left for newer candles and the future. Pinch zooms either way. While the crosshair is on, the point keeps its level and time and an edge pill brings it back into view.
+- **Pan and pinch:** with no crosshair on, the candles follow your finger: drag left for newer candles and the future. A flick carries on, and a touch stops it. A pinch zooms around your fingers; on a desktop the mouse wheel zooms around the pointer and a sideways scroll moves through time. While the crosshair is on, the point keeps its level and time and an edge pill brings it back into view.
+- **Movement (28 Dec 2026):** the price scale eases to its new range instead of jumping, the crosshair and the Payoff ring follow the finger and settle on their candle and level when let go, and live prices no longer change the width of the price axis, which shook the chart. The values shown are always a real candle's or point's, and a chart at rest looks exactly as it did before. It's all in `src/35_move.js`; Trade Stories uses the same code, and Replay will once it's rebuilt. With Reduce Motion on, only what a finger moves directly is smooth.
 - **Tap the readout** for B1: steppers move the level 5 points and the time one candle. Hold a stepper to repeat.
 - **Date chips** fit the view to today or to an expiry; "19 Oct" shows the holiday shift ("moved from Tue 20 Oct").
 - **Tap the option chart** for the order panel; buying while Payoff is on switches pre-trade to the held position, and a second position switches to the Payoff list.
