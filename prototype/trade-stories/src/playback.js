@@ -75,7 +75,7 @@ function playback(id, o) {
   const f = o.view ? { cur: id, step: 'ready', fi: n, max: n, clock: T.exit } : F(), keep = () => { if (!o.view) save(); };
   if (f.step === 'replay') { f.step = 'fill'; f.clock = T.fills[f.fi].t; }
   // pos: the minute on the centre line. free: where a finger or a flick has it, which can be past either end. far: the furthest minute played to
-  let pos = f.clock == null ? T.entry : f.clock, free = pos, far = T.fills[f.max || 0].t, sent = null, raf = 0, playing = false, fr = null, mode = '', at = 0, penOn = false, dragging = false, draft = '', noted = '', closed = -1, wide = 0, clear = 56, gone = false;
+  let pos = f.clock == null ? T.entry : f.clock, free = pos, far = T.fills[f.max || 0].t, sent = null, raf = 0, playing = false, fr = null, mode = '', at = 0, penOn = false, dragging = false, draft = '', noted = '', part = 0, closed = -1, wide = 0, clear = 56, gone = false;
   const done = () => f.step === 'ready', reach = () => done() ? T.exit : Math.max(T.fills[f.max || 0].t, far);
   // until the edge is given or skipped, nothing about the rest of the trade shows: no lines after the entry, no stops, no times
   const locked = () => f.step === 'edge' && !(story(id) || {}).edge;
@@ -104,8 +104,9 @@ function playback(id, o) {
   }
   // move time. While it's being told the candles themselves wind back and forward; once finished a cursor moves over the whole trade
   function seek(m, vis) {
-    pos = clamp(m, T.entry, T.exit); if (vis == null) free = pos; far = Math.max(far, pos); const k = Math.round(pos); paint(vis);
-    if (k !== sent && fr) { sent = k; chartCall(fr, done() ? { type: 'cursor', t: k } : { type: 'clock', end: k }); if (done()) readout(); }
+    pos = clamp(m, T.entry, T.exit); if (vis == null) free = pos; far = Math.max(far, pos); const k = Math.round(pos), f_ = Math.round((pos - k) * 1000) / 1000; paint(vis);
+    // the chart gets the exact time, so its candles and its cursor move with the finger. The numbers change once a minute, since that's what there is
+    if (fr && (k !== sent || f_ !== part)) { const step = k !== sent; sent = k; part = f_; chartCall(fr, done() ? { type: 'cursor', t: k + f_ } : { type: 'clock', end: k, f: f_ }); if (step && done()) readout(); }
     if (!done()) f.clock = k; note();
   }
   // the words at the handle's fill sit on the chart, in a white callout by that fill's label. While they're being typed the chart
