@@ -6,6 +6,8 @@
   --tx:#fff; --tx2:#a8a8a8; --tx3:#7d7d7d; --th:#b4b4b4; --dim:#636363;
   --pink:#e42a99; --up:#57dfa1; --dn:#ee6e68;
   --c-up:#089981; --c-dn:#f23645; --c-blue:#2962ff; --sl:#f2545f;
+  /* motion: one set of curves. Things arriving take their time to settle; things leaving go at once, and faster */
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-strong:cubic-bezier(.19,1,.22,1); --ease-sheet:cubic-bezier(.32,.72,0,1);
   --font:SahiSans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -51,11 +53,14 @@ svg.i{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;st
 .dev .log{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;background:#0d0d0f;border-radius:8px;padding:8px;max-height:150px;overflow:auto;white-space:pre-wrap;color:#9fd}
 
 /* ---------- screens ---------- */
-.scr{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--sheet);border-radius:16px 16px 0 0;overflow:hidden;isolation:isolate;z-index:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--sheet);border-radius:16px 16px 0 0;overflow:hidden;isolation:isolate;z-index:0;transition:transform .36s var(--ease-sheet),opacity .36s var(--ease-sheet)}
+.scr[data-kind="modal"]{transition-duration:.44s}
+/* leaving, and the screen behind coming back with it */
+.scr.push-in,.scr.modal-in,.scr.returning{transition:transform .26s var(--ease-out),opacity .26s var(--ease-out)}
 .scr.push-in{transform:translateX(100%)}
 .scr.modal-in{transform:translateY(100%)}
 .scr.under{transform:translateX(-25%);opacity:.5}
-@media (prefers-reduced-motion:reduce){.scr,.sheet,.dev,.push,.toast,.shim i{transition:none!important;animation:none!important}}
+/* reduced motion is at the end of this file: things fade where they are instead of moving */
 
 /* Kyro header: 56 tall, logo at 16, title at 52.6, icon centres at 278, 314, 350, 386 */
 .khead{flex:none;position:relative;height:56px}
@@ -64,7 +69,7 @@ svg.i{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;st
 .khead .kt small{display:block;font-size:12px;font-weight:400;color:var(--tx2);line-height:14px;margin-top:-1px}
 .khead.sub .kt{top:11px}
 .kic{position:absolute;right:8px;top:10px;display:flex}
-.kic button{width:36px;height:36px;display:grid;place-items:center;border-radius:18px;color:#fff;transition:color .2s}
+.kic button{width:36px;height:36px;display:grid;place-items:center;border-radius:18px;color:#fff;transition:color .2s ease,transform 150ms var(--ease-out)}
 .kic button:active{background:#ffffff12}
 .gen .kic .dimable{color:var(--dim)}
 .navh{flex:none;position:relative;height:56px;display:flex;align-items:center;padding:0 8px}
@@ -209,10 +214,13 @@ svg.i{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;st
 
 
 /* sheets, menus, alerts, push, toast */
-.sheet-dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s;z-index:80}
-.sheet-dim.on{opacity:.6;pointer-events:auto}
-.sheet{position:absolute;left:0;right:0;bottom:0;z-index:81;background:#1f1f1f;border-radius:16px 16px 0 0;padding:8px 16px 24px;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);max-height:80%;overflow:auto}
-.sheet.on{transform:none}
+.sheet-dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .22s var(--ease-out);z-index:80}
+.sheet-dim.on{opacity:.6;pointer-events:auto;transition:opacity .4s var(--ease-sheet)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:81;background:#1f1f1f;border-radius:16px 16px 0 0;padding:8px 16px 24px;transform:translateY(105%);visibility:hidden;transition:transform .22s var(--ease-out),visibility 0s .22s;max-height:80%;overflow:auto;overscroll-behavior:contain;box-shadow:0 40px 0 #1f1f1f}
+.sheet.on{transform:none;visibility:visible;transition:transform .4s var(--ease-sheet),visibility 0s}
+.sheet:focus{outline:0}
+/* under a finger: no easing at all, on the sheet or the dim behind it */
+.sheet.drag,.sheet-dim.drag{transition:none}
 .grab{width:36px;height:4px;border-radius:2px;background:#4a4a4a;margin:4px auto 16px}
 .sheet h3{font-size:18.5px;font-weight:500;margin:0 0 8px;letter-spacing:-.25px}
 .sheet p{color:var(--tx2);font-size:14.5px;line-height:21px;margin:0 0 18px}
@@ -223,7 +231,7 @@ svg.i{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;st
 .btnrow{display:flex;gap:10px;margin-top:8px}
 .btnrow .btn{flex:1;margin-top:0}
 .rec-wave{height:64px;display:flex;align-items:center;justify-content:center;gap:3px;margin:6px 0 10px}
-.rec-wave i{width:4px;border-radius:2px;background:var(--pink);height:6px;transition:height .08s}
+.rec-wave i{width:4px;height:62px;background:var(--pink);clip-path:inset(28px 0 round 2px)}
 .rec-time{text-align:center;font-feature-settings:"tnum";font-size:20px;font-weight:500}
 .rec-hint{text-align:center;color:var(--tx2);font-size:13px;margin:4px 0 16px}
 .recbtns{display:flex;align-items:center;justify-content:space-between}
@@ -237,26 +245,28 @@ textarea.field{min-height:88px;resize:none;line-height:22px}
 .flabel{font-size:12.5px;color:var(--tx2);margin:0 0 6px}
 .list button{display:block;width:100%;text-align:left;padding:13px 0;font-size:15px;border-top:1px solid var(--line)}
 .list button:first-child{border-top:0}
-.menu{position:absolute;top:100px;right:16px;z-index:90;background:#262626;border-radius:14px;box-shadow:0 12px 40px #000c;min-width:200px;padding:6px;display:none}
-.menu.on{display:block}
+.menu{position:absolute;top:100px;right:16px;z-index:90;background:#262626;border-radius:14px;box-shadow:0 12px 40px #000c;min-width:200px;padding:6px;opacity:0;visibility:hidden;transform:scale(.96);transition:opacity .1s ease,transform .1s var(--ease-out),visibility 0s .1s}
+.menu.on{opacity:1;visibility:visible;transform:none;transition:opacity .15s ease,transform .15s var(--ease-out),visibility 0s}
 .menu button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:9px;font-size:14.6px}
 .menu button:active{background:#ffffff12}
-.alert-dim{position:absolute;inset:0;z-index:95;background:#0009;display:none;align-items:center;justify-content:center;padding:40px}
-.alert-dim.on{display:flex}
-.alert{background:#262626;border-radius:20px;width:100%;max-width:300px;text-align:center;overflow:hidden}
+.alert-dim{position:absolute;inset:0;z-index:95;background:#0009;display:flex;align-items:center;justify-content:center;padding:40px;opacity:0;visibility:hidden;transition:opacity .12s ease,visibility 0s .12s}
+.alert-dim.on{opacity:1;visibility:visible;transition:opacity .18s ease,visibility 0s}
+.alert{background:#262626;border-radius:20px;width:100%;max-width:300px;text-align:center;overflow:hidden;transform:scale(.96);transition:transform .12s var(--ease-out)}
+.alert-dim.on .alert{transform:none;transition:transform .2s var(--ease-out)}
 .alert h4{margin:20px 18px 8px;font-size:16.5px;font-weight:500}
 .alert p{margin:0 18px 18px;font-size:13.5px;color:var(--tx2);line-height:20px}
 .alert .ab{display:flex;border-top:1px solid #ffffff1a}
 .alert .ab button{flex:1;height:46px;font-size:14.6px}
+.alert .ab button:active{background:#ffffff12}
 .alert .ab button+button{border-left:1px solid #ffffff1a}
 .alert:focus{outline:0}
 .alert .ab button:focus-visible{outline:2px solid #fff;outline-offset:-5px;border-radius:12px}
-.push{position:absolute;left:10px;right:10px;top:46px;z-index:96;background:#2a2a2af5;border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center;transform:translateY(calc(-100% - 80px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s;cursor:pointer;box-shadow:0 10px 30px #000a}
-.push.on{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.push{position:absolute;left:10px;right:10px;top:46px;z-index:96;background:#2a2a2af5;border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center;transform:translateY(calc(-100% - 80px));visibility:hidden;transition:transform .22s var(--ease-out),visibility 0s .22s;cursor:pointer;box-shadow:0 10px 30px #000a}
+.push.on{transform:none;visibility:visible;transition:transform .4s var(--ease-sheet),visibility 0s}
 .push .pi{width:36px;height:36px;border-radius:9px;background:var(--sheet);display:grid;place-items:center;flex:none}
 .push b{font-size:13.5px;font-weight:500}.push small{display:block;color:var(--tx2);font-size:13px;margin-top:1px}
-.toast{position:absolute;left:50%;bottom:108px;transform:translate(-50%,20px);background:#333;padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:all .25s;z-index:97;width:max-content;max-width:88%;text-align:center;line-height:1.35}
-.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast{position:absolute;left:50%;bottom:108px;transform:translate(-50%,20px);background:#333;padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s var(--ease-out);z-index:97;width:max-content;max-width:88%;text-align:center;line-height:1.35}
+.toast.on{opacity:1;transform:translate(-50%,0);transition:opacity .22s ease,transform .22s var(--ease-out)}
 .banner{flex:none;background:#3a2c12;color:#ffd58a;font-size:13px;padding:8px 16px;line-height:1.35}
 
 /* list screens: history, settings, patterns */
@@ -271,8 +281,9 @@ textarea.field{min-height:88px;resize:none;line-height:22px}
 .setrow:first-child{border-top:0}
 .setrow .sl{flex:1;font-size:15px;line-height:21px}
 .setrow .sl small{display:block;color:var(--tx2);font-size:13px;line-height:18px;margin-top:3px}
-.tg{width:44px;height:26px;border-radius:13px;background:#3a3a3a;position:relative;flex:none;transition:background .2s;margin-top:2px}
-.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.tg{width:44px;height:26px;border-radius:13px;background:#3a3a3a;position:relative;flex:none;transition:background-color .2s ease;margin-top:2px}
+.tg::before{content:"";position:absolute;inset:-9px 0}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s var(--ease-out)}
 .tg[aria-checked="true"]{background:var(--pink)}
 .tg[aria-checked="true"]::after{transform:translateX(18px)}
 .tg:disabled{opacity:.4}
@@ -350,7 +361,8 @@ textarea.field{min-height:88px;resize:none;line-height:22px}
 .cardwrap img{display:block;width:100%;height:100%;position:relative;z-index:1}
 .cardwrap img:not([src]){visibility:hidden}
 .cload{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:var(--tx2);background:#000}
-.cload.off{display:none}
+.cload{transition:opacity .2s ease,visibility 0s .2s}
+.cload.off{opacity:0;visibility:hidden}
 .shf{position:absolute;left:12px;top:66px;width:336px;height:190px;opacity:.01;pointer-events:none;z-index:0}
 .togs{margin:18px 0 0}
 .trow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -436,7 +448,8 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
 .wtags span{height:26px;display:inline-flex;align-items:center;padding:0 11px;border-radius:13px;background:#1f1f22;font-size:13px}
 .wtl{list-style:none;margin:0 -10px;padding:0}
 .wtl li{display:grid;grid-template-columns:72px auto;column-gap:12px;row-gap:5px;padding:12px 10px;border-radius:12px;cursor:pointer;align-items:center}
-.wtl li.on,.wtl li:hover{background:#18181b}
+.wtl li.on{background:#18181b}
+@media (hover:hover) and (pointer:fine){.wtl li:hover{background:#18181b}}
 .wtl .wt{font-size:13px;color:var(--tx2);font-feature-settings:"tnum"}
 .wtl .wl{justify-self:start;height:24px;display:inline-flex;align-items:center;padding:0 10px;border-radius:12px;font-size:12.5px;font-weight:600}
 .wtl .wl.b{background:#fff;color:#000}.wtl .wl.s{box-shadow:inset 0 0 0 1.2px #fff}
@@ -445,8 +458,8 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
 .wcta{display:flex;gap:10px;margin-top:34px;flex-wrap:wrap}
 .wgone{max-width:520px;margin:120px auto;text-align:center;padding:0 24px}
 .wgone h1{font-size:26px;margin:0 0 10px;font-weight:600}.wgone p{color:var(--tx2);margin:0 0 24px}
-.wtoast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#2a2a2e;padding:11px 18px;border-radius:12px;font-size:14px;opacity:0;transition:all .25s;pointer-events:none;z-index:9}
-.wtoast.on{opacity:1;transform:translate(-50%,0)}
+.wtoast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#2a2a2e;padding:11px 18px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .15s ease,transform .15s var(--ease-out);pointer-events:none;z-index:9}
+.wtoast.on{opacity:1;transform:translate(-50%,0);transition:opacity .22s ease,transform .22s var(--ease-out)}
 @media (max-width:900px){
   .wmain{grid-template-columns:1fr;gap:18px;padding:12px 12px 44px}
   .wchart{position:static}
@@ -456,3 +469,34 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
   .wtop{padding:0 14px}
 }
 
+/* ---------- motion ---------- */
+/* every button answers a press: filled ones give a little, rows dim */
+.btn,.chip,.fch,.stopb,.navh button,.targets button{transition:transform 150ms var(--ease-out)}
+.btn:not(:disabled):active,.chip:active,.fch:active,.stopb:active,.navh button:active,.kic button:active,.targets button:active{transform:scale(.97)}
+.list button,.tlist button{transition:opacity 150ms ease}
+.list button:active,.tlist button:active{opacity:.6;transition-duration:0s}
+/* a new turn in the chat rises in as one piece; turns already there when the chat opens don't */
+.turn-in{transition:opacity .24s ease,transform .24s var(--ease-out)}
+@starting-style{.turn-in{opacity:0;transform:translateY(8px)}}
+.turn-in.mine{transition-duration:.16s}
+.qr .chip,#nm{transition:opacity .16s ease,transform 150ms var(--ease-out)}
+@starting-style{.qr .chip,#nm{opacity:0}}
+
+/* reduced motion: nothing slides, grows or presses in; screens, sheets and messages fade where they are */
+@media (prefers-reduced-motion:reduce){
+  .scr,.scr[data-kind="modal"],.scr.push-in,.scr.modal-in,.scr.returning{transition:opacity .16s ease}
+  .scr.push-in,.scr.modal-in{transform:none;opacity:0}
+  .scr.under{transform:none;opacity:1}
+  .sheet{transform:none;opacity:0;transition:opacity .12s ease,visibility 0s .12s}
+  .sheet.on{opacity:1;transition:opacity .16s ease,visibility 0s}
+  .push{transform:none;opacity:0;transition:opacity .12s ease,visibility 0s .12s}
+  .push.on{opacity:1;transition:opacity .16s ease,visibility 0s}
+  .toast,.toast.on,.wtoast,.wtoast.on{transform:translate(-50%,0);transition:opacity .16s ease}
+  .menu,.menu.on,.alert,.alert-dim.on .alert{transform:none}
+  .turn-in{transition:opacity .16s ease}
+  @starting-style{.turn-in{transform:none}}
+  .btn:not(:disabled):active,.chip:active,.fch:active,.stopb:active,.navh button:active,.kic button:active,.targets button:active{transform:none;opacity:.7}
+  .tg::after,.dev{transition:none}
+  .shim i{animation:none}
+  .kst .spin.ring,.spin.ring{animation-duration:3s}
+}

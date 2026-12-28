@@ -207,6 +207,8 @@ function chartFrame(T, o) {
   };
   return `<iframe class="pfr" data-cid="${pr.id}" title="${esc(o.title || T.optLong + ' and Nifty 50 charts')}" src="${payoffURL()}#${encodeURIComponent(JSON.stringify(pr))}"></iframe>`;
 }
+// made ready while nothing is happening, so opening the first story doesn't wait for it
+(window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { payoffURL(); inr(0); });
 const chartCall = (fr, msg) => { try { fr.contentWindow.postMessage({ dst: 'story-chart', ...msg }, '*'); } catch (e) { /* frame gone */ } };
 async function chartSnap(fr, which, mime, q) { const req = 'r' + (++seq); const p = waitFor(fr.dataset.cid, 'snap', req, 5000); chartCall(fr, { type: 'snap', req, which, mime, q }); const r = await p; return r ? r.img : ''; }
 async function chartStrokes(fr, img) { const req = 'r' + (++seq); const p = waitFor(fr.dataset.cid, 'strokes', req, 2500); chartCall(fr, { type: 'get', req, img }); const r = await p; return r || { strokes: [], img: '' }; }
@@ -305,20 +307,20 @@ const codeOf = (id) => { let x = 7; for (const c of id + 'sahi') x = (x * 31 + c
 const stack = [];
 function show(el, kind = 'push') {
   const host = $('#screens'); const prev = stack[stack.length - 1];
-  el.classList.add('scr'); if (kind === 'push') el.classList.add('push-in'); if (kind === 'modal') el.classList.add('modal-in');
+  el.classList.add('scr'); el.dataset.kind = kind; if (kind === 'push') el.classList.add('push-in'); if (kind === 'modal') el.classList.add('modal-in');
   host.appendChild(el); stack.push({ el, kind });
   requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('push-in', 'modal-in'); if (prev && kind === 'push') prev.el.classList.add('under'); }));
   el._onshow && el._onshow();
 }
 function back() {
   if (stack.length < 2) return; const top = stack.pop(); const prev = stack[stack.length - 1];
-  top.el.classList.add(top.kind === 'modal' ? 'modal-in' : 'push-in'); prev.el.classList.remove('under');
-  setTimeout(() => top.el.remove(), RM ? 0 : 320); top.el._onclose && top.el._onclose(); prev.el._onback && prev.el._onback();
+  top.el.classList.add(top.kind === 'modal' ? 'modal-in' : 'push-in'); prev.el.classList.add('returning'); prev.el.classList.remove('under');
+  setTimeout(() => { top.el.remove(); prev.el.classList.remove('returning'); }, 280); top.el._onclose && top.el._onclose(); prev.el._onback && prev.el._onback();
 }
 function home() { while (stack.length > 1) { const t = stack.pop(); t.el._onclose && t.el._onclose(); t.el.remove(); } chat = null; stack[0].el.classList.remove('under'); stack[0].el._onback && stack[0].el._onback(); }
 const kHead = (closeAttr = 'data-close') => `<div class="khead">${kyroMark()}<div class="kt">Kyro</div><div class="kic"><button class="dimable" data-menu aria-label="More" aria-haspopup="menu">${ic('dots', 22, 1.75)}</button><button aria-label="Discipline">${ic('pointer', 19.5, 1.65)}</button><button class="dimable" aria-label="New chat">${ic('msgplus', 19.5, 1.65)}</button><button ${closeAttr} aria-label="Close">${ic('x', 19.5, 1.9)}</button></div></div>`;
 const navH = (title, right = '') => `<div class="navh"><button data-back aria-label="Back">${ic('back', 22)}</button><b>${esc(title)}</b>${right ? `<div class="act">${right}</div>` : ''}</div>`;
-document.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) back(); const m = e.target.closest('[data-menu]'); if (m) { e.stopPropagation(); openMenu(); } });
+document.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) back(); const m = e.target.closest('[data-menu]'); if (m) { e.stopPropagation(); openMenu(m); } });
 
 /* ---------- 7. Kyro empty state (KY-S1) ---------- */
 function kyro() {
@@ -349,8 +351,10 @@ function renderStarters(el) {
     const b = h(`<button class="st"><span class="si">${ic(i, 15, 2.3)}</span><span class="stx">${t}</span></button>`); b.onclick = () => toast('Existing Kyro starter: not part of this prototype'); box.appendChild(b);
   });
 }
-function openMenu() {
+function openMenu(btn) {
   const m = $('#menu'); m.innerHTML = '';
+  // it hangs under its button and grows out of it, whatever the height of the status bar
+  const a = $('#app').getBoundingClientRect(), k = a.width / $('#app').offsetWidth, r = btn.getBoundingClientRect(); m.style.top = (r.bottom - a.top) / k + 4 + 'px'; m.style.transformOrigin = `${m.offsetWidth - ((a.right - r.left - r.width / 2) / k - 16)}px 0`;
   [['Library', () => openLibrary('menu')]].forEach(([t, f]) => { const b = h(`<button role="menuitem">${t}</button>`); b.onclick = () => { closeMenu(); f(); }; m.appendChild(b); });
   m.classList.add('on'); setTimeout(() => document.addEventListener('click', closeMenu, { once: true }), 0); m.firstChild.focus();
 }
@@ -414,7 +418,7 @@ function setRC() {
 }
 function micHint() { const ho = chat && $('#hintoff', chat); if (ho) ho.innerHTML = S.micDenied ? '<div class="hint-off">Mic is off. You can type instead.</div>' : ''; }
 function renderThread() { const th = $('#thread', chat); th.innerHTML = ''; S.msgs.forEach((m, i) => th.appendChild(renderMsg(m, S.msgs[i - 1]))); requestAnimationFrame(() => { th.scrollTop = th.scrollHeight; }); }
-function push(m) { const prev = S.msgs[S.msgs.length - 1]; S.msgs.push(m); save(); if (!chat) return null; const th = $('#thread', chat); const el = renderMsg(m, prev); th.appendChild(el); requestAnimationFrame(() => scrollTo_(el, 'end')); return el; }
+function push(m) { const prev = S.msgs[S.msgs.length - 1]; S.msgs.push(m); save(); if (!chat) return null; const th = $('#thread', chat); const el = renderMsg(m, prev); el.classList.add('turn-in'); el.classList.toggle('mine', m.type === 'u'); th.appendChild(el); requestAnimationFrame(() => scrollTo_(el, 'end')); return el; }
 function scrollTo_(el, block) { const th = el && el.closest('.thread'); if (!th) return; const top = el.offsetTop - th.offsetTop; const y = block === 'start' ? top - 8 : top + el.offsetHeight - th.clientHeight + 24; th.scrollTo({ top: Math.max(0, y), behavior: RM ? 'auto' : 'smooth' }); }
 function addK(html, opts = {}) { return push({ type: 'k', html, ...opts }); }
 function renderMsg(m, prev) {
@@ -439,7 +443,7 @@ async function working(label, ms = 1100) {
   if (!chat) return; const th = $('#thread', chat);
   const prev = S.msgs[S.msgs.length - 1];
   const el = h(`<div class="kturn">${prev && prev.type === 'u' ? '<div class="gap-u"></div>' : '<div class="tgap"></div>'}<div class="kst"><span class="spin dot"></span><span>${label[0]}</span></div><div class="kdiv"></div><div class="shim"><i></i><i></i><i></i></div></div>`);
-  th.appendChild(el); chat.classList.add('gen'); setRC(); scrollTo_(el, 'end');
+  el.classList.add('turn-in'); th.appendChild(el); chat.classList.add('gen'); setRC(); scrollTo_(el, 'end');
   await wait(ms * 0.5);
   if (label[1] && chat) { const k = $('.kst', el); if (k) k.innerHTML = `<span class="spin ring"></span><span>${label[1]}</span>`; }
   await wait(ms * 0.5);
@@ -519,14 +523,52 @@ function tradeList(on) {
 // ask: called on every way out (Cancel, a swipe down, a tap outside, Esc) unless the close is sure. It returns true when the sheet should stay for now
 function sheet(html, onclose, ask) {
   $('#toast').classList.remove('on');   // a message left from the screen behind would sit on top of the sheet
-  const s = $('#sheet'), d = $('#dim'); s.innerHTML = '<div class="grab"></div>' + html; s.classList.add('on'); d.classList.add('on');
+  const s = $('#sheet'), d = $('#dim'), y = s.classList.contains('on') ? s.scrollTop : 0;   // drawn again while open, it stays where it was scrolled to
+  s.innerHTML = '<div class="grab"></div>' + html; s.classList.add('on'); d.classList.add('on');
   const close = (sure) => { if (sure !== true && ask && ask()) return; s.classList.remove('on'); d.classList.remove('on'); onclose && onclose(); };
-  d.onclick = close; s._close = close; let y0 = null;
-  s.onpointerdown = (e) => { if (e.target.closest('button,textarea,input')) return; y0 = e.clientY; };
-  s.onpointerup = (e) => { if (y0 !== null && e.clientY - y0 > 60) close(); y0 = null; };
-  const f = $('button, textarea, input', s); f && setTimeout(() => f.focus({ preventScroll: true }), 50);
+  d.onclick = close; s._close = close; s.scrollTop = y;
+  // on a phone the sheet itself takes the focus: focusing a field would bring the keyboard up while the sheet is still rising
+  const f = matchMedia('(pointer: fine)').matches && $('button, textarea, input', s) || s; s.tabIndex = -1; setTimeout(() => f.focus({ preventScroll: true }), 50);
   return { el: s, close };
 }
+// dragging a sheet: it stays under the finger, and the dim clears with it. Let go past a quarter of its height, or flick it, and it leaves
+// at the finger's speed; otherwise it goes back up. A sheet that has to ask first goes back up too, with its question over it
+(function () {
+  const s = $('#sheet'), d = $('#dim'), app = $('#app'); let g = null;
+  const begin = (x, y, t, el) => { g = s.classList.contains('on') && !el.closest('textarea,input') ? { x, y, dy: 0, on: false, pts: [[t, y]], k: app.getBoundingClientRect().width / app.offsetWidth, h: s.offsetHeight } : null; };
+  // true once the move belongs to the sheet
+  const move = (x, y, t) => {
+    if (!g) return false; const dx = x - g.x, dy = y - g.y;
+    if (!g.on) {
+      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return false; if (dy <= Math.abs(dx) || s.scrollTop > 0) { g = null; return false; }
+      g.on = true; g.y = y; g.pts.push([t, y]); s.classList.add('drag'); d.classList.add('drag'); return true;
+    }
+    g.dy = (y - g.y) / g.k; g.pts.push([t, y]); if (g.pts.length > 8) g.pts.shift();
+    const v = g.dy >= 0 ? g.dy : -10 * (1 - Math.exp(g.dy / 60));   // pulled up it gives a little, no more
+    s.style.transform = `translateY(${v}px)`; d.style.opacity = .6 * (1 - Math.max(0, g.dy) / g.h); return true;
+  };
+  const end = (t, off) => {
+    if (!g) return; const o = g; g = null; if (!o.on) return;
+    // speed over the last 90 ms of movement; none if the finger had stopped before it lifted
+    const z = o.pts[o.pts.length - 1], a = o.pts.find((q) => z[0] - q[0] < 90), v = t - z[0] < 90 && z[0] > a[0] ? (z[1] - a[1]) / (z[0] - a[0]) / o.k : 0;
+    void s.offsetHeight; s.classList.remove('drag'); d.classList.remove('drag');
+    if (!off && (v > .5 || o.dy > o.h * .25 && v > -.2)) s._close();
+    if (!s.classList.contains('on')) {
+      const ms = Math.max(110, Math.min(220, (o.h - o.dy) / Math.max(v, .1))); s.style.transitionDuration = ms + 'ms, 0s'; d.style.transitionDuration = ms + 'ms';
+      setTimeout(() => { s.style.transitionDuration = d.style.transitionDuration = ''; }, ms + 40);
+    }
+    s.style.transform = d.style.opacity = '';
+  };
+  // touch: taking the move over early is what stops the browser from cancelling the gesture. A sheet scrolled down still scrolls as usual
+  s.addEventListener('touchstart', (e) => { if (e.touches.length === 1) begin(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp, e.target); else end(e.timeStamp, true); }, { passive: true });
+  s.addEventListener('touchmove', (e) => { if (move(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp) && e.cancelable) e.preventDefault(); }, { passive: false });
+  s.addEventListener('touchend', (e) => end(e.timeStamp)); s.addEventListener('touchcancel', (e) => end(e.timeStamp, true));
+  s.addEventListener('mousedown', (e) => {
+    if (e.button || e.target.closest('button')) return; begin(e.clientX, e.clientY, e.timeStamp, e.target); if (!g) return;
+    const m = (q) => { if (move(q.clientX, q.clientY, q.timeStamp)) q.preventDefault(); }, u = (q) => { removeEventListener('mousemove', m); removeEventListener('mouseup', u); end(q.timeStamp); };
+    addEventListener('mousemove', m); addEventListener('mouseup', u);
+  });
+})();
 let recorder = null;
 function voiceFlow(hold, done) {
   if (!navigator.onLine) { toast('Voice needs a connection'); return; }
@@ -549,11 +591,15 @@ async function recordSheet(hold, done) {
     catch (e) { S.simMic = true; save(); }
   }
   log('voice_started');
-  const bi = $$('#rw i'); const buf = new Uint8Array(32);
+  // the bars: a fixed height each, shown through a clip, so nothing is laid out again while they move. They ease towards the voice;
+  // with reduced motion they step four times a second
+  const bi = $$('#rw i'), buf = new Uint8Array(32), hs = Array.from(bi, () => 6), aim = Array.from(bi, () => 6); let beat = -1;
   const tick = () => {
     const s = (performance.now() - t0) / 1000; const rt = $('#rt'); if (rt) rt.textContent = `0:${String(Math.floor(s)).padStart(2, '0')} / 1:00`;
-    if (an) { an.getByteFrequencyData(buf); bi.forEach((b, i) => b.style.height = (6 + buf[i % 32] / 255 * 56) + 'px'); }
-    else bi.forEach((b, i) => b.style.height = (6 + Math.abs(Math.sin(s * 6 + i * 0.7)) * (20 + 25 * Math.random())) + 'px');
+    const n = Math.floor(s * (RM ? 4 : an ? 60 : 12)); if (n !== beat) {
+      beat = n; if (an) an.getByteFrequencyData(buf); aim.forEach((_, i) => { aim[i] = 6 + (an ? buf[i % 32] / 255 * 56 : Math.abs(Math.sin(s * 6 + i * .7)) * (20 + 25 * Math.random())); });
+    }
+    bi.forEach((b, i) => { hs[i] += (aim[i] - hs[i]) * (RM ? 1 : .3); b.style.clipPath = `inset(${((62 - hs[i]) / 2).toFixed(1)}px 0 round 2px)`; });
     if (s >= 60) { finish(); return; } raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
@@ -840,7 +886,7 @@ function rail() {
     <h3>Phone clock</h3><div class="seg" id="clk">${Object.entries(CLOCKS).map(([k, c]) => `<button class="opt" data-k="${k}" aria-pressed="${S.clock === k}">${c.label}<small>${c.sub}</small></button>`).join('')}</div>
     <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Stories ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer for me<small>Types this trade's sample answer</small></button><button class="opt" id="dtell">Tell a trade for me<small>Runs the next untold story from start to finish</small></button><button class="opt" id="dorder">Open a closed trade in Orders<small>OR-S1 · Tell this trade's story</small></button><button class="opt" id="dweb">Open a shared story page<small>S6 · opens in a new tab</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears stories and answers on this device</small></button></div>
     <h3>Events</h3><div class="log" id="evlog" aria-label="Analytics events"></div>
-    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.9). Charts are the payoff prototype itself.</p>`;
+    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.10). Charts are the payoff prototype itself.</p>`;
   const setClock = () => { $('#sbclock').textContent = C().hm; };
   setClock();
   $$('#clk button', d).forEach((b) => b.onclick = () => { S.clock = b.dataset.k; save(); $$('#clk button', d).forEach((x) => x.setAttribute('aria-pressed', x === b)); setClock(); home(); log('clock', { at: C().label }); });

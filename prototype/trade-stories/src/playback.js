@@ -32,7 +32,7 @@ function openStory(id, source) { log('story_viewed', { trade: id, source }); ope
 function openPlayback(id, o) {
   const top = stack[stack.length - 1], swap = top.el.classList.contains('pb'), kind = swap ? top.kind : o.kind;
   if (swap) { stack.pop(); top.el._onclose(); top.el.remove(); }
-  const el = playback(id, { ...o, kind }); show(el, swap ? 'none' : kind); stack[stack.length - 1].kind = kind; el._start();
+  const el = playback(id, { ...o, kind }); show(el, swap ? 'none' : kind); stack[stack.length - 1].kind = kind; el._start(swap);
 }
 function refreshStory() { stack.forEach((s) => { if (s.el.classList.contains('pb')) s.el._render(); }); }
 function skipTrade(id) { ensureStory(id).skipped = true; Object.assign(F(), { cur: null, step: 'none' }); save(); log('trade_skipped', { trade: id }); }
@@ -75,7 +75,7 @@ function playback(id, o) {
   const f = o.view ? { cur: id, step: 'ready', fi: n, max: n, clock: T.exit } : F(), keep = () => { if (!o.view) save(); };
   if (f.step === 'replay') { f.step = 'fill'; f.clock = T.fills[f.fi].t; }
   // pos: the minute on the centre line. free: where a finger or a flick has it, which can be past either end. far: the furthest minute played to
-  let pos = f.clock == null ? T.entry : f.clock, free = pos, far = T.fills[f.max || 0].t, sent = null, raf = 0, playing = false, fr = null, mode = '', at = 0, penOn = false, dragging = false, draft = '', noted = '', closed = -1, wide = 0, clear = 56;
+  let pos = f.clock == null ? T.entry : f.clock, free = pos, far = T.fills[f.max || 0].t, sent = null, raf = 0, playing = false, fr = null, mode = '', at = 0, penOn = false, dragging = false, draft = '', noted = '', closed = -1, wide = 0, clear = 56, gone = false;
   const done = () => f.step === 'ready', reach = () => done() ? T.exit : Math.max(T.fills[f.max || 0].t, far);
   // until the edge is given or skipped, nothing about the rest of the trade shows: no lines after the entry, no stops, no times
   const locked = () => f.step === 'edge' && !(story(id) || {}).edge;
@@ -258,10 +258,14 @@ function playback(id, o) {
   range.addEventListener('input', () => { stop(); seek(Math.min(+range.value, reach())); if (done()) return; const i = fillAt(pos); if (i >= 0) ask(i); else caption(); });
   const rs = () => { strip.size(); paint(); }; addEventListener('resize', rs);
 
-  el._start = () => {
-    const strokes = drawn(id);
-    // card-shaped placeholders until the charts have drawn, then they fade in
-    const box = q('.ch'); box.innerHTML = '<i class="sk"></i><i class="sk"></i>'; fr = h(chartFrame(T, { mode: 'stage', strokes, ...(done() ? { end: 374, fit: fitFor(T, strokes, ['n', 'o']) } : { end: f.clock }) })); box.appendChild(fr);
+  el._start = (inPlace) => {
+    // card-shaped placeholders until the charts have drawn, then they fade in. Loading them keeps the phone busy, so a screen that slides
+    // in starts to move first: once a slide is under way the browser carries it on by itself
+    q('.ch').innerHTML = '<i class="sk"></i><i class="sk"></i>'; let n = 4; const next = () => { if (--n) requestAnimationFrame(next); else setTimeout(load, 0); }; if (inPlace) load(); else next();
+    strip.size(); document.fonts.ready.then(() => el.isConnected && paint()); header(); stop(); if (done()) { pos = free = T.exit; fin(); } else ask(f.step === 'edge' ? 0 : f.step === 'takeaway' ? 'tk' : f.fi);
+  };
+  function load() {
+    if (!el.isConnected || gone) return; const strokes = drawn(id), box = q('.ch'); fr = h(chartFrame(T, { mode: 'stage', strokes, ...(done() ? { end: 374, fit: fitFor(T, strokes, ['n', 'o']) } : { end: f.clock }) })); box.appendChild(fr);
     CHART_ON[fr.dataset.cid] = (m) => {
       if (m.type === 'ready') { fr.classList.add('ok'); fr._ready = true; sent = null; seek(pos); }
       else if (m.type === 'changed') chartStrokes(fr, false).then((r) => { if (penOn) { S.drafts[id] = r.strokes; save(); } });
@@ -271,11 +275,10 @@ function playback(id, o) {
       else if (m.type === 'noteClose') closed = m.i;
       else if (m.type === 'noteTap' && !raf && !penOn) { if (done()) storyWords(id, glide); else if (mode !== 'ask') ask(m.i); }
     };
-    strip.size(); document.fonts.ready.then(() => el.isConnected && paint()); header(); stop(); if (done()) { pos = free = T.exit; fin(); } else ask(f.step === 'edge' ? 0 : f.step === 'takeaway' ? 'tk' : f.fi);
-  };
+  }
   // the demo rail's "Answer for me"
   el._auto = () => { const d = $('.dk:not(.out)', dock), ta = $('textarea', d); if (mode !== 'ask' || raf || !ta) return false; ta.value = sampleWords(id, at); ta.dispatchEvent(new Event('input')); $('[data-go]', d).click(); return true; };
   el._done = done; el._words = () => storyWords(id, glide);
-  el._onclose = () => { stop(); strip.stop(); removeEventListener('resize', rs); if (fr) delete CHART_ON[fr.dataset.cid]; };
+  el._onclose = () => { gone = true; stop(); strip.stop(); removeEventListener('resize', rs); if (fr) delete CHART_ON[fr.dataset.cid]; };
   return el;
 }

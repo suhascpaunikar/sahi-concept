@@ -22,6 +22,8 @@
   --tx:#fff; --tx2:#a8a8a8; --tx3:#7d7d7d; --th:#b4b4b4; --dim:#636363;
   --pink:#e42a99; --up:#57dfa1; --dn:#ee6e68;
   --c-up:#089981; --c-dn:#f23645; --c-blue:#2962ff; --sl:#f2545f;
+  /* motion: one set of curves. Things arriving take their time to settle; things leaving go at once, and faster */
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-strong:cubic-bezier(.19,1,.22,1); --ease-sheet:cubic-bezier(.32,.72,0,1);
   --font:SahiSans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -67,11 +69,14 @@ svg.i{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;st
 .dev .log{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;background:#0d0d0f;border-radius:8px;padding:8px;max-height:150px;overflow:auto;white-space:pre-wrap;color:#9fd}
 
 /* ---------- screens ---------- */
-.scr{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--sheet);border-radius:16px 16px 0 0;overflow:hidden;isolation:isolate;z-index:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--sheet);border-radius:16px 16px 0 0;overflow:hidden;isolation:isolate;z-index:0;transition:transform .36s var(--ease-sheet),opacity .36s var(--ease-sheet)}
+.scr[data-kind="modal"]{transition-duration:.44s}
+/* leaving, and the screen behind coming back with it */
+.scr.push-in,.scr.modal-in,.scr.returning{transition:transform .26s var(--ease-out),opacity .26s var(--ease-out)}
 .scr.push-in{transform:translateX(100%)}
 .scr.modal-in{transform:translateY(100%)}
 .scr.under{transform:translateX(-25%);opacity:.5}
-@media (prefers-reduced-motion:reduce){.scr,.sheet,.dev,.push,.toast,.shim i{transition:none!important;animation:none!important}}
+/* reduced motion is at the end of this file: things fade where they are instead of moving */
 
 /* Kyro header: 56 tall, logo at 16, title at 52.6, icon centres at 278, 314, 350, 386 */
 .khead{flex:none;position:relative;height:56px}
@@ -80,7 +85,7 @@ svg.i{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;st
 .khead .kt small{display:block;font-size:12px;font-weight:400;color:var(--tx2);line-height:14px;margin-top:-1px}
 .khead.sub .kt{top:11px}
 .kic{position:absolute;right:8px;top:10px;display:flex}
-.kic button{width:36px;height:36px;display:grid;place-items:center;border-radius:18px;color:#fff;transition:color .2s}
+.kic button{width:36px;height:36px;display:grid;place-items:center;border-radius:18px;color:#fff;transition:color .2s ease,transform 150ms var(--ease-out)}
 .kic button:active{background:#ffffff12}
 .gen .kic .dimable{color:var(--dim)}
 .navh{flex:none;position:relative;height:56px;display:flex;align-items:center;padding:0 8px}
@@ -225,10 +230,13 @@ svg.i{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;st
 
 
 /* sheets, menus, alerts, push, toast */
-.sheet-dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s;z-index:80}
-.sheet-dim.on{opacity:.6;pointer-events:auto}
-.sheet{position:absolute;left:0;right:0;bottom:0;z-index:81;background:#1f1f1f;border-radius:16px 16px 0 0;padding:8px 16px 24px;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);max-height:80%;overflow:auto}
-.sheet.on{transform:none}
+.sheet-dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .22s var(--ease-out);z-index:80}
+.sheet-dim.on{opacity:.6;pointer-events:auto;transition:opacity .4s var(--ease-sheet)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:81;background:#1f1f1f;border-radius:16px 16px 0 0;padding:8px 16px 24px;transform:translateY(105%);visibility:hidden;transition:transform .22s var(--ease-out),visibility 0s .22s;max-height:80%;overflow:auto;overscroll-behavior:contain;box-shadow:0 40px 0 #1f1f1f}
+.sheet.on{transform:none;visibility:visible;transition:transform .4s var(--ease-sheet),visibility 0s}
+.sheet:focus{outline:0}
+/* under a finger: no easing at all, on the sheet or the dim behind it */
+.sheet.drag,.sheet-dim.drag{transition:none}
 .grab{width:36px;height:4px;border-radius:2px;background:#4a4a4a;margin:4px auto 16px}
 .sheet h3{font-size:18.5px;font-weight:500;margin:0 0 8px;letter-spacing:-.25px}
 .sheet p{color:var(--tx2);font-size:14.5px;line-height:21px;margin:0 0 18px}
@@ -239,7 +247,7 @@ svg.i{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;st
 .btnrow{display:flex;gap:10px;margin-top:8px}
 .btnrow .btn{flex:1;margin-top:0}
 .rec-wave{height:64px;display:flex;align-items:center;justify-content:center;gap:3px;margin:6px 0 10px}
-.rec-wave i{width:4px;border-radius:2px;background:var(--pink);height:6px;transition:height .08s}
+.rec-wave i{width:4px;height:62px;background:var(--pink);clip-path:inset(28px 0 round 2px)}
 .rec-time{text-align:center;font-feature-settings:"tnum";font-size:20px;font-weight:500}
 .rec-hint{text-align:center;color:var(--tx2);font-size:13px;margin:4px 0 16px}
 .recbtns{display:flex;align-items:center;justify-content:space-between}
@@ -253,26 +261,28 @@ textarea.field{min-height:88px;resize:none;line-height:22px}
 .flabel{font-size:12.5px;color:var(--tx2);margin:0 0 6px}
 .list button{display:block;width:100%;text-align:left;padding:13px 0;font-size:15px;border-top:1px solid var(--line)}
 .list button:first-child{border-top:0}
-.menu{position:absolute;top:100px;right:16px;z-index:90;background:#262626;border-radius:14px;box-shadow:0 12px 40px #000c;min-width:200px;padding:6px;display:none}
-.menu.on{display:block}
+.menu{position:absolute;top:100px;right:16px;z-index:90;background:#262626;border-radius:14px;box-shadow:0 12px 40px #000c;min-width:200px;padding:6px;opacity:0;visibility:hidden;transform:scale(.96);transition:opacity .1s ease,transform .1s var(--ease-out),visibility 0s .1s}
+.menu.on{opacity:1;visibility:visible;transform:none;transition:opacity .15s ease,transform .15s var(--ease-out),visibility 0s}
 .menu button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:9px;font-size:14.6px}
 .menu button:active{background:#ffffff12}
-.alert-dim{position:absolute;inset:0;z-index:95;background:#0009;display:none;align-items:center;justify-content:center;padding:40px}
-.alert-dim.on{display:flex}
-.alert{background:#262626;border-radius:20px;width:100%;max-width:300px;text-align:center;overflow:hidden}
+.alert-dim{position:absolute;inset:0;z-index:95;background:#0009;display:flex;align-items:center;justify-content:center;padding:40px;opacity:0;visibility:hidden;transition:opacity .12s ease,visibility 0s .12s}
+.alert-dim.on{opacity:1;visibility:visible;transition:opacity .18s ease,visibility 0s}
+.alert{background:#262626;border-radius:20px;width:100%;max-width:300px;text-align:center;overflow:hidden;transform:scale(.96);transition:transform .12s var(--ease-out)}
+.alert-dim.on .alert{transform:none;transition:transform .2s var(--ease-out)}
 .alert h4{margin:20px 18px 8px;font-size:16.5px;font-weight:500}
 .alert p{margin:0 18px 18px;font-size:13.5px;color:var(--tx2);line-height:20px}
 .alert .ab{display:flex;border-top:1px solid #ffffff1a}
 .alert .ab button{flex:1;height:46px;font-size:14.6px}
+.alert .ab button:active{background:#ffffff12}
 .alert .ab button+button{border-left:1px solid #ffffff1a}
 .alert:focus{outline:0}
 .alert .ab button:focus-visible{outline:2px solid #fff;outline-offset:-5px;border-radius:12px}
-.push{position:absolute;left:10px;right:10px;top:46px;z-index:96;background:#2a2a2af5;border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center;transform:translateY(calc(-100% - 80px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s;cursor:pointer;box-shadow:0 10px 30px #000a}
-.push.on{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.push{position:absolute;left:10px;right:10px;top:46px;z-index:96;background:#2a2a2af5;border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center;transform:translateY(calc(-100% - 80px));visibility:hidden;transition:transform .22s var(--ease-out),visibility 0s .22s;cursor:pointer;box-shadow:0 10px 30px #000a}
+.push.on{transform:none;visibility:visible;transition:transform .4s var(--ease-sheet),visibility 0s}
 .push .pi{width:36px;height:36px;border-radius:9px;background:var(--sheet);display:grid;place-items:center;flex:none}
 .push b{font-size:13.5px;font-weight:500}.push small{display:block;color:var(--tx2);font-size:13px;margin-top:1px}
-.toast{position:absolute;left:50%;bottom:108px;transform:translate(-50%,20px);background:#333;padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:all .25s;z-index:97;width:max-content;max-width:88%;text-align:center;line-height:1.35}
-.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast{position:absolute;left:50%;bottom:108px;transform:translate(-50%,20px);background:#333;padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s var(--ease-out);z-index:97;width:max-content;max-width:88%;text-align:center;line-height:1.35}
+.toast.on{opacity:1;transform:translate(-50%,0);transition:opacity .22s ease,transform .22s var(--ease-out)}
 .banner{flex:none;background:#3a2c12;color:#ffd58a;font-size:13px;padding:8px 16px;line-height:1.35}
 
 /* list screens: history, settings, patterns */
@@ -287,8 +297,9 @@ textarea.field{min-height:88px;resize:none;line-height:22px}
 .setrow:first-child{border-top:0}
 .setrow .sl{flex:1;font-size:15px;line-height:21px}
 .setrow .sl small{display:block;color:var(--tx2);font-size:13px;line-height:18px;margin-top:3px}
-.tg{width:44px;height:26px;border-radius:13px;background:#3a3a3a;position:relative;flex:none;transition:background .2s;margin-top:2px}
-.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.tg{width:44px;height:26px;border-radius:13px;background:#3a3a3a;position:relative;flex:none;transition:background-color .2s ease;margin-top:2px}
+.tg::before{content:"";position:absolute;inset:-9px 0}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s var(--ease-out)}
 .tg[aria-checked="true"]{background:var(--pink)}
 .tg[aria-checked="true"]::after{transform:translateX(18px)}
 .tg:disabled{opacity:.4}
@@ -366,7 +377,8 @@ textarea.field{min-height:88px;resize:none;line-height:22px}
 .cardwrap img{display:block;width:100%;height:100%;position:relative;z-index:1}
 .cardwrap img:not([src]){visibility:hidden}
 .cload{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:var(--tx2);background:#000}
-.cload.off{display:none}
+.cload{transition:opacity .2s ease,visibility 0s .2s}
+.cload.off{opacity:0;visibility:hidden}
 .shf{position:absolute;left:12px;top:66px;width:336px;height:190px;opacity:.01;pointer-events:none;z-index:0}
 .togs{margin:18px 0 0}
 .trow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -452,7 +464,8 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
 .wtags span{height:26px;display:inline-flex;align-items:center;padding:0 11px;border-radius:13px;background:#1f1f22;font-size:13px}
 .wtl{list-style:none;margin:0 -10px;padding:0}
 .wtl li{display:grid;grid-template-columns:72px auto;column-gap:12px;row-gap:5px;padding:12px 10px;border-radius:12px;cursor:pointer;align-items:center}
-.wtl li.on,.wtl li:hover{background:#18181b}
+.wtl li.on{background:#18181b}
+@media (hover:hover) and (pointer:fine){.wtl li:hover{background:#18181b}}
 .wtl .wt{font-size:13px;color:var(--tx2);font-feature-settings:"tnum"}
 .wtl .wl{justify-self:start;height:24px;display:inline-flex;align-items:center;padding:0 10px;border-radius:12px;font-size:12.5px;font-weight:600}
 .wtl .wl.b{background:#fff;color:#000}.wtl .wl.s{box-shadow:inset 0 0 0 1.2px #fff}
@@ -461,8 +474,8 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
 .wcta{display:flex;gap:10px;margin-top:34px;flex-wrap:wrap}
 .wgone{max-width:520px;margin:120px auto;text-align:center;padding:0 24px}
 .wgone h1{font-size:26px;margin:0 0 10px;font-weight:600}.wgone p{color:var(--tx2);margin:0 0 24px}
-.wtoast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#2a2a2e;padding:11px 18px;border-radius:12px;font-size:14px;opacity:0;transition:all .25s;pointer-events:none;z-index:9}
-.wtoast.on{opacity:1;transform:translate(-50%,0)}
+.wtoast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#2a2a2e;padding:11px 18px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .15s ease,transform .15s var(--ease-out);pointer-events:none;z-index:9}
+.wtoast.on{opacity:1;transform:translate(-50%,0);transition:opacity .22s ease,transform .22s var(--ease-out)}
 @media (max-width:900px){
   .wmain{grid-template-columns:1fr;gap:18px;padding:12px 12px 44px}
   .wchart{position:static}
@@ -472,11 +485,42 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
   .wtop{padding:0 14px}
 }
 
+/* ---------- motion ---------- */
+/* every button answers a press: filled ones give a little, rows dim */
+.btn,.chip,.fch,.stopb,.navh button,.targets button{transition:transform 150ms var(--ease-out)}
+.btn:not(:disabled):active,.chip:active,.fch:active,.stopb:active,.navh button:active,.kic button:active,.targets button:active{transform:scale(.97)}
+.list button,.tlist button{transition:opacity 150ms ease}
+.list button:active,.tlist button:active{opacity:.6;transition-duration:0s}
+/* a new turn in the chat rises in as one piece; turns already there when the chat opens don't */
+.turn-in{transition:opacity .24s ease,transform .24s var(--ease-out)}
+@starting-style{.turn-in{opacity:0;transform:translateY(8px)}}
+.turn-in.mine{transition-duration:.16s}
+.qr .chip,#nm{transition:opacity .16s ease,transform 150ms var(--ease-out)}
+@starting-style{.qr .chip,#nm{opacity:0}}
+
+/* reduced motion: nothing slides, grows or presses in; screens, sheets and messages fade where they are */
+@media (prefers-reduced-motion:reduce){
+  .scr,.scr[data-kind="modal"],.scr.push-in,.scr.modal-in,.scr.returning{transition:opacity .16s ease}
+  .scr.push-in,.scr.modal-in{transform:none;opacity:0}
+  .scr.under{transform:none;opacity:1}
+  .sheet{transform:none;opacity:0;transition:opacity .12s ease,visibility 0s .12s}
+  .sheet.on{opacity:1;transition:opacity .16s ease,visibility 0s}
+  .push{transform:none;opacity:0;transition:opacity .12s ease,visibility 0s .12s}
+  .push.on{opacity:1;transition:opacity .16s ease,visibility 0s}
+  .toast,.toast.on,.wtoast,.wtoast.on{transform:translate(-50%,0);transition:opacity .16s ease}
+  .menu,.menu.on,.alert,.alert-dim.on .alert{transform:none}
+  .turn-in{transition:opacity .16s ease}
+  @starting-style{.turn-in{transform:none}}
+  .btn:not(:disabled):active,.chip:active,.fch:active,.stopb:active,.navh button:active,.kic button:active,.targets button:active{transform:none;opacity:.7}
+  .tg::after,.dev{transition:none}
+  .shim i{animation:none}
+  .kst .spin.ring,.spin.ring{animation-duration:3s}
+}
 
 /* Playback (S2): the screen a trade's story is told on and opens on. Tokens come from app.css */
 .scr.pb,.pb-b,.pb .dk{background:#000}
 .tb{flex:none;display:flex;align-items:center;height:52px;padding:0 4px}
-.tb-i{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:22px}
+.tb-i{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:22px;transition:transform 150ms var(--ease-out)}
 .tb-t{flex:1;min-width:0;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .tb-t b{max-width:100%;font-size:15px;line-height:19px;font-weight:500;letter-spacing:-.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-t span{display:flex;align-items:center;gap:3px;font-size:12px;line-height:16px;color:var(--tx2);font-feature-settings:"tnum"}
@@ -493,13 +537,13 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
 .fld.more::after{content:"…";position:absolute;right:40px;bottom:12px;font-size:16px;line-height:23px;color:var(--tx2);pointer-events:none}
 .fld textarea::placeholder{color:#8f8f8f;opacity:1}
 .fld button{position:absolute;right:2px;bottom:2px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:#cfcfcf}
-.pbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 18px;border-radius:22px;font-size:14.5px;font-weight:500;letter-spacing:-.1px;white-space:nowrap;background:var(--chip);color:#fff;transition:transform 150ms ease-out}
+.pbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 18px;border-radius:22px;font-size:14.5px;font-weight:500;letter-spacing:-.1px;white-space:nowrap;background:var(--chip);color:#fff;transition:transform 150ms var(--ease-out)}
 .pbtn.pri{background:#fff;color:#000}
 .pbtn.pri:disabled{background:#2b2b2b;color:#8a8a8a;cursor:default}
 .pbtn.txt{background:none;padding:0 10px;color:#cfcfcf}
 .pbtn[aria-pressed="true"]{color:var(--up)}
 .pbtn:not(:disabled):active,.tb-i:active{transform:scale(.97)}
-@media (prefers-reduced-motion:reduce){.ch .pfr,.pbtn{transition:none}}
+@media (prefers-reduced-motion:reduce){.pbtn,.tb-i{transition:none}.pbtn:not(:disabled):active,.tb-i:active{transform:none;opacity:.7}}
 .pb{--dock:98px;--base:calc(92px + var(--dock) + max(14px,env(safe-area-inset-bottom)))}
 /* once finished there is less under the timeline, so the charts take the room */
 .pb.done{--dock:90px}
@@ -512,7 +556,7 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
 .tape-c{position:absolute;left:0;top:-5px;width:100%;pointer-events:none}
 .tape input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .tape:has(input:focus-visible){outline:2px solid #fff;outline-offset:-2px}
-.tape-b{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);display:flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;background:#fff;color:#000;font-size:12px;line-height:22px;font-weight:600;white-space:nowrap;font-feature-settings:"tnum";transition:transform 150ms ease-out}
+.tape-b{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);display:flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;background:#fff;color:#000;font-size:12px;line-height:22px;font-weight:600;white-space:nowrap;font-feature-settings:"tnum";transition:transform 150ms var(--ease-out)}
 .tape-b::before{content:"";position:absolute;inset:-15px -10px -9px}
 .tape-b:disabled{cursor:inherit}.tape-b:not(:disabled):active{transform:translateX(-50%) scale(.97)}
 .tape-i:not(:empty){margin:0 5px 0 -2px}
@@ -520,9 +564,9 @@ html.webmode,html.webmode body{overflow:auto!important;height:auto;background:#0
 .tape-l[hidden]{display:flex;opacity:0;visibility:hidden}
 .dock{position:relative;min-height:var(--dock);display:flex}
 .dk{flex:1;min-width:0;padding-top:2px;display:flex;flex-direction:column;background:#000;
-  transition:opacity 220ms cubic-bezier(0.19,1,0.22,1),transform 220ms cubic-bezier(0.19,1,0.22,1)}
+  transition:opacity 220ms var(--ease-strong),transform 220ms var(--ease-strong)}
 @starting-style{.dk{opacity:0;transform:translateY(8px)}}
-.dk.out{position:absolute;left:0;right:0;bottom:0;height:var(--dock);overflow:hidden;opacity:0;pointer-events:none;transition:opacity 100ms ease-out}
+.dk.out{position:absolute;left:0;right:0;bottom:0;height:var(--dock);overflow:hidden;opacity:0;pointer-events:none;transition:opacity 100ms ease}
 .dk .eb{display:flex;align-items:center;gap:8px;height:22px;font-size:12.5px;color:var(--tx2);font-feature-settings:"tnum"}
 .dk .qh{display:flex;align-items:center;gap:9px;min-height:44px}
 .dk .qh .mark{flex:none}
@@ -784,6 +828,8 @@ function chartFrame(T, o) {
   };
   return `<iframe class="pfr" data-cid="${pr.id}" title="${esc(o.title || T.optLong + ' and Nifty 50 charts')}" src="${payoffURL()}#${encodeURIComponent(JSON.stringify(pr))}"></iframe>`;
 }
+// made ready while nothing is happening, so opening the first story doesn't wait for it
+(window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { payoffURL(); inr(0); });
 const chartCall = (fr, msg) => { try { fr.contentWindow.postMessage({ dst: 'story-chart', ...msg }, '*'); } catch (e) { /* frame gone */ } };
 async function chartSnap(fr, which, mime, q) { const req = 'r' + (++seq); const p = waitFor(fr.dataset.cid, 'snap', req, 5000); chartCall(fr, { type: 'snap', req, which, mime, q }); const r = await p; return r ? r.img : ''; }
 async function chartStrokes(fr, img) { const req = 'r' + (++seq); const p = waitFor(fr.dataset.cid, 'strokes', req, 2500); chartCall(fr, { type: 'get', req, img }); const r = await p; return r || { strokes: [], img: '' }; }
@@ -882,20 +928,20 @@ const codeOf = (id) => { let x = 7; for (const c of id + 'sahi') x = (x * 31 + c
 const stack = [];
 function show(el, kind = 'push') {
   const host = $('#screens'); const prev = stack[stack.length - 1];
-  el.classList.add('scr'); if (kind === 'push') el.classList.add('push-in'); if (kind === 'modal') el.classList.add('modal-in');
+  el.classList.add('scr'); el.dataset.kind = kind; if (kind === 'push') el.classList.add('push-in'); if (kind === 'modal') el.classList.add('modal-in');
   host.appendChild(el); stack.push({ el, kind });
   requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('push-in', 'modal-in'); if (prev && kind === 'push') prev.el.classList.add('under'); }));
   el._onshow && el._onshow();
 }
 function back() {
   if (stack.length < 2) return; const top = stack.pop(); const prev = stack[stack.length - 1];
-  top.el.classList.add(top.kind === 'modal' ? 'modal-in' : 'push-in'); prev.el.classList.remove('under');
-  setTimeout(() => top.el.remove(), RM ? 0 : 320); top.el._onclose && top.el._onclose(); prev.el._onback && prev.el._onback();
+  top.el.classList.add(top.kind === 'modal' ? 'modal-in' : 'push-in'); prev.el.classList.add('returning'); prev.el.classList.remove('under');
+  setTimeout(() => { top.el.remove(); prev.el.classList.remove('returning'); }, 280); top.el._onclose && top.el._onclose(); prev.el._onback && prev.el._onback();
 }
 function home() { while (stack.length > 1) { const t = stack.pop(); t.el._onclose && t.el._onclose(); t.el.remove(); } chat = null; stack[0].el.classList.remove('under'); stack[0].el._onback && stack[0].el._onback(); }
 const kHead = (closeAttr = 'data-close') => `<div class="khead">${kyroMark()}<div class="kt">Kyro</div><div class="kic"><button class="dimable" data-menu aria-label="More" aria-haspopup="menu">${ic('dots', 22, 1.75)}</button><button aria-label="Discipline">${ic('pointer', 19.5, 1.65)}</button><button class="dimable" aria-label="New chat">${ic('msgplus', 19.5, 1.65)}</button><button ${closeAttr} aria-label="Close">${ic('x', 19.5, 1.9)}</button></div></div>`;
 const navH = (title, right = '') => `<div class="navh"><button data-back aria-label="Back">${ic('back', 22)}</button><b>${esc(title)}</b>${right ? `<div class="act">${right}</div>` : ''}</div>`;
-document.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) back(); const m = e.target.closest('[data-menu]'); if (m) { e.stopPropagation(); openMenu(); } });
+document.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) back(); const m = e.target.closest('[data-menu]'); if (m) { e.stopPropagation(); openMenu(m); } });
 
 /* ---------- 7. Kyro empty state (KY-S1) ---------- */
 function kyro() {
@@ -926,8 +972,10 @@ function renderStarters(el) {
     const b = h(`<button class="st"><span class="si">${ic(i, 15, 2.3)}</span><span class="stx">${t}</span></button>`); b.onclick = () => toast('Existing Kyro starter: not part of this prototype'); box.appendChild(b);
   });
 }
-function openMenu() {
+function openMenu(btn) {
   const m = $('#menu'); m.innerHTML = '';
+  // it hangs under its button and grows out of it, whatever the height of the status bar
+  const a = $('#app').getBoundingClientRect(), k = a.width / $('#app').offsetWidth, r = btn.getBoundingClientRect(); m.style.top = (r.bottom - a.top) / k + 4 + 'px'; m.style.transformOrigin = `${m.offsetWidth - ((a.right - r.left - r.width / 2) / k - 16)}px 0`;
   [['Library', () => openLibrary('menu')]].forEach(([t, f]) => { const b = h(`<button role="menuitem">${t}</button>`); b.onclick = () => { closeMenu(); f(); }; m.appendChild(b); });
   m.classList.add('on'); setTimeout(() => document.addEventListener('click', closeMenu, { once: true }), 0); m.firstChild.focus();
 }
@@ -991,7 +1039,7 @@ function setRC() {
 }
 function micHint() { const ho = chat && $('#hintoff', chat); if (ho) ho.innerHTML = S.micDenied ? '<div class="hint-off">Mic is off. You can type instead.</div>' : ''; }
 function renderThread() { const th = $('#thread', chat); th.innerHTML = ''; S.msgs.forEach((m, i) => th.appendChild(renderMsg(m, S.msgs[i - 1]))); requestAnimationFrame(() => { th.scrollTop = th.scrollHeight; }); }
-function push(m) { const prev = S.msgs[S.msgs.length - 1]; S.msgs.push(m); save(); if (!chat) return null; const th = $('#thread', chat); const el = renderMsg(m, prev); th.appendChild(el); requestAnimationFrame(() => scrollTo_(el, 'end')); return el; }
+function push(m) { const prev = S.msgs[S.msgs.length - 1]; S.msgs.push(m); save(); if (!chat) return null; const th = $('#thread', chat); const el = renderMsg(m, prev); el.classList.add('turn-in'); el.classList.toggle('mine', m.type === 'u'); th.appendChild(el); requestAnimationFrame(() => scrollTo_(el, 'end')); return el; }
 function scrollTo_(el, block) { const th = el && el.closest('.thread'); if (!th) return; const top = el.offsetTop - th.offsetTop; const y = block === 'start' ? top - 8 : top + el.offsetHeight - th.clientHeight + 24; th.scrollTo({ top: Math.max(0, y), behavior: RM ? 'auto' : 'smooth' }); }
 function addK(html, opts = {}) { return push({ type: 'k', html, ...opts }); }
 function renderMsg(m, prev) {
@@ -1016,7 +1064,7 @@ async function working(label, ms = 1100) {
   if (!chat) return; const th = $('#thread', chat);
   const prev = S.msgs[S.msgs.length - 1];
   const el = h(`<div class="kturn">${prev && prev.type === 'u' ? '<div class="gap-u"></div>' : '<div class="tgap"></div>'}<div class="kst"><span class="spin dot"></span><span>${label[0]}</span></div><div class="kdiv"></div><div class="shim"><i></i><i></i><i></i></div></div>`);
-  th.appendChild(el); chat.classList.add('gen'); setRC(); scrollTo_(el, 'end');
+  el.classList.add('turn-in'); th.appendChild(el); chat.classList.add('gen'); setRC(); scrollTo_(el, 'end');
   await wait(ms * 0.5);
   if (label[1] && chat) { const k = $('.kst', el); if (k) k.innerHTML = `<span class="spin ring"></span><span>${label[1]}</span>`; }
   await wait(ms * 0.5);
@@ -1096,14 +1144,52 @@ function tradeList(on) {
 // ask: called on every way out (Cancel, a swipe down, a tap outside, Esc) unless the close is sure. It returns true when the sheet should stay for now
 function sheet(html, onclose, ask) {
   $('#toast').classList.remove('on');   // a message left from the screen behind would sit on top of the sheet
-  const s = $('#sheet'), d = $('#dim'); s.innerHTML = '<div class="grab"></div>' + html; s.classList.add('on'); d.classList.add('on');
+  const s = $('#sheet'), d = $('#dim'), y = s.classList.contains('on') ? s.scrollTop : 0;   // drawn again while open, it stays where it was scrolled to
+  s.innerHTML = '<div class="grab"></div>' + html; s.classList.add('on'); d.classList.add('on');
   const close = (sure) => { if (sure !== true && ask && ask()) return; s.classList.remove('on'); d.classList.remove('on'); onclose && onclose(); };
-  d.onclick = close; s._close = close; let y0 = null;
-  s.onpointerdown = (e) => { if (e.target.closest('button,textarea,input')) return; y0 = e.clientY; };
-  s.onpointerup = (e) => { if (y0 !== null && e.clientY - y0 > 60) close(); y0 = null; };
-  const f = $('button, textarea, input', s); f && setTimeout(() => f.focus({ preventScroll: true }), 50);
+  d.onclick = close; s._close = close; s.scrollTop = y;
+  // on a phone the sheet itself takes the focus: focusing a field would bring the keyboard up while the sheet is still rising
+  const f = matchMedia('(pointer: fine)').matches && $('button, textarea, input', s) || s; s.tabIndex = -1; setTimeout(() => f.focus({ preventScroll: true }), 50);
   return { el: s, close };
 }
+// dragging a sheet: it stays under the finger, and the dim clears with it. Let go past a quarter of its height, or flick it, and it leaves
+// at the finger's speed; otherwise it goes back up. A sheet that has to ask first goes back up too, with its question over it
+(function () {
+  const s = $('#sheet'), d = $('#dim'), app = $('#app'); let g = null;
+  const begin = (x, y, t, el) => { g = s.classList.contains('on') && !el.closest('textarea,input') ? { x, y, dy: 0, on: false, pts: [[t, y]], k: app.getBoundingClientRect().width / app.offsetWidth, h: s.offsetHeight } : null; };
+  // true once the move belongs to the sheet
+  const move = (x, y, t) => {
+    if (!g) return false; const dx = x - g.x, dy = y - g.y;
+    if (!g.on) {
+      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return false; if (dy <= Math.abs(dx) || s.scrollTop > 0) { g = null; return false; }
+      g.on = true; g.y = y; g.pts.push([t, y]); s.classList.add('drag'); d.classList.add('drag'); return true;
+    }
+    g.dy = (y - g.y) / g.k; g.pts.push([t, y]); if (g.pts.length > 8) g.pts.shift();
+    const v = g.dy >= 0 ? g.dy : -10 * (1 - Math.exp(g.dy / 60));   // pulled up it gives a little, no more
+    s.style.transform = `translateY(${v}px)`; d.style.opacity = .6 * (1 - Math.max(0, g.dy) / g.h); return true;
+  };
+  const end = (t, off) => {
+    if (!g) return; const o = g; g = null; if (!o.on) return;
+    // speed over the last 90 ms of movement; none if the finger had stopped before it lifted
+    const z = o.pts[o.pts.length - 1], a = o.pts.find((q) => z[0] - q[0] < 90), v = t - z[0] < 90 && z[0] > a[0] ? (z[1] - a[1]) / (z[0] - a[0]) / o.k : 0;
+    void s.offsetHeight; s.classList.remove('drag'); d.classList.remove('drag');
+    if (!off && (v > .5 || o.dy > o.h * .25 && v > -.2)) s._close();
+    if (!s.classList.contains('on')) {
+      const ms = Math.max(110, Math.min(220, (o.h - o.dy) / Math.max(v, .1))); s.style.transitionDuration = ms + 'ms, 0s'; d.style.transitionDuration = ms + 'ms';
+      setTimeout(() => { s.style.transitionDuration = d.style.transitionDuration = ''; }, ms + 40);
+    }
+    s.style.transform = d.style.opacity = '';
+  };
+  // touch: taking the move over early is what stops the browser from cancelling the gesture. A sheet scrolled down still scrolls as usual
+  s.addEventListener('touchstart', (e) => { if (e.touches.length === 1) begin(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp, e.target); else end(e.timeStamp, true); }, { passive: true });
+  s.addEventListener('touchmove', (e) => { if (move(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp) && e.cancelable) e.preventDefault(); }, { passive: false });
+  s.addEventListener('touchend', (e) => end(e.timeStamp)); s.addEventListener('touchcancel', (e) => end(e.timeStamp, true));
+  s.addEventListener('mousedown', (e) => {
+    if (e.button || e.target.closest('button')) return; begin(e.clientX, e.clientY, e.timeStamp, e.target); if (!g) return;
+    const m = (q) => { if (move(q.clientX, q.clientY, q.timeStamp)) q.preventDefault(); }, u = (q) => { removeEventListener('mousemove', m); removeEventListener('mouseup', u); end(q.timeStamp); };
+    addEventListener('mousemove', m); addEventListener('mouseup', u);
+  });
+})();
 let recorder = null;
 function voiceFlow(hold, done) {
   if (!navigator.onLine) { toast('Voice needs a connection'); return; }
@@ -1126,11 +1212,15 @@ async function recordSheet(hold, done) {
     catch (e) { S.simMic = true; save(); }
   }
   log('voice_started');
-  const bi = $$('#rw i'); const buf = new Uint8Array(32);
+  // the bars: a fixed height each, shown through a clip, so nothing is laid out again while they move. They ease towards the voice;
+  // with reduced motion they step four times a second
+  const bi = $$('#rw i'), buf = new Uint8Array(32), hs = Array.from(bi, () => 6), aim = Array.from(bi, () => 6); let beat = -1;
   const tick = () => {
     const s = (performance.now() - t0) / 1000; const rt = $('#rt'); if (rt) rt.textContent = `0:${String(Math.floor(s)).padStart(2, '0')} / 1:00`;
-    if (an) { an.getByteFrequencyData(buf); bi.forEach((b, i) => b.style.height = (6 + buf[i % 32] / 255 * 56) + 'px'); }
-    else bi.forEach((b, i) => b.style.height = (6 + Math.abs(Math.sin(s * 6 + i * 0.7)) * (20 + 25 * Math.random())) + 'px');
+    const n = Math.floor(s * (RM ? 4 : an ? 60 : 12)); if (n !== beat) {
+      beat = n; if (an) an.getByteFrequencyData(buf); aim.forEach((_, i) => { aim[i] = 6 + (an ? buf[i % 32] / 255 * 56 : Math.abs(Math.sin(s * 6 + i * .7)) * (20 + 25 * Math.random())); });
+    }
+    bi.forEach((b, i) => { hs[i] += (aim[i] - hs[i]) * (RM ? 1 : .3); b.style.clipPath = `inset(${((62 - hs[i]) / 2).toFixed(1)}px 0 round 2px)`; });
     if (s >= 60) { finish(); return; } raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
@@ -1417,7 +1507,7 @@ function rail() {
     <h3>Phone clock</h3><div class="seg" id="clk">${Object.entries(CLOCKS).map(([k, c]) => `<button class="opt" data-k="${k}" aria-pressed="${S.clock === k}">${c.label}<small>${c.sub}</small></button>`).join('')}</div>
     <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Stories ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer for me<small>Types this trade's sample answer</small></button><button class="opt" id="dtell">Tell a trade for me<small>Runs the next untold story from start to finish</small></button><button class="opt" id="dorder">Open a closed trade in Orders<small>OR-S1 · Tell this trade's story</small></button><button class="opt" id="dweb">Open a shared story page<small>S6 · opens in a new tab</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears stories and answers on this device</small></button></div>
     <h3>Events</h3><div class="log" id="evlog" aria-label="Analytics events"></div>
-    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.9). Charts are the payoff prototype itself.</p>`;
+    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.10). Charts are the payoff prototype itself.</p>`;
   const setClock = () => { $('#sbclock').textContent = C().hm; };
   setClock();
   $$('#clk button', d).forEach((b) => b.onclick = () => { S.clock = b.dataset.k; save(); $$('#clk button', d).forEach((x) => x.setAttribute('aria-pressed', x === b)); setClock(); home(); log('clock', { at: C().label }); });
@@ -1489,7 +1579,7 @@ function openStory(id, source) { log('story_viewed', { trade: id, source }); ope
 function openPlayback(id, o) {
   const top = stack[stack.length - 1], swap = top.el.classList.contains('pb'), kind = swap ? top.kind : o.kind;
   if (swap) { stack.pop(); top.el._onclose(); top.el.remove(); }
-  const el = playback(id, { ...o, kind }); show(el, swap ? 'none' : kind); stack[stack.length - 1].kind = kind; el._start();
+  const el = playback(id, { ...o, kind }); show(el, swap ? 'none' : kind); stack[stack.length - 1].kind = kind; el._start(swap);
 }
 function refreshStory() { stack.forEach((s) => { if (s.el.classList.contains('pb')) s.el._render(); }); }
 function skipTrade(id) { ensureStory(id).skipped = true; Object.assign(F(), { cur: null, step: 'none' }); save(); log('trade_skipped', { trade: id }); }
@@ -1532,7 +1622,7 @@ function playback(id, o) {
   const f = o.view ? { cur: id, step: 'ready', fi: n, max: n, clock: T.exit } : F(), keep = () => { if (!o.view) save(); };
   if (f.step === 'replay') { f.step = 'fill'; f.clock = T.fills[f.fi].t; }
   // pos: the minute on the centre line. free: where a finger or a flick has it, which can be past either end. far: the furthest minute played to
-  let pos = f.clock == null ? T.entry : f.clock, free = pos, far = T.fills[f.max || 0].t, sent = null, raf = 0, playing = false, fr = null, mode = '', at = 0, penOn = false, dragging = false, draft = '', noted = '', closed = -1, wide = 0, clear = 56;
+  let pos = f.clock == null ? T.entry : f.clock, free = pos, far = T.fills[f.max || 0].t, sent = null, raf = 0, playing = false, fr = null, mode = '', at = 0, penOn = false, dragging = false, draft = '', noted = '', closed = -1, wide = 0, clear = 56, gone = false;
   const done = () => f.step === 'ready', reach = () => done() ? T.exit : Math.max(T.fills[f.max || 0].t, far);
   // until the edge is given or skipped, nothing about the rest of the trade shows: no lines after the entry, no stops, no times
   const locked = () => f.step === 'edge' && !(story(id) || {}).edge;
@@ -1715,10 +1805,14 @@ function playback(id, o) {
   range.addEventListener('input', () => { stop(); seek(Math.min(+range.value, reach())); if (done()) return; const i = fillAt(pos); if (i >= 0) ask(i); else caption(); });
   const rs = () => { strip.size(); paint(); }; addEventListener('resize', rs);
 
-  el._start = () => {
-    const strokes = drawn(id);
-    // card-shaped placeholders until the charts have drawn, then they fade in
-    const box = q('.ch'); box.innerHTML = '<i class="sk"></i><i class="sk"></i>'; fr = h(chartFrame(T, { mode: 'stage', strokes, ...(done() ? { end: 374, fit: fitFor(T, strokes, ['n', 'o']) } : { end: f.clock }) })); box.appendChild(fr);
+  el._start = (inPlace) => {
+    // card-shaped placeholders until the charts have drawn, then they fade in. Loading them keeps the phone busy, so a screen that slides
+    // in starts to move first: once a slide is under way the browser carries it on by itself
+    q('.ch').innerHTML = '<i class="sk"></i><i class="sk"></i>'; let n = 4; const next = () => { if (--n) requestAnimationFrame(next); else setTimeout(load, 0); }; if (inPlace) load(); else next();
+    strip.size(); document.fonts.ready.then(() => el.isConnected && paint()); header(); stop(); if (done()) { pos = free = T.exit; fin(); } else ask(f.step === 'edge' ? 0 : f.step === 'takeaway' ? 'tk' : f.fi);
+  };
+  function load() {
+    if (!el.isConnected || gone) return; const strokes = drawn(id), box = q('.ch'); fr = h(chartFrame(T, { mode: 'stage', strokes, ...(done() ? { end: 374, fit: fitFor(T, strokes, ['n', 'o']) } : { end: f.clock }) })); box.appendChild(fr);
     CHART_ON[fr.dataset.cid] = (m) => {
       if (m.type === 'ready') { fr.classList.add('ok'); fr._ready = true; sent = null; seek(pos); }
       else if (m.type === 'changed') chartStrokes(fr, false).then((r) => { if (penOn) { S.drafts[id] = r.strokes; save(); } });
@@ -1728,12 +1822,11 @@ function playback(id, o) {
       else if (m.type === 'noteClose') closed = m.i;
       else if (m.type === 'noteTap' && !raf && !penOn) { if (done()) storyWords(id, glide); else if (mode !== 'ask') ask(m.i); }
     };
-    strip.size(); document.fonts.ready.then(() => el.isConnected && paint()); header(); stop(); if (done()) { pos = free = T.exit; fin(); } else ask(f.step === 'edge' ? 0 : f.step === 'takeaway' ? 'tk' : f.fi);
-  };
+  }
   // the demo rail's "Answer for me"
   el._auto = () => { const d = $('.dk:not(.out)', dock), ta = $('textarea', d); if (mode !== 'ask' || raf || !ta) return false; ta.value = sampleWords(id, at); ta.dispatchEvent(new Event('input')); $('[data-go]', d).click(); return true; };
   el._done = done; el._words = () => storyWords(id, glide);
-  el._onclose = () => { stop(); strip.stop(); removeEventListener('resize', rs); if (fr) delete CHART_ON[fr.dataset.cid]; };
+  el._onclose = () => { gone = true; stop(); strip.stop(); removeEventListener('resize', rs); if (fr) delete CHART_ON[fr.dataset.cid]; };
   return el;
 }
 
