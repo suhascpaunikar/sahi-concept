@@ -52,7 +52,7 @@ function storyWords(id, moveTo) {
     <ol class="tl">${row(T.entry, tm(T.entry, T.sec), 'Entry · your edge', words(id, 0), 'No edge given', edge && edge.tags && edge.tags.length ? `<div class="tg2">${edge.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : '')}
     ${T.fills.slice(1).map((x, j) => row(x.t, tm(x.t), x.lbl, words(id, j + 1), 'No reason added')).join('')}
     ${st.takeaway ? row(T.exit, '', 'What you want to remember', st.takeaway, '') : ''}</ol>${marketOpen() ? '' : '<button class="btn" data-edit>Edit</button>'}`);
-  $('#toast').classList.remove('on'); const s = $('#sheet'), go = (li) => { s._close(); moveTo(+li.dataset.m); };
+  const s = $('#sheet'), go = (li) => { s._close(); moveTo(+li.dataset.m); };
   $$('.tl li', s).forEach((li) => { li.onclick = () => go(li); li.onkeydown = (e) => { if (e.key === 'Enter') go(li); }; });
   const b = $('[data-edit]', s); if (b) b.onclick = () => { s._close(); setTimeout(() => editStory(id), 200); };
 }

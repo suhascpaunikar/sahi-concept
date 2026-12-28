@@ -1,12 +1,12 @@
 # Sahi Trade Stories (Mobile) PRD
 *Full PRD: Trade Stories. After the close, a trader turns a closed options trade into a story: their edge at the entry and their reason at each add and exit, replayed on the exact charts they traded. They save the good and bad ones to a Library of references, and can share any of them as an image with a link to the interactive chart. Use this to design the screens in Figma, to build the prototype, and to pitch the concept to Sahi.*
 
-**Product type:** Mobile app, AI feature, Chatbot, Website · **Depth:** Full PRD · **Version:** v1.6 · **Date:** 27 Dec 2026 · **Status:** Draft for review
+**Product type:** Mobile app, AI feature, Chatbot, Website · **Depth:** Full PRD · **Version:** v1.7 · **Date:** 27 Dec 2026 · **Status:** Draft for review
 
 **Owner:** Suhas · **Reviewers / sign-off:** Open item: Sahi product, design and engineering leads
 > Scope note: Trade Stories (T-09) is a separate concept from Replay (T-08, `docs/sahi-replay-mobile-prd.md`). It keeps two ideas from Replay: the trade comes back on the exact charts the trader saw at the entry, and the rest of the trade stays hidden until the trader says why they entered. It drops Replay's judgement: Kyro gives no verdicts, asks no SL question and writes no daily summary. The trader tells the story; Kyro asks, listens, transcribes and draws the fills.
 >
-> Changes: v1.6 redesigned the timeline: a box under the charts with one coloured line for each minute, moving under a fixed centre line (decision in 1.4; Timeline, Section 7; S2). v1.5 coloured the timeline green where the trade was in profit and red where it was in loss (Timeline, Section 7; S2), and replaced the drawn Kyro logo with the real one. v1.4 redrew the Library cards in the style of Sahi's breakout cards: a line with volume instead of candles (S5). v1.3 moved the trader's words from under the timeline onto the chart, in Sahi's white callout by the fill they belong to (Note, Section 7). v1.2 added sections 7 to 14, and corrected what happens to a half-told trade at 9:00 am (kept as a draft that continues after 3:30 pm, as agreed on 21 Dec). v1.1 moved telling and viewing to one screen, S2 Playback (decision in 1.4) · C2, C3, C4 and S3 removed · C8, B7 and B8 added.
+> Changes: v1.7 hides each trade's P&L and number of fills in the trade list until that trade is told (FR-26; B1; 10.1, rule 1). v1.6 redesigned the timeline: a box under the charts with one coloured line for each minute, moving under a fixed centre line (decision in 1.4; Timeline, Section 7; S2). v1.5 coloured the timeline green where the trade was in profit and red where it was in loss (Timeline, Section 7; S2), and replaced the drawn Kyro logo with the real one. v1.4 redrew the Library cards in the style of Sahi's breakout cards: a line with volume instead of candles (S5). v1.3 moved the trader's words from under the timeline onto the chart, in Sahi's white callout by the fill they belong to (Note, Section 7). v1.2 added sections 7 to 14, and corrected what happens to a half-told trade at 9:00 am (kept as a draft that continues after 3:30 pm, as agreed on 21 Dec). v1.1 moved telling and viewing to one screen, S2 Playback (decision in 1.4) · C2, C3, C4 and S3 removed · C8, B7 and B8 added.
 >
 > IDs: S for screens and pages, C for Kyro conversation turns, B for bottom sheets, M for modals, N for notifications. Existing surfaces keep a prefix: KY-S1 Kyro chat (owned by Kyro), OS-S1 Option Scalper split chart (owned by the Option Scalper), OR-S1 Closed trade detail (owned by Orders).
 
@@ -111,6 +111,7 @@ Three working versions were built and compared on the same trades on 22 Dec 2026
 | FR-23 | The system sends one N1 push after 3:30 pm on days with closed Option Scalper trades, never during market hours and never with P&L | Should | N1 |
 | FR-24 | Kyro never says whether a trade, entry, add or exit was right or wrong | Must | C1, C5 to C8, S2 |
 | FR-25 | Nothing can be told, edited or shared from 9:00 am to 3:30 pm on a trading day; a story in progress at 9:00 am is kept as a draft | Must | All |
+| FR-26 | The trade list shows a trade's P&L and number of fills only once that trade is told | Must | B1 |
 
 ### 2.2 Non-functional
 | ID | Area | Requirement | Surfaces |
@@ -943,7 +944,7 @@ Covered by the Sections table. There are no forms on this page.
 ### B1 Trade List
 **Type:** Bottom sheet · **Platform:** iOS and Android · **Opened from:** "Trade {n} of {total}" on S2 · **Roles:** Trader
 **Purpose:** Move to any of the script's trades in the session.
-**Layout (top to bottom):** grabber · "{Script} trades on {Day, d Mon}" · one row per trade, in time order.
+**Layout (top to bottom):** grabber · "{Script} trades on {Day, d Mon}" · a line saying when P&L shows, until every trade is told · one row per trade, in time order.
 
 #### Actions & interactions
 | Action | Type / placement | Result | Shown / enabled when |
@@ -954,20 +955,25 @@ Covered by the Sections table. There are no forms on this page.
 #### Components & content
 | Component / field | Type | Content | Purpose |
 |---|---|---|---|
-| Trade row | List item | Number in a circle, white for the current trade · "{entry time} · {option}" · "{n} fills · {status}" · net P&L, green or red | Find a trade |
+| Trade row, told | List item | Number in a circle, white for the current trade · "{entry time} · {option}" · "{n} fills · Told" · net P&L, green or red | Find a trade, and see how it ended |
+| Trade row, not told yet | List item | The same number, time and option · the status alone. No P&L and no number of fills | Find a trade without learning how it ended |
+| Hint | Text | "A trade's P&L shows here once you've told it." | Explain why some rows have no P&L |
 | Status | Status text | Told, Telling now, Started, Skipped, Not told | Know what's left |
 
 #### States
 | Scope | State | When | What the user sees |
 |---|---|---|---|
-| Sheet | Default | 1 to 8 trades | Rows |
+| Sheet | Default | 1 to 8 trades | The hint and the rows |
+| Sheet | All told | Every trade of the script is told | Every row shows its P&L and fills; the hint goes |
+| Row | Told, then deleted or started again | The story is deleted, or the trade is told from the start again | Its P&L and number of fills hide again |
 | Sheet | Many trades | More rows than fit | The sheet scrolls, up to 80% of the screen |
 
 #### Workflow
 - Trader picks a trade; S2 changes to it. The one they leave keeps its answers.
 
 #### Notes
-- Each row shows the trade's P&L and number of fills, which gives away part of the outcome before the edge is asked (10.1, rule 1). Open item: hide both for trades not told yet?
+- **Decision** (Suhas, 27 Dec 2026): P&L and number of fills stay hidden until a trade is told, so the edge is written without seeing how the trade ended. The cost: the list can't be used to find the day's biggest win or loss first.
+- Started and Skipped trades are not told, so theirs stay hidden too. What is hidden is not sent to the screen reader either.
 
 ### B2 Voice Recorder
 **Type:** Bottom sheet · **Platform:** iOS and Android · **Opened from:** the mic on S2 or in the Kyro composer · **Roles:** Trader
@@ -1186,7 +1192,7 @@ Covered by the Sections table. There are no forms on this page.
 ## 10. Business Rules
 
 ### 10.1 Principles
-1. **The outcome stays hidden until the edge is given or skipped.** Nothing after the entry shows: no candles, no fills, no times, no count of fills.
+1. **The outcome stays hidden until the edge is given or skipped.** Nothing after the entry shows: no candles, no fills, no times, no count of fills. In the trade list, a trade's P&L and number of fills stay hidden until it is told. The one exception is the script card (C1, C6), which shows the day's total for the script and how many of its trades won (the total was agreed on 21 Dec 2026).
 2. **No verdicts.** Kyro never says a trade, entry, add or exit was right or wrong, and never suggests a trade. The only numbers shown are facts from the trader's own fills.
 3. **Losing trades are told, saved and shared exactly like winning ones.** Nothing nudges the trader to share a win.
 4. **Saving is always deliberate.** Nothing enters the Library on its own.
@@ -1270,7 +1276,7 @@ Assumption: Sahi support staff can't read a trader's private stories.
 - **Launch criteria (proposed):**
   - The charts on S2 match the trader's live charts on a recorded test set: same candles, indicators, lines and visible range.
   - The P&L at the exit equals OR-S1's net P&L on every trade in the test set.
-  - Before the edge is given or skipped, nothing about the rest of the trade can be seen, heard by a screen reader, or read from the network traffic.
+  - Before the edge is given or skipped, nothing about the rest of the trade can be seen, heard by a screen reader, or read from the network traffic. That includes its row in the trade list.
   - No card or page contains P&L, option prices, quantity or SL, including in the page's source and the link preview.
   - Nothing can be told, edited or shared from 9:00 am to 3:30 pm, even with the phone's clock changed.
   - Stop sharing and Delete story turn the link off within a minute (Assumption).
@@ -1279,47 +1285,46 @@ Assumption: Sahi support staff can't read a trader's private stories.
 - **Prototype:** `prototype/trade-stories/index.html` covers every surface. It differs from this PRD in these ways: only Nifty trades play; voice adds a sample answer; C7's no-trades copy, the 9:00 am close, drafts across days, the "Couldn't load" states and the offline text on S2 are not built; charges are a simple estimate.
 
 ## 13. Open Items
-Rows 1 to 5 are design decisions for Suhas. Rows 6 to 16 need Sahi. The rest are assumptions to confirm.
+Rows 1 to 4 are design decisions for Suhas. Rows 5 to 15 need Sahi. The rest are assumptions to confirm.
 
 | # | Where | Open item / assumption |
 |---|---|---|
-| 1 | B1, 10.1 | Open item: B1 Trade List shows each trade's P&L and number of fills before its edge is asked, which gives part of the outcome away. Proposed: hide both for trades not told yet |
-| 2 | S2, FR-13, 10.5 | Open item: the finished story shows one total P&L with the lots held. The 21 Dec decision was open and booked P&L shown separately. Proposed: keep the one total, now that Playback was chosen |
-| 3 | B4 | Open item: ask before discarding changes on Cancel or swipe down? Proposed: ask only when something changed |
-| 4 | 1.3 | Open item: whether showing P&L on a share ever comes back as an option |
-| 5 | 1 Overview | Open item: no trader research yet; the evidence plan is left out of this pitch version |
-| 6 | Header | Open item: reviewers and sign-off owners at Sahi |
-| 7 | 1.1 | Open item: targets for all six goals and the guardrail threshold; baselines come from beta weeks 1 to 2 |
-| 8 | OR-S1 | Open item: which Sahi screen is the closed-trade detail; the prototype uses a stand-in |
-| 9 | S6, 1.3 | Open item: a way to report a shared story, and who moderates it |
-| 10 | 10.9 | Open item: whether trader answers may be used to train Sahi's models |
-| 11 | B2 | Open item: speech-to-text vendor, a Hinglish trading test set, and the accuracy threshold |
-| 12 | OS-S1, 1.3 | Open item: confirm that Sahi stores each SL change with its time and price today |
-| 13 | S6, 1.3 | Open item: confirm that Sahicharts can open a chart with a trader's indicators, drawings and markers at a public link |
-| 14 | S1, 1.3 | Open item: confirm that Kyro supports cards in a turn and opening a full screen from the chat |
-| 15 | N1 | Open item: where the push is turned off in Sahi's notification settings |
-| 16 | 10.7, 1.3 | Open item: compliance review of the card and the page. Left out of this pitch version on purpose; needed before any launch, since Sahi hosts the page |
-| 17 | NFR-01, KY-S1 | Assumption: trades are ready by 3:45 pm; "Getting your charts ready" shows until then |
-| 18 | NFR-02 | Assumption: charts render in under 1.5 s on a mid-range Android phone over 4G; S6 in under 3 s |
-| 19 | NFR-03, B2 | Assumption: transcript within 3 s of stopping |
-| 20 | NFR-04, 1.3, S6 | Assumption: links can't be guessed, and S6 is not indexed by search engines |
-| 21 | NFR-04, B2, 10.9 | Assumption: audio is deleted once transcribed |
-| 22 | NFR-05 | Assumption: S6 is in English |
-| 23 | NFR-06, S2 | Assumption: WCAG 2.1 AA; at 200% text size the S2 charts shrink to no less than 200 pt, then the screen scrolls |
-| 24 | 3, KY-S1 | Assumption: My Library is a second starter as well as an overflow item |
-| 25 | S6 | Assumption: the address is sahi.com/s/{code} |
-| 26 | 10.6 | Assumption: limits of 600 and 300 characters, 30 for a name or tag, 5 tags, 20 strokes, 60 s |
-| 27 | S2, C8, 10.3 | Assumption: at 9:00 am S2 closes with a message and the trade becomes a draft, kept for 30 days from the trade; wording to confirm |
-| 28 | S2 | Assumption: a chart state older than 60 s before the entry, or missing, opens with the latest saved indicators and a warning line |
-| 29 | S1, S2, S4, S6, B2, B4, N2, N3 | Assumption: wording of the error, retry and offline messages |
-| 30 | C1, C7 | Assumption: wording for one script and for a day with no closed trades |
-| 31 | S4 | Assumption: a story counts as shared once its link is made, even if the trader closes the share sheet |
-| 32 | S5 | Assumption: filters reset when the Library closes; card placeholders while it loads |
-| 33 | B4 | Assumption: a drawing can't be changed after the story is finished |
-| 34 | 10.4 | Assumption: fills of one order within the same minute count as one fill |
-| 35 | 10.7 | Assumption: sharing again after Stop sharing brings the same link back |
-| 36 | 11 | Assumption: Sahi support staff can't read private stories |
-| 37 | 12 | Assumption: chart-state saving ships at least 2 weeks before the beta; links turn off within a minute |
+| 1 | S2, FR-13, 10.5 | Open item: the finished story shows one total P&L with the lots held. The 21 Dec decision was open and booked P&L shown separately. Proposed: keep the one total, now that Playback was chosen |
+| 2 | B4 | Open item: ask before discarding changes on Cancel or swipe down? Proposed: ask only when something changed |
+| 3 | 1.3 | Open item: whether showing P&L on a share ever comes back as an option |
+| 4 | 1 Overview | Open item: no trader research yet; the evidence plan is left out of this pitch version |
+| 5 | Header | Open item: reviewers and sign-off owners at Sahi |
+| 6 | 1.1 | Open item: targets for all six goals and the guardrail threshold; baselines come from beta weeks 1 to 2 |
+| 7 | OR-S1 | Open item: which Sahi screen is the closed-trade detail; the prototype uses a stand-in |
+| 8 | S6, 1.3 | Open item: a way to report a shared story, and who moderates it |
+| 9 | 10.9 | Open item: whether trader answers may be used to train Sahi's models |
+| 10 | B2 | Open item: speech-to-text vendor, a Hinglish trading test set, and the accuracy threshold |
+| 11 | OS-S1, 1.3 | Open item: confirm that Sahi stores each SL change with its time and price today |
+| 12 | S6, 1.3 | Open item: confirm that Sahicharts can open a chart with a trader's indicators, drawings and markers at a public link |
+| 13 | S1, 1.3 | Open item: confirm that Kyro supports cards in a turn and opening a full screen from the chat |
+| 14 | N1 | Open item: where the push is turned off in Sahi's notification settings |
+| 15 | 10.7, 1.3 | Open item: compliance review of the card and the page. Left out of this pitch version on purpose; needed before any launch, since Sahi hosts the page |
+| 16 | NFR-01, KY-S1 | Assumption: trades are ready by 3:45 pm; "Getting your charts ready" shows until then |
+| 17 | NFR-02 | Assumption: charts render in under 1.5 s on a mid-range Android phone over 4G; S6 in under 3 s |
+| 18 | NFR-03, B2 | Assumption: transcript within 3 s of stopping |
+| 19 | NFR-04, 1.3, S6 | Assumption: links can't be guessed, and S6 is not indexed by search engines |
+| 20 | NFR-04, B2, 10.9 | Assumption: audio is deleted once transcribed |
+| 21 | NFR-05 | Assumption: S6 is in English |
+| 22 | NFR-06, S2 | Assumption: WCAG 2.1 AA; at 200% text size the S2 charts shrink to no less than 200 pt, then the screen scrolls |
+| 23 | 3, KY-S1 | Assumption: My Library is a second starter as well as an overflow item |
+| 24 | S6 | Assumption: the address is sahi.com/s/{code} |
+| 25 | 10.6 | Assumption: limits of 600 and 300 characters, 30 for a name or tag, 5 tags, 20 strokes, 60 s |
+| 26 | S2, C8, 10.3 | Assumption: at 9:00 am S2 closes with a message and the trade becomes a draft, kept for 30 days from the trade; wording to confirm |
+| 27 | S2 | Assumption: a chart state older than 60 s before the entry, or missing, opens with the latest saved indicators and a warning line |
+| 28 | S1, S2, S4, S6, B2, B4, N2, N3 | Assumption: wording of the error, retry and offline messages |
+| 29 | C1, C7 | Assumption: wording for one script and for a day with no closed trades |
+| 30 | S4 | Assumption: a story counts as shared once its link is made, even if the trader closes the share sheet |
+| 31 | S5 | Assumption: filters reset when the Library closes; card placeholders while it loads |
+| 32 | B4 | Assumption: a drawing can't be changed after the story is finished |
+| 33 | 10.4 | Assumption: fills of one order within the same minute count as one fill |
+| 34 | 10.7 | Assumption: sharing again after Stop sharing brings the same link back |
+| 35 | 11 | Assumption: Sahi support staff can't read private stories |
+| 36 | 12 | Assumption: chart-state saving ships at least 2 weeks before the beta; links turn off within a minute |
 
 ## 14. References
 | Reference | Relates to |

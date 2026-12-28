@@ -423,7 +423,7 @@ function renderMsg(m, prev) {
   if (m.type === 'k') el = h(`<div class="kturn">${gapTop}<div class="md">${m.html}</div></div>`);
   else if (m.type === 'u') el = h(`<div>${gapTop}<div class="u">${esc(m.text)}</div></div>`);
   else if (m.type === 'pick') el = h(`<div class="kturn">${gapTop}${m.html ? `<div class="md">${m.html}</div>` : ''}<div class="picks">${pickCards(m.rest)}</div></div>`);
-  else if (m.type === 'other') { const rows = OTHER[m.script]; const net = rows.reduce((s, r) => s + r.pnl, 0); el = h(`<div class="kturn">${gapTop}<div class="md"><p><strong>Your ${rows.length} ${SCRIPTS[m.script].name} trade${rows.length > 1 ? 's' : ''}</strong>, net <span class="${net >= 0 ? 'pos' : 'neg'}">${inr(net)}</span>.</p></div><div class="olist">${rows.map((r) => `<div class="orow"><span>${r.time}<small>${esc(r.name)}</small></span><b class="${r.pnl >= 0 ? 'pos' : 'neg'}">${inr(r.pnl)}</b></div>`).join('')}</div><div class="md"><p class="muted">Only Nifty plays in this prototype. In the app, each of these opens its own story.</p></div></div>`); }
+  else if (m.type === 'other') { const rows = OTHER[m.script]; const net = rows.reduce((s, r) => s + r.pnl, 0); el = h(`<div class="kturn">${gapTop}<div class="md"><p><strong>Your ${rows.length} ${SCRIPTS[m.script].name} trade${rows.length > 1 ? 's' : ''}</strong>, net <span class="${net >= 0 ? 'pos' : 'neg'}">${inr(net)}</span>.</p></div><div class="olist">${rows.map((r) => `<div class="orow"><span>${r.time}<small>${esc(r.name)}</small></span><small>Not told</small></div>`).join('')}</div><div class="md"><p class="muted">Only Nifty plays in this prototype. In the app, each of these opens its own story.</p></div></div>`); }
   else if (m.type === 'story') el = h(`<div class="kturn">${gapTop}<div class="md"><p>${m.html || ''}</p></div>${storyCardHTML(m.id)}</div>`);
   else el = h('<div></div>');
   $$('.simg canvas', el).forEach((c) => drawSetup(c, TR[m.id], 360, 200, { before: 24, pad: 14 }));
@@ -506,15 +506,18 @@ async function freeChat(text) {
   else addK('<p>Pick a script above to tell its trades, or open your Library.</p>');
   setQR([['Open Library', () => openLibrary('chat')]]);
 }
-// B1 Trade list: move to any of the day's trades. The one you leave keeps its answers
+// B1 Trade list: move to any of the day's trades. The one you leave keeps its answers. A trade's P&L and number of fills show only
+// once it's told, so the edge is written without seeing how the trade ended
 function tradeList(on) {
   const status = (id) => { const st = story(id) || {}; return told(id) ? 'Told' : telling() && id === F().cur ? 'Telling now' : st.skipped ? 'Skipped' : st.edge ? 'Started' : 'Not told'; };
-  sheet(`<h3>Nifty trades on ${dayLabel(TODAY)}</h3><div class="tlist">${TODAY_IDS.map((id, i) => { const T = TR[id]; return `<button data-t="${id}" ${id === on ? 'aria-current="true"' : ''}><span class="tn">${i + 1}</span><span class="tx">${tm(T.entry)} · ${T.optName}<small>${T.fills.length} fills · ${status(id)}</small></span><b class="${T.won ? 'pos' : 'neg'}">${inr(T.pnl)}</b></button>`; }).join('')}</div>`);
+  const row = (id, i) => { const T = TR[id], t = told(id); return `<button data-t="${id}" ${id === on ? 'aria-current="true"' : ''}><span class="tn">${i + 1}</span><span class="tx">${tm(T.entry)} · ${T.optName}<small>${t ? `${T.fills.length} fills · ` : ''}${status(id)}</small></span>${t ? `<b class="${T.won ? 'pos' : 'neg'}">${inr(T.pnl)}</b>` : ''}</button>`; };
+  sheet(`<h3>Nifty trades on ${dayLabel(TODAY)}</h3>${TODAY_IDS.every(told) ? '' : '<p class="wmt">A trade\'s P&amp;L shows here once you\'ve told it.</p>'}<div class="tlist">${TODAY_IDS.map(row).join('')}</div>`);
   $$('.tlist button', $('#sheet')).forEach((b) => b.onclick = () => { $('#sheet')._close(); const id = b.dataset.t; if (id === on) return; if (told(id)) openStory(id, 'list'); else tell(id); });
 }
 
 /* ---------- 10. sheets ---------- */
 function sheet(html, onclose) {
+  $('#toast').classList.remove('on');   // a message left from the screen behind would sit on top of the sheet
   const s = $('#sheet'), d = $('#dim'); s.innerHTML = '<div class="grab"></div>' + html; s.classList.add('on'); d.classList.add('on');
   const close = () => { s.classList.remove('on'); d.classList.remove('on'); onclose && onclose(); };
   d.onclick = close; s._close = close; let y0 = null;
@@ -823,7 +826,7 @@ function rail() {
     <h3>Phone clock</h3><div class="seg" id="clk">${Object.entries(CLOCKS).map(([k, c]) => `<button class="opt" data-k="${k}" aria-pressed="${S.clock === k}">${c.label}<small>${c.sub}</small></button>`).join('')}</div>
     <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Stories ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer for me<small>Types this trade's sample answer</small></button><button class="opt" id="dtell">Tell a trade for me<small>Runs the next untold story from start to finish</small></button><button class="opt" id="dorder">Open a closed trade in Orders<small>OR-S1 · Tell this trade's story</small></button><button class="opt" id="dweb">Open a shared story page<small>S6 · opens in a new tab</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears stories and answers on this device</small></button></div>
     <h3>Events</h3><div class="log" id="evlog" aria-label="Analytics events"></div>
-    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.6). Charts are the payoff prototype itself.</p>`;
+    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.7). Charts are the payoff prototype itself.</p>`;
   const setClock = () => { $('#sbclock').textContent = C().hm; };
   setClock();
   $$('#clk button', d).forEach((b) => b.onclick = () => { S.clock = b.dataset.k; save(); $$('#clk button', d).forEach((x) => x.setAttribute('aria-pressed', x === b)); setClock(); home(); log('clock', { at: C().label }); });
