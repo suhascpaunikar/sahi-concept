@@ -203,7 +203,7 @@ const STORY = (() => {
     if (st.note) { st.note.el.remove(); st.note = null; }
     if (!m.text) return;
     const el = document.createElement('div'); el.className = 'snote'; el.hidden = true;
-    el.innerHTML = '<div class="in"><i class="ar"></i><button class="tx"><b></b><span></span></button><button class="cl" aria-label="Close note"><svg viewBox="0 0 9 9"><path d="M.8.8l7.4 7.4M8.2.8.8 8.2"/></svg></button></div>';
+    el.innerHTML = '<div class="in"><i class="ar"></i><button class="tx"><b></b><span></span></button><button class="cl" aria-label="Close note"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>';
     el.querySelector('b').textContent = m.text; el.querySelector('.tx span').textContent = m.sub;
     el.querySelector('.tx').onclick = () => send({ type: 'noteTap', i: m.i }); el.querySelector('.cl').onclick = () => { setNote({}); send({ type: 'noteClose', i: m.i }); };
     app.appendChild(el); st.note = { el, i: m.i, at: null }; redraw('idx');
@@ -214,21 +214,24 @@ const STORY = (() => {
     const n = st.note; if (!n) return; const el = n.el, c = L.cards.idx, r = st.hits.find((q) => q.i === n.i), cx = r ? r.x + r.w / 2 : -1;
     const show = r && !st.pen && cx > 4 && cx < g.paneR - 2; if (el.hidden === !!show) el.hidden = !show; if (!show) return;
     if (!n.w) { n.w = el.offsetWidth; n.h = el.offsetHeight; }
-    const { w, h } = n, GAP = 10.5, last = g.bars.length ? timeToX(g, g.bars[g.bars.length - 1].t) : 0, others = [...st.hits.filter((q) => q !== r), ...taken(st.mctx, g)];
-    // each way it could sit, below or above its label: the one that hides the fewest candles and labels wins, and it stays put unless another is clearly better
+    const { w, h } = n, GAP = 15.4, SIDE = 16, dp = window.devicePixelRatio || 1, px = (v) => Math.round(v * dp) / dp, last = g.bars.length ? timeToX(g, g.bars[g.bars.length - 1].t) : 0, others = [...st.hits.filter((q) => q !== r), ...taken(st.mctx, g)];
+    // as on Sahi's charts: centred on its label and kept 16 px from the screen's edges, below the label. It goes above when below
+    // doesn't fit or would hide clearly more candles and labels, and then stays there unless below is clearly better
     const ways = [];
-    for (const up of [false, true]) for (const k of [.5, .8, .2, .92, .08]) {
-      const x = clamp(cx - w * k, 6, c.w - 6 - w), ax = cx - x, y = up ? r.y - GAP - h : r.y + r.h + GAP; if (ax < 20 || ax > w - 20) continue;
-      let cost = Math.abs(k - .5) + (up ? Math.max(0, g.pT - 2 - y) * 2 : Math.max(0, y + h - (c.h - 4)) * .25) + Math.max(0, x + w - g.paneR) * .04;
+    const x = clamp(cx - w / 2, SIDE - c.x, app.clientWidth - SIDE - w - c.x), ax = clamp(cx - x, 12, w - 12);
+    for (const up of [false, true]) {
+      const y = up ? r.y - GAP - h : r.y + r.h + GAP;
+      let cost = (up ? 6 : 0) + (up ? Math.max(0, g.pT - 2 - y) * 2 : Math.max(0, y + h - (c.h - 4)) * .25);
       for (let i = Math.max(0, g.i0); i <= Math.min(g.bars.length - 1, g.i1); i++) { const b = g.bars[i]; if (!b || b.e) continue; const bx = timeToX(g, b.t); if (bx > x - 2 && bx < x + w + 2 && g.p2y(b.l) > y && g.p2y(b.h) < y + h) cost += 1; }
       others.forEach((q) => { if (q.x < x + w && q.x + q.w > x && q.y < y + h && q.y + q.h > y) cost += 5; });
       if (endMin < 374 && x + w > last + 24) cost += 3;   // more candles are about to print there
-      ways.push({ key: up + '' + k, up, x, y, ax, cost });
+      ways.push({ key: '' + up, up, y, cost });
     }
-    if (!ways.length) { el.hidden = true; return; }
     const best = ways.reduce((a, b) => b.cost < a.cost ? b : a), now = ways.find((q) => q.key === n.at), use = now && now.cost < best.cost + 6 ? now : best; n.at = use.key;
-    el.classList.toggle('up', use.up); el.style.transform = `translate(${(c.x + use.x).toFixed(1)}px,${(c.y + use.y).toFixed(1)}px)`;
-    const inn = el.firstChild; inn.style.transformOrigin = `${use.ax.toFixed(1)}px ${use.up ? h + 7 : -7}px`; inn.firstChild.style.left = use.ax.toFixed(1) + 'px';
+    el.classList.toggle('up', use.up); el.style.transform = `translate(${px(c.x + x)}px,${px(c.y + use.y)}px)`;
+    const inn = el.firstChild, at = px(ax); inn.style.transformOrigin = `${at}px ${use.up ? h + 8 : -8}px`; inn.firstChild.style.left = at + 'px';
+    // near a corner the arrow takes that corner's room, so the corner tightens, down to 4 px
+    const L_ = Math.min(16, Math.max(4, ax - 8)), R_ = Math.min(16, Math.max(4, w - ax - 8)); inn.style.borderRadius = use.up ? `16px 16px ${R_}px ${L_}px` : `${L_}px ${R_}px 16px 16px`;
   }
 
   // open zoomed so minutes from..to fill the chart, with a little room on the right
