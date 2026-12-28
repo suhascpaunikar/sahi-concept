@@ -216,8 +216,12 @@ function playback(id, o) {
   async function end() {
     haptic(); const st = ensureStory(id); st.done = true; st.skipped = false; st.deleted = false; f.step = 'ready'; if (f.from !== 'orders') S.ready.push(id); save(); log('story_ready', { trade: id });
     header(); fin(); toast('Story ready. Drag the timeline to see your P&L');
-    chartCall(fr, { type: 'clock', end: 374 }); await wait(90); const w = fitFor(T, drawn(id), ['n', 'o']); chartCall(fr, { type: 'fit', from: w.from, to: w.to }); await wait(90);
-    const img = await chartSnap(fr, 'idx-plot', 'image/jpeg', .8); if (img) { S.snaps[id] = img; save(); } if (!el.isConnected) return; sent = null; seek(T.exit);
+    // the rest of the day arrives and the charts zoom out to fit the trade. That takes two drawings, and the first is the wrong part of the
+    // day, so it happens while what's inside the two cards is faded out: it comes back once, as the finished story
+    for (let k = 0; k < 60 && el.isConnected && !(fr && fr._ready); k++) await wait(50); if (!el.isConnected || !fr) return;
+    const veil = (on) => chartCall(fr, { type: 'veil', on }); veil(true); setTimeout(veil, 900, false); await wait(90);
+    chartCall(fr, { type: 'clock', end: 374 }); await chartDrawn(fr); const w = fitFor(T, drawn(id), ['n', 'o']); chartCall(fr, { type: 'fit', from: w.from, to: w.to }); await chartDrawn(fr);
+    const img = await chartSnap(fr, 'idx-plot', 'image/jpeg', .8); if (img) { S.snaps[id] = img; save(); } if (!el.isConnected) return; sent = null; seek(pos); await chartDrawn(fr); veil(false);
   }
   el._render = () => { if (!done() || !told(id)) return; header(); buttons(); readout(); note(); };
   el._onback = el._render;

@@ -211,6 +211,8 @@ function chartFrame(T, o) {
 (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { payoffURL(); inr(0); });
 const chartCall = (fr, msg) => { try { fr.contentWindow.postMessage({ dst: 'story-chart', ...msg }, '*'); } catch (e) { /* frame gone */ } };
 async function chartSnap(fr, which, mime, q) { const req = 'r' + (++seq); const p = waitFor(fr.dataset.cid, 'snap', req, 5000); chartCall(fr, { type: 'snap', req, which, mime, q }); const r = await p; return r ? r.img : ''; }
+// answers once the chart has drawn what it was last asked for
+function chartDrawn(fr) { const req = 'r' + (++seq), p = waitFor(fr.dataset.cid, 'redrawn', req, 600); chartCall(fr, { type: 'strokesVis', on: true, req }); return p; }
 async function chartStrokes(fr, img) { const req = 'r' + (++seq); const p = waitFor(fr.dataset.cid, 'strokes', req, 2500); chartCall(fr, { type: 'get', req, img }); const r = await p; return r || { strokes: [], img: '' }; }
 // a small chart of the setup for Kyro's starter, and for a story card whose picture isn't there: Nifty candles around the trade, the trader's lines, the fills
 function drawSetup(canvas, T, w, hgt, opts = {}) {
@@ -869,7 +871,7 @@ function renderWeb() {
   const fr = h(chartFrame(T, { mode: 'web', end: 374, strokes: d.s || [], fit: fitFor(T, d.s || [], ['n'], 30, 10), title: 'Nifty 50 chart with the trade marked' }));
   $('#wch', web).appendChild(fr);
   const pick = (i) => { $$('.wtl li', web).forEach((li) => li.classList.toggle('on', +li.dataset.i === i)); const li = $(`.wtl li[data-i="${i}"]`, web); if (li) { const f = d.f[i]; chartCall(fr, { type: 'cursor', t: +li.dataset.m }); chartCall(fr, { type: 'note', i, text: (i ? f[3] : d.e) || '', sub: `${f[2]} · ${tm(f[0])}` }); li.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); } };
-  CHART_ON[fr.dataset.cid] = (m) => { if (m.type === 'marker') pick(m.i); };
+  CHART_ON[fr.dataset.cid] = (m) => { if (m.type === 'ready') fr.classList.add('ok'); else if (m.type === 'marker') pick(m.i); };
   $$('.wtl li', web).forEach((li) => { li.onclick = () => pick(+li.dataset.i); li.onkeydown = (e) => { if (e.key === 'Enter') pick(+li.dataset.i); }; });
   wireWeb(d);
 }
@@ -886,7 +888,7 @@ function rail() {
     <h3>Phone clock</h3><div class="seg" id="clk">${Object.entries(CLOCKS).map(([k, c]) => `<button class="opt" data-k="${k}" aria-pressed="${S.clock === k}">${c.label}<small>${c.sub}</small></button>`).join('')}</div>
     <h3>Try</h3><div class="seg"><button class="opt" id="dpush">Send the Stories ready push<small>N1 · blocked during market hours</small></button><button class="opt" id="dauto">Answer for me<small>Types this trade's sample answer</small></button><button class="opt" id="dtell">Tell a trade for me<small>Runs the next untold story from start to finish</small></button><button class="opt" id="dorder">Open a closed trade in Orders<small>OR-S1 · Tell this trade's story</small></button><button class="opt" id="dweb">Open a shared story page<small>S6 · opens in a new tab</small></button><button class="opt" id="dsim" aria-pressed="${S.simMic}">Simulate the microphone<small>Fake recording if this browser has no mic</small></button><button class="opt" id="dreset">Reset prototype<small>Clears stories and answers on this device</small></button></div>
     <h3>Events</h3><div class="log" id="evlog" aria-label="Analytics events"></div>
-    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.10). Charts are the payoff prototype itself.</p>`;
+    <p style="margin-top:10px;font-size:11.5px">PRD: docs/sahi-trade-stories-mobile-prd.md (v1.11). Charts are the payoff prototype itself.</p>`;
   const setClock = () => { $('#sbclock').textContent = C().hm; };
   setClock();
   $$('#clk button', d).forEach((b) => b.onclick = () => { S.clock = b.dataset.k; save(); $$('#clk button', d).forEach((x) => x.setAttribute('aria-pressed', x === b)); setClock(); home(); log('clock', { at: C().label }); });

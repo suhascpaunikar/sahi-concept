@@ -317,6 +317,7 @@ const STORY = (() => {
     else if (m.type === 'note') { if (st.note && m.text && st.note.i === m.i) noteText(m.text); else setNote(m); }
     else if (m.type === 'strokesVis') { st.showStrokes = !!m.on; redraw(); requestAnimationFrame(() => requestAnimationFrame(() => send({ type: 'redrawn', req: m.req }))); }
     else if (m.type === 'fit') { fitRange(m.from, m.to); }
+    else if (m.type === 'veil') document.documentElement.classList.toggle('story-veil', !!m.on);
     else if (m.type === 'snap') whenDrawn(() => requestAnimationFrame(() => send({ type: 'snap', req: m.req, img: snapshot(m.which || 'both', m.mime, m.q) })));
   });
 
