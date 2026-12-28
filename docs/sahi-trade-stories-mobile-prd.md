@@ -1223,6 +1223,7 @@ Covered by the Sections table. There are no forms on this page.
 
 ### 10.5 P&L (private)
 - P&L at a minute = booked P&L + open P&L − charges so far.
+- S2 shows that one total with the lots held, not booked and open P&L separately (Suhas, 28 Dec 2026; this replaces the 21 Dec decision). One figure is quicker to read while dragging. The cost: it doesn't show how much was already booked at that minute.
 - Booked P&L uses the average price of the position held. Open P&L uses the option's close for that minute. At the minute of a fill, the fill's own price is used for the quantity traded.
 - Highest and lowest are the highest and lowest of that total between the entry and the exit.
 - Won means the total after charges is above zero.
@@ -1285,46 +1286,45 @@ Assumption: Sahi support staff can't read a trader's private stories.
 - **Prototype:** `prototype/trade-stories/index.html` covers every surface. It differs from this PRD in these ways: only Nifty trades play; voice adds a sample answer; C7's no-trades copy, the 9:00 am close, drafts across days, the "Couldn't load" states and the offline text on S2 are not built; charges are a simple estimate.
 
 ## 13. Open Items
-Rows 1 to 4 are design decisions for Suhas. Rows 5 to 15 need Sahi. The rest are assumptions to confirm.
+Rows 1 to 3 are design decisions for Suhas. Rows 4 to 14 need Sahi. The rest are assumptions to confirm.
 
 | # | Where | Open item / assumption |
 |---|---|---|
-| 1 | S2, FR-13, 10.5 | Open item: the finished story shows one total P&L with the lots held. The 21 Dec decision was open and booked P&L shown separately. Proposed: keep the one total, now that Playback was chosen |
-| 2 | B4 | Open item: ask before discarding changes on Cancel or swipe down? Proposed: ask only when something changed |
-| 3 | 1.3 | Open item: whether showing P&L on a share ever comes back as an option |
-| 4 | 1 Overview | Open item: no trader research yet; the evidence plan is left out of this pitch version |
-| 5 | Header | Open item: reviewers and sign-off owners at Sahi |
-| 6 | 1.1 | Open item: targets for all six goals and the guardrail threshold; baselines come from beta weeks 1 to 2 |
-| 7 | OR-S1 | Open item: which Sahi screen is the closed-trade detail; the prototype uses a stand-in |
-| 8 | S6, 1.3 | Open item: a way to report a shared story, and who moderates it |
-| 9 | 10.9 | Open item: whether trader answers may be used to train Sahi's models |
-| 10 | B2 | Open item: speech-to-text vendor, a Hinglish trading test set, and the accuracy threshold |
-| 11 | OS-S1, 1.3 | Open item: confirm that Sahi stores each SL change with its time and price today |
-| 12 | S6, 1.3 | Open item: confirm that Sahicharts can open a chart with a trader's indicators, drawings and markers at a public link |
-| 13 | S1, 1.3 | Open item: confirm that Kyro supports cards in a turn and opening a full screen from the chat |
-| 14 | N1 | Open item: where the push is turned off in Sahi's notification settings |
-| 15 | 10.7, 1.3 | Open item: compliance review of the card and the page. Left out of this pitch version on purpose; needed before any launch, since Sahi hosts the page |
-| 16 | NFR-01, KY-S1 | Assumption: trades are ready by 3:45 pm; "Getting your charts ready" shows until then |
-| 17 | NFR-02 | Assumption: charts render in under 1.5 s on a mid-range Android phone over 4G; S6 in under 3 s |
-| 18 | NFR-03, B2 | Assumption: transcript within 3 s of stopping |
-| 19 | NFR-04, 1.3, S6 | Assumption: links can't be guessed, and S6 is not indexed by search engines |
-| 20 | NFR-04, B2, 10.9 | Assumption: audio is deleted once transcribed |
-| 21 | NFR-05 | Assumption: S6 is in English |
-| 22 | NFR-06, S2 | Assumption: WCAG 2.1 AA; at 200% text size the S2 charts shrink to no less than 200 pt, then the screen scrolls |
-| 23 | 3, KY-S1 | Assumption: My Library is a second starter as well as an overflow item |
-| 24 | S6 | Assumption: the address is sahi.com/s/{code} |
-| 25 | 10.6 | Assumption: limits of 600 and 300 characters, 30 for a name or tag, 5 tags, 20 strokes, 60 s |
-| 26 | S2, C8, 10.3 | Assumption: at 9:00 am S2 closes with a message and the trade becomes a draft, kept for 30 days from the trade; wording to confirm |
-| 27 | S2 | Assumption: a chart state older than 60 s before the entry, or missing, opens with the latest saved indicators and a warning line |
-| 28 | S1, S2, S4, S6, B2, B4, N2, N3 | Assumption: wording of the error, retry and offline messages |
-| 29 | C1, C7 | Assumption: wording for one script and for a day with no closed trades |
-| 30 | S4 | Assumption: a story counts as shared once its link is made, even if the trader closes the share sheet |
-| 31 | S5 | Assumption: filters reset when the Library closes; card placeholders while it loads |
-| 32 | B4 | Assumption: a drawing can't be changed after the story is finished |
-| 33 | 10.4 | Assumption: fills of one order within the same minute count as one fill |
-| 34 | 10.7 | Assumption: sharing again after Stop sharing brings the same link back |
-| 35 | 11 | Assumption: Sahi support staff can't read private stories |
-| 36 | 12 | Assumption: chart-state saving ships at least 2 weeks before the beta; links turn off within a minute |
+| 1 | B4 | Open item: ask before discarding changes on Cancel or swipe down? Proposed: ask only when something changed |
+| 2 | 1.3 | Open item: whether showing P&L on a share ever comes back as an option |
+| 3 | 1 Overview | Open item: no trader research yet; the evidence plan is left out of this pitch version |
+| 4 | Header | Open item: reviewers and sign-off owners at Sahi |
+| 5 | 1.1 | Open item: targets for all six goals and the guardrail threshold; baselines come from beta weeks 1 to 2 |
+| 6 | OR-S1 | Open item: which Sahi screen is the closed-trade detail; the prototype uses a stand-in |
+| 7 | S6, 1.3 | Open item: a way to report a shared story, and who moderates it |
+| 8 | 10.9 | Open item: whether trader answers may be used to train Sahi's models |
+| 9 | B2 | Open item: speech-to-text vendor, a Hinglish trading test set, and the accuracy threshold |
+| 10 | OS-S1, 1.3 | Open item: confirm that Sahi stores each SL change with its time and price today |
+| 11 | S6, 1.3 | Open item: confirm that Sahicharts can open a chart with a trader's indicators, drawings and markers at a public link |
+| 12 | S1, 1.3 | Open item: confirm that Kyro supports cards in a turn and opening a full screen from the chat |
+| 13 | N1 | Open item: where the push is turned off in Sahi's notification settings |
+| 14 | 10.7, 1.3 | Open item: compliance review of the card and the page. Left out of this pitch version on purpose; needed before any launch, since Sahi hosts the page |
+| 15 | NFR-01, KY-S1 | Assumption: trades are ready by 3:45 pm; "Getting your charts ready" shows until then |
+| 16 | NFR-02 | Assumption: charts render in under 1.5 s on a mid-range Android phone over 4G; S6 in under 3 s |
+| 17 | NFR-03, B2 | Assumption: transcript within 3 s of stopping |
+| 18 | NFR-04, 1.3, S6 | Assumption: links can't be guessed, and S6 is not indexed by search engines |
+| 19 | NFR-04, B2, 10.9 | Assumption: audio is deleted once transcribed |
+| 20 | NFR-05 | Assumption: S6 is in English |
+| 21 | NFR-06, S2 | Assumption: WCAG 2.1 AA; at 200% text size the S2 charts shrink to no less than 200 pt, then the screen scrolls |
+| 22 | 3, KY-S1 | Assumption: My Library is a second starter as well as an overflow item |
+| 23 | S6 | Assumption: the address is sahi.com/s/{code} |
+| 24 | 10.6 | Assumption: limits of 600 and 300 characters, 30 for a name or tag, 5 tags, 20 strokes, 60 s |
+| 25 | S2, C8, 10.3 | Assumption: at 9:00 am S2 closes with a message and the trade becomes a draft, kept for 30 days from the trade; wording to confirm |
+| 26 | S2 | Assumption: a chart state older than 60 s before the entry, or missing, opens with the latest saved indicators and a warning line |
+| 27 | S1, S2, S4, S6, B2, B4, N2, N3 | Assumption: wording of the error, retry and offline messages |
+| 28 | C1, C7 | Assumption: wording for one script and for a day with no closed trades |
+| 29 | S4 | Assumption: a story counts as shared once its link is made, even if the trader closes the share sheet |
+| 30 | S5 | Assumption: filters reset when the Library closes; card placeholders while it loads |
+| 31 | B4 | Assumption: a drawing can't be changed after the story is finished |
+| 32 | 10.4 | Assumption: fills of one order within the same minute count as one fill |
+| 33 | 10.7 | Assumption: sharing again after Stop sharing brings the same link back |
+| 34 | 11 | Assumption: Sahi support staff can't read private stories |
+| 35 | 12 | Assumption: chart-state saving ships at least 2 weeks before the beta; links turn off within a minute |
 
 ## 14. References
 | Reference | Relates to |
